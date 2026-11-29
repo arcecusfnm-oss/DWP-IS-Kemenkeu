@@ -343,6 +343,8 @@ class ProgramKerjaController extends Controller
                     'tanggal_selesai',
                     'anggaran',
                     'status',
+                    // Catatan revisi hanya tampil untuk program Perlu Revisi (AC B-124 no. 2 dan 4).
+                    DB::raw("CASE WHEN program_kerja.status = 'Perlu Revisi' THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
                 ])
                 ->selectSub(
                     DB::table('kegiatan')
