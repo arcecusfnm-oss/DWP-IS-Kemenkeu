@@ -29,6 +29,7 @@ use App\Http\Controllers\LaporanKegiatanController;
 use App\Http\Controllers\TemplatLaporanController;
 use App\Http\Controllers\Admin\TautanSuratProgramController;
 use App\Http\Controllers\Admin\SuratKeputusanController;
+use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -373,4 +374,15 @@ Route::middleware(['auth', AksesPersuratan::class, NoCache::class])
             ->whereNumber('id')->name('tautkan');
         Route::delete('/surat-masuk/{id}/program-kerja', [TautanSuratProgramController::class, 'lepas'])
             ->whereNumber('id')->name('lepas');
+    });
+
+// Berkas surat (B-037, T-062): unggah PDF, hanya Admin (AC B-037 no. 4)
+Route::middleware(['auth', 'role:Admin', NoCache::class])
+    ->prefix('surat')
+    ->name('surat.berkas.')
+    ->group(function () {
+        Route::post('/{jenis}/{id}/berkas', [UnggahBerkasSuratController::class, 'simpan'])
+            ->whereIn('jenis', ['masuk', 'keluar'])
+            ->whereNumber('id')
+            ->name('simpan');
     });
