@@ -30,6 +30,7 @@ use App\Http\Controllers\TemplatLaporanController;
 use App\Http\Controllers\Admin\TautanSuratProgramController;
 use App\Http\Controllers\Admin\SuratKeputusanController;
 use App\Http\Controllers\Admin\UnggahBerkasSuratController;
+use App\Http\Controllers\Admin\BukaBerkasSuratController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -385,4 +386,15 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->whereIn('jenis', ['masuk', 'keluar'])
             ->whereNumber('id')
             ->name('simpan');
+    });
+
+// Berkas surat (B-037, T-063): buka berkas, hanya Admin (AC B-037 no. 4)
+Route::middleware(['auth', 'role:Admin', NoCache::class])
+    ->prefix('surat')
+    ->name('surat.berkas.')
+    ->group(function () {
+        Route::get('/{jenis}/{id}/berkas', BukaBerkasSuratController::class)
+            ->whereIn('jenis', ['masuk', 'keluar'])
+            ->whereNumber('id')
+            ->name('buka');
     });
