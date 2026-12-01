@@ -152,7 +152,7 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
             ->name('anggota-bidang.index');
     });
 
-// Program Kerja: tambah dan ubah (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104
+// Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
     ->prefix('program-kerja')
     ->name('program-kerja.')
@@ -165,6 +165,9 @@ Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELO
         Route::match(['put', 'patch'], '/{id}', [ProgramKerjaController::class, 'update'])
             ->whereNumber('id')
             ->name('update');
+        Route::delete('/{id}', [ProgramKerjaController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('destroy');
     });
 
 // Kegiatan: daftar & tambah (hanya Anggota Bidang, ikut user story) - T-109, T-110
