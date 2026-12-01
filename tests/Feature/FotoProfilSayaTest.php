@@ -57,6 +57,15 @@ private FilesystemAdapter $disk;
         ], $ekstra));
     }
 
+    private function fotoPalsu(string $nama = 'foto.png'): UploadedFile
+    {
+        $png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII='
+        );
+
+        return UploadedFile::fake()->createWithContent($nama, $png);
+    }
+
     private function unggah(Pengguna $akun, $berkas)
     {
         return $this->actingAs($akun)->post('/profil-saya/foto', ['foto' => $berkas]);
@@ -72,7 +81,7 @@ private FilesystemAdapter $disk;
         $akun = $this->buatAkun('Anggota Bidang', 'unggah');
         $id = $this->buatAnggota($akun);
 
-        $this->unggah($akun, UploadedFile::fake()->image('foto.jpg'))
+        $this->unggah($akun, $this->fotoPalsu('foto.jpg'))
             ->assertRedirect(route('profil-saya'))
             ->assertSessionHas('success');
 
@@ -86,10 +95,10 @@ private FilesystemAdapter $disk;
         $akun = $this->buatAkun('Anggota Bidang', 'ganti');
         $id = $this->buatAnggota($akun);
 
-        $this->unggah($akun, UploadedFile::fake()->image('satu.jpg'));
+        $this->unggah($akun, $this->fotoPalsu('satu.jpg'));
         $lama = $this->fotoPath($id);
 
-        $this->unggah($akun, UploadedFile::fake()->image('dua.png'));
+        $this->unggah($akun, $this->fotoPalsu('dua.png'));
         $baru = $this->fotoPath($id);
 
         $this->assertNotSame($lama, $baru);
@@ -105,7 +114,7 @@ private FilesystemAdapter $disk;
         $this->unggah($akun, UploadedFile::fake()->create('dok.pdf', 100, 'application/pdf'))
             ->assertSessionHasErrors('foto');
 
-        $this->unggah($akun, UploadedFile::fake()->image('besar.jpg')->size(3000))
+        $this->unggah($akun, UploadedFile::fake()->create('besar.jpg', 3000, 'image/jpeg'))
             ->assertSessionHasErrors('foto');
 
         $this->actingAs($akun)->post('/profil-saya/foto', [])
@@ -118,7 +127,7 @@ private FilesystemAdapter $disk;
     {
         $akun = $this->buatAkun('Anggota Bidang', 'belum_tertaut');
 
-        $this->unggah($akun, UploadedFile::fake()->image('foto.jpg'))
+        $this->unggah($akun, $this->fotoPalsu('foto.jpg'))
             ->assertSessionHas('error');
 
         $this->assertSame([], $this->disk->allFiles());
@@ -132,7 +141,7 @@ private FilesystemAdapter $disk;
         $idLain = $this->buatAnggota($lain);
 
         $this->actingAs($saya)->post('/profil-saya/foto', [
-            'foto'       => UploadedFile::fake()->image('foto.jpg'),
+            'foto'       => $this->fotoPalsu('foto.jpg'),
             'id_anggota' => $idLain,
             'id'         => $idLain,
         ]);
@@ -148,8 +157,8 @@ private FilesystemAdapter $disk;
         $this->buatAnggota($saya);
         $idLain = $this->buatAnggota($lain);
 
-        $this->unggah($saya, UploadedFile::fake()->image('saya.jpg'));
-        $this->unggah($lain, UploadedFile::fake()->image('lain.jpg'));
+        $this->unggah($saya, $this->fotoPalsu('saya.jpg'));
+        $this->unggah($lain, $this->fotoPalsu('lain.jpg'));
 
         $pathSaya = DB::table('anggota')->where('id_pengguna', $saya->id_pengguna)->value('foto_path');
         $isiSaya = $this->disk->get($pathSaya);
@@ -182,7 +191,7 @@ private FilesystemAdapter $disk;
     {
         $this->get('/profil-saya/foto')->assertRedirect(route('login'));
         $this->post('/profil-saya/foto', [
-            'foto' => UploadedFile::fake()->image('foto.jpg'),
+            'foto' => $this->fotoPalsu('foto.jpg'),
         ])->assertRedirect(route('login'));
     }
 
@@ -193,7 +202,7 @@ private FilesystemAdapter $disk;
 
         $this->assertSame('-', $this->actingAs($akun)->get('/profil-saya')->viewData('anggota')->foto);
 
-        $this->unggah($akun, UploadedFile::fake()->image('foto.jpg'));
+        $this->unggah($akun, $this->fotoPalsu('foto.jpg'));
 
         $foto = $this->actingAs($akun)->get('/profil-saya')->viewData('anggota')->foto;
         $this->assertStringContainsString('/profil-saya/foto', $foto);

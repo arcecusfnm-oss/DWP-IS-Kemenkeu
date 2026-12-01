@@ -28,7 +28,7 @@
     $menu = [
         ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'penasihat.dashboard', 'route' => 'penasihat.dashboard'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => null, 'route' => 'penasihat.struktur.*'],
-        ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => null, 'route' => 'penasihat.anggota.*'],
+        ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => 'penasihat.anggota-bidang.index', 'route' => 'penasihat.anggota-bidang.*'],
         ['label' => 'Program Kerja', 'icon' => 'clipboard', 'href' => 'penasihat.program-kerja.index', 'route' => 'penasihat.program-kerja.*'],
     ];
 @endphp
