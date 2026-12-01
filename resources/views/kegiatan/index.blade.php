@@ -99,8 +99,10 @@
                                                 style="background: #c2653d; border-color: #c2653d; color: #fff;">
                                             Edit
                                         </button>
-                                        <button type="button" disabled title="Fitur hapus kegiatan menyusul"
-                                                class="program-btn-edit program-btn-disabled"
+                                        <button type="button" data-hapus-kegiatan
+                                                data-url="{{ route('kegiatan.destroy', $item->id_kegiatan) }}"
+                                                data-nama="{{ $item->nama_kegiatan }}"
+                                                class="program-btn-edit"
                                                 style="background: #7d3115; border-color: #7d3115; color: #fff;">
                                             Hapus
                                         </button>
@@ -130,5 +132,97 @@
             @endif
 
         </div>
-    </div>
+        </div>
+            {{-- DIALOG KONFIRMASI HAPUS KEGIATAN (T-096) --}}
+        <div class="hapus-keg-overlay" id="hapusKegOverlay" hidden>
+            <div class="hapus-keg-dialog" role="dialog" aria-modal="true" aria-labelledby="hapusKegJudul">
+                <h3 id="hapusKegJudul">Hapus Kegiatan?</h3>
+                <p>Kegiatan <b id="hapusKegNama"></b> akan dihapus dari daftar kegiatan.</p>
+
+                <form method="POST" id="hapusKegForm" action="">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="konfirmasi" value="1">
+
+                    <div class="hapus-keg-aksi">
+                        <button type="button" id="hapusKegBatal" class="hapus-keg-btn hapus-keg-batal">Batal</button>
+                        <button type="submit" id="hapusKegYa" class="hapus-keg-btn hapus-keg-ya">Ya, Hapus</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <style>
+            .hapus-keg-overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                background: rgba(73, 49, 38, .45);
+            }
+            .hapus-keg-overlay[hidden] { display: none; }
+            .hapus-keg-dialog {
+                width: 100%;
+                max-width: 420px;
+                padding: 24px;
+                border-radius: 16px;
+                background: #fff;
+                box-shadow: 0 12px 40px rgba(73, 49, 38, .25);
+                text-align: center;
+            }
+            .hapus-keg-dialog h3 { margin: 0 0 10px; font-size: 20px; color: #493126; }
+            .hapus-keg-dialog p { margin: 0 0 20px; color: #75645A; font-size: 14px; line-height: 1.6; }
+            .hapus-keg-dialog b { color: #493126; overflow-wrap: anywhere; }
+            .hapus-keg-aksi { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+            .hapus-keg-btn {
+                flex: 1 1 140px;
+                padding: 11px 18px;
+                border-radius: 8px;
+                border: 1px solid transparent;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .hapus-keg-batal { background: #fff; border-color: #D9C8BC; color: #493126; }
+            .hapus-keg-ya { background: #7d3115; color: #fff; }
+            .hapus-keg-ya:disabled { opacity: .6; cursor: not-allowed; }
+        </style>
+
+        <script>
+            (function () {
+                const overlay = document.getElementById('hapusKegOverlay');
+                const form = document.getElementById('hapusKegForm');
+                const nama = document.getElementById('hapusKegNama');
+                const tombolBatal = document.getElementById('hapusKegBatal');
+                const tombolYa = document.getElementById('hapusKegYa');
+                if (!overlay) return;
+
+                function buka(url, namaKegiatan) {
+                    form.action = url;
+                    nama.textContent = namaKegiatan;
+                    tombolYa.disabled = false;
+                    overlay.hidden = false;
+                    tombolBatal.focus();
+                }
+
+                function tutup() {
+                    overlay.hidden = true;
+                    form.action = '';
+                }
+
+                document.querySelectorAll('[data-hapus-kegiatan]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        buka(btn.dataset.url, btn.dataset.nama);
+                    });
+                });
+
+                tombolBatal.addEventListener('click', tutup);
+                overlay.addEventListener('click', function (e) { if (e.target === overlay) tutup(); });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !overlay.hidden) tutup(); });
+                form.addEventListener('submit', function () { tombolYa.disabled = true; });
+            })();
+        </script>
 @endsection
