@@ -111,9 +111,22 @@
                                     {{ $program->tanggal_selesai ? \Carbon\Carbon::parse($program->tanggal_selesai)->format('d-m-Y') : '-' }}
                                 </td>
                                 <td>
-                                    <span class="program-bidang-badge">
-                                        {{ $program->status ?? 'Diajukan' }}
-                                    </span>
+                                    @php
+                                        $statusProgram = $program->status ?? 'Diajukan';
+                                        $kelasStatus = match ($statusProgram) {
+                                            'Disetujui'    => 'status-proker-disetujui',
+                                            'Perlu Revisi' => 'status-proker-revisi',
+                                            default        => 'status-proker-diajukan',
+                                        };
+                                    @endphp
+                                    <span class="status-proker {{ $kelasStatus }}">{{ $statusProgram }}</span>
+
+                                    @if (filled($program->catatan_revisi))
+                                        <div class="catatan-revisi">
+                                            <strong>Catatan revisi:</strong>
+                                            <span>{{ $program->catatan_revisi }}</span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     {{ $program->anggaran !== null ? 'Rp ' . number_format($program->anggaran, 0, ',', '.') : '-' }}
@@ -177,4 +190,32 @@
 
         </div>
     </div>
+
+        <style>
+        .status-proker {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .status-proker-diajukan  { background: #FFF3D6; color: #8A5A00; }
+        .status-proker-disetujui { background: #E3F3E6; color: #1F6B3A; }
+        .status-proker-revisi    { background: #FBE4E0; color: #9B2C1F; }
+        .catatan-revisi {
+            margin-top: 8px;
+            max-width: 280px;
+            padding: 8px 10px;
+            border-left: 3px solid #9B2C1F;
+            border-radius: 4px;
+            background: #FFF9F4;
+            color: #493126;
+            font-size: 12.5px;
+            line-height: 1.5;
+            text-align: left;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+    </style>
 @endsection
