@@ -42,13 +42,21 @@
                             <th>Tempat</th>
                             <th>Anggaran</th>
                             <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($programKerja as $index => $program)
                             <tr>
                                 <td>{{ $programKerja->firstItem() + $index }}</td>
-                                <td><strong>{{ $program->nama_program }}</strong></td>
+                                <td>
+                                    <strong>{{ $program->nama_program }}</strong>
+                                    @if (! empty($program->catatan_revisi))
+                                        <div style="font-size: 12px; color: #b91c1c; margin-top: 4px;">
+                                            Catatan revisi: {{ $program->catatan_revisi }}
+                                        </div>
+                                    @endif
+                                </td>
                                 <td>
                                     {{ \Carbon\Carbon::parse($program->tanggal_mulai)->format('d-m-Y') }}
                                     s.d.
@@ -57,10 +65,16 @@
                                 <td>{{ $program->tempat }}</td>
                                 <td>Rp {{ number_format((float) $program->anggaran, 0, ',', '.') }}</td>
                                 <td><span class="program-bidang-badge">{{ $program->status }}</span></td>
+                                <td>
+                                    <a href="{{ route('program-kerja.sekretariat.edit', $program->id_program_kerja) }}"
+                                       class="btn-secondary">
+                                        Ubah
+                                    </a>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="bidang-kosong">
+                                <td colspan="7" class="bidang-kosong">
                                     {{ $pesan ?? 'Belum ada program kerja untuk bidang Sekretariat.' }}
                                 </td>
                             </tr>

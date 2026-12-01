@@ -180,6 +180,12 @@ Route::middleware(['auth', NoCache::class])
         Route::get('/', [ProgramKerjaSekretariatController::class, 'index'])->name('index');
         Route::get('/tambah', [ProgramKerjaSekretariatController::class, 'create'])->name('create');
         Route::post('/', [ProgramKerjaSekretariatController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [ProgramKerjaSekretariatController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{id}', [ProgramKerjaSekretariatController::class, 'update'])
+            ->whereNumber('id')
+            ->name('update');
     });
 
 // Kegiatan: daftar & tambah (hanya Anggota Bidang, ikut user story) - T-109, T-110

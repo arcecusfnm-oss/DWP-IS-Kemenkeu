@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * B-125 (T-118): Pengelolaan program kerja khusus bidang Sekretariat.
+ * B-125 (T-118) & B-126 (T-123): Pengelolaan program kerja khusus bidang Sekretariat.
  *
  * Akses  : Admin atau Pimpinan/Anggota Bidang yang terhubung ke bidang Sekretariat.
  * Bidang : selalu dikunci ke bidang 'Sekretariat' di server.
@@ -58,6 +58,7 @@ class ProgramKerjaSekretariatController extends Controller
                     'anggaran',
                     'keterangan',
                     'status',
+                    DB::raw("CASE WHEN program_kerja.status = 'Perlu Revisi' THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
                 ])
                 ->orderByDesc('tanggal_mulai')
                 ->orderByDesc('id_program_kerja')
@@ -162,7 +163,6 @@ class ProgramKerjaSekretariatController extends Controller
             return $this->gagal($request, 'Program kerja Sekretariat belum bisa disimpan. Silakan coba lagi.', 500);
         }
 
-        // AC B-125 #4 & #5: catat peran yang dipakai (Admin / Anggota Bidang Sekretariat), waktu, pelaku, bidang, dan ID program.
         Log::info('Program kerja Sekretariat ditambahkan', [
             'pelaku_id'        => Auth::id(),
             'pelaku_username'  => Auth::user()?->nama_pengguna,
@@ -187,6 +187,200 @@ class ProgramKerjaSekretariatController extends Controller
         return redirect()
             ->route('program-kerja.sekretariat.index')
             ->with('sukses', 'Program kerja Sekretariat berhasil ditambahkan.');
+    }
+
+    /**
+     * T-123 (B-126): tampilkan form ubah program kerja Sekretariat.
+     */
+    public function edit(int $id)
+    {
+        $akses = $this->otorisasiSekretariat();
+        $idSekretariat = $akses['id_bidang'];
+
+        try {
+            $program = DB::table('program_kerja')
+                ->where('id_program_kerja', $id)
+                ->whereNull('dihapus_pada')
+                ->first();
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat form ubah program kerja Sekretariat', [
+                'pelaku_id'        => Auth::id(),
+                'id_program_kerja' => $id,
+                'kode_galat'       => $e->getCode(),
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Terjadi kesalahan. Silakan coba lagi.');
+        }
+
+        if (! $program) {
+            abort(404, 'Program kerja tidak ditemukan.');
+        }
+
+        if ((int) $program->id_bidang !== $idSekretariat) {
+            Log::warning('Buka form ubah program kerja bukan Sekretariat ditolak', [
+                'pelaku_id'        => Auth::id(),
+                'id_program_kerja' => $id,
+                'id_bidang_target' => $program->id_bidang,
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        return view('program-kerja.sekretariat.edit', [
+            'program'    => $program,
+            'namaBidang' => self::BIDANG_SEKRETARIAT,
+        ]);
+    }
+
+    /**
+     * T-123 (B-126): simpan perubahan program kerja Sekretariat.
+     */
+    public function update(Request $request, int $id)
+    {
+        $akses = $this->otorisasiSekretariat();
+        $idSekretariat = $akses['id_bidang'];
+
+        try {
+            $lama = DB::table('program_kerja')
+                ->where('id_program_kerja', $id)
+                ->whereNull('dihapus_pada')
+                ->first();
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat program kerja Sekretariat untuk diubah', [
+                'pelaku_id'        => Auth::id(),
+                'id_program_kerja' => $id,
+                'kode_galat'       => $e->getCode(),
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, 'Program kerja Sekretariat belum bisa diubah. Silakan coba lagi.', 500);
+        }
+
+        if (! $lama) {
+            abort(404, 'Program kerja tidak ditemukan.');
+        }
+
+        if ((int) $lama->id_bidang !== $idSekretariat) {
+            Log::warning('Ubah program kerja bukan Sekretariat ditolak', [
+                'pelaku_id'        => Auth::id(),
+                'id_program_kerja' => $id,
+                'id_bidang_target' => $lama->id_bidang,
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        // AC B-126 #1 & #2: validasi seluruh 8 kolom wajib + keterangan opsional
+        $data = $request->validate(self::aturan(), self::pesan());
+
+        $berubah = [];
+        foreach ($data as $kolom => $baru) {
+            $lamaNilai = $lama->{$kolom};
+
+            if ($kolom === 'anggaran') {
+                $sama = ($lamaNilai === null || $baru === null)
+                    ? $lamaNilai === $baru
+                    : (float) $lamaNilai === (float) $baru;
+            } elseif (in_array($kolom, ['tanggal_mulai', 'tanggal_selesai'], true)) {
+                $sama = substr((string) $lamaNilai, 0, 10) === (string) $baru;
+            } else {
+                $sama = (string) ($lamaNilai ?? '') === (string) ($baru ?? '');
+            }
+
+            if (! $sama) {
+                $berubah[] = $kolom;
+            }
+        }
+
+        // AC B-126 #3: program berstatus Perlu Revisi diajukan kembali menjadi Diajukan
+        $statusLama  = property_exists($lama, 'status') ? (string) ($lama->status ?? '') : '';
+        $ajukanUlang = strcasecmp($statusLama, 'Perlu Revisi') === 0;
+
+        if ($ajukanUlang) {
+            $berubah[] = 'status';
+        }
+
+        if ($berubah === []) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'pesan'            => 'Tidak ada perubahan pada program kerja Sekretariat.',
+                    'id_program_kerja' => $id,
+                ]);
+            }
+
+            return redirect()
+                ->route('program-kerja.sekretariat.index')
+                ->with('sukses', 'Tidak ada perubahan pada program kerja Sekretariat.');
+        }
+
+        $payloadUpdate = [
+            'nama_program'    => $data['nama_program'],
+            'tujuan'          => $data['tujuan'],
+            'sasaran_peserta' => $data['sasaran_peserta'],
+            'metode'          => $data['metode'],
+            'tanggal_mulai'   => $data['tanggal_mulai'],
+            'tanggal_selesai' => $data['tanggal_selesai'],
+            'tempat'          => $data['tempat'],
+            'anggaran'        => $data['anggaran'],
+            'keterangan'      => $data['keterangan'] ?? null,
+            'updated_at'      => now(),
+        ];
+
+        if ($ajukanUlang && property_exists($lama, 'status')) {
+            $payloadUpdate['status'] = 'Diajukan';
+        }
+
+        try {
+            DB::table('program_kerja')
+                ->where('id_program_kerja', $id)
+                ->where('id_bidang', $idSekretariat)
+                ->whereNull('dihapus_pada')
+                ->update($payloadUpdate);
+        } catch (QueryException $e) {
+            // AC B-126 #5: jika gagal server, pesan kesalahan tampil dan isian form tetap dipertahankan
+            Log::error('Gagal mengubah program kerja Sekretariat', [
+                'pelaku_id'        => Auth::id(),
+                'peran'            => $akses['peran_dipakai'],
+                'id_program_kerja' => $id,
+                'kode_galat'       => $e->getCode(),
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, 'Program kerja Sekretariat belum bisa diubah. Silakan coba lagi.', 500);
+        }
+
+        // AC B-126 #4: log mencatat pelaku dan peran yang dipakai (Admin / Anggota Bidang Sekretariat)
+        Log::info('Program kerja Sekretariat diubah', [
+            'pelaku_id'        => Auth::id(),
+            'pelaku_username'  => Auth::user()?->nama_pengguna,
+            'peran'            => $akses['peran_dipakai'],
+            'bidang'           => self::BIDANG_SEKRETARIAT,
+            'id_bidang'        => $idSekretariat,
+            'id_program_kerja' => $id,
+            'kolom_berubah'    => $berubah,
+            'dicatat_pada'     => now()->toDateTimeString(),
+        ]);
+
+        $pesanSukses = $ajukanUlang
+            ? 'Program kerja Sekretariat berhasil diperbaiki dan diajukan kembali.'
+            : 'Program kerja Sekretariat berhasil diubah.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'pesan'            => $pesanSukses,
+                'id_program_kerja' => $id,
+                'bidang'           => self::BIDANG_SEKRETARIAT,
+                'peran'            => $akses['peran_dipakai'],
+                'status'           => $payloadUpdate['status'] ?? $statusLama,
+            ]);
+        }
+
+        return redirect()
+            ->route('program-kerja.sekretariat.index')
+            ->with('sukses', $pesanSukses);
     }
 
     /**
@@ -272,7 +466,7 @@ class ProgramKerjaSekretariatController extends Controller
         return redirect()->back()->withInput()->with('galat', $pesan);
     }
 
-    /** Aturan validasi 8 kolom wajib + keterangan opsional (AC B-125 #1, #2, #6). */
+    /** Aturan validasi 8 kolom wajib + keterangan opsional. */
     public static function aturan(): array
     {
         return [
