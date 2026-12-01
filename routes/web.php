@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\TautanSuratProgramController;
 use App\Http\Controllers\Admin\SuratKeputusanController;
 use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 use App\Http\Controllers\Admin\BukaBerkasSuratController;
+use App\Http\Controllers\Admin\RevisiProgramKerjaController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -233,14 +234,16 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->name('destroy');
             });
 
-// Daftar program kerja seluruh bidang (hanya baca) - T-93
-// Admin: /admin/program-kerja
+// Daftar program kerja seluruh bidang & aksi revisi (Admin) - T-93, T-108
 Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->prefix('admin/program-kerja')
     ->name('admin.program-kerja.')
     ->group(function () {
         Route::get('/', [ProgramKerjaController::class, 'seluruhBidang'])
             ->name('index');
+        Route::match(['post', 'put', 'patch'], '/{id}/revisi', [RevisiProgramKerjaController::class, 'revisi'])
+            ->whereNumber('id')
+            ->name('revisi');
     });
 
 // Penasihat: /penasihat/program-kerja
