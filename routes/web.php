@@ -201,12 +201,13 @@ Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELO
             });
     });
 
-// Program kerja bidang lain (hanya baca, semua peran yang masuk) - T-88, T-89
+// Program kerja bidang lain & riwayat (hanya baca, semua peran yang masuk) - T-88, T-89, T-080
 Route::middleware(['auth', NoCache::class])
     ->prefix('program-kerja')
     ->name('program-kerja.')
     ->group(function () {
         Route::get('/bidang-lain', [ProgramKerjaController::class, 'bidangLain'])->name('bidang-lain');
+        Route::get('/riwayat', [ProgramKerjaController::class, 'riwayat'])->name('riwayat');
     });
 
 // Kelola Anggota (hanya Admin)

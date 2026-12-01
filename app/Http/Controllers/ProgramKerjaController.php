@@ -595,4 +595,89 @@ $totalAnggaran = (float) DB::table('program_kerja')
             'statusDipilih' => $statusDipilih,
         ]);
     }
+
+    /**
+     * T-080 (B-043): riwayat program kerja berdasarkan tahun jadwal program (hanya baca).
+     *
+     * Akses : seluruh peran yang masuk (middleware auth di routes/web.php).
+     * Filter: ?tahun=YYYY (default tahun sebelumnya).
+     */
+    public function riwayat(Request $request)
+    {
+        $request->validate([
+            'tahun' => ['nullable', 'integer', 'digits:4', 'min:2000', 'max:2100'],
+        ], [
+            'tahun.integer' => 'Tahun harus berupa angka.',
+            'tahun.digits'  => 'Tahun harus terdiri dari 4 digit angka.',
+            'tahun.min'     => 'Tahun di luar rentang yang diperbolehkan.',
+            'tahun.max'     => 'Tahun di luar rentang yang diperbolehkan.',
+        ]);
+
+        $tahunDipilih = $request->filled('tahun')
+            ? $request->integer('tahun')
+            : (now()->year - 1);
+
+        try {
+            $program = DB::table('program_kerja')
+                ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
+                ->whereNull('program_kerja.dihapus_pada')
+                ->where(function ($q) use ($tahunDipilih) {
+                    $q->whereYear('program_kerja.tanggal_mulai', $tahunDipilih)
+                        ->orWhereYear('program_kerja.tanggal_selesai', $tahunDipilih);
+                })
+                ->select([
+                    'program_kerja.id_program_kerja',
+                    'program_kerja.nama_program',
+                    'program_kerja.tanggal_mulai',
+                    'program_kerja.tanggal_selesai',
+                    'program_kerja.status',
+                    'bidang.id_bidang',
+                    'bidang.nama_bidang',
+                ])
+                ->orderByDesc('program_kerja.tanggal_mulai')
+                ->orderByDesc('program_kerja.id_program_kerja')
+                ->paginate(20)
+                ->withQueryString();
+
+            $tahunTersedia = DB::table('program_kerja')
+                ->whereNull('dihapus_pada')
+                ->selectRaw('DISTINCT YEAR(tanggal_mulai) AS tahun')
+                ->pluck('tahun')
+                ->map(fn ($t) => (int) $t)
+                ->all();
+
+            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1, $tahunDipilih]))
+                ->unique()
+                ->sortDesc()
+                ->values()
+                ->all();
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat riwayat program kerja', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Terjadi kesalahan. Silakan coba lagi.');
+        }
+
+        $pesan = $program->total() === 0 ? 'Data tidak ditemukan' : null;
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'tahun'   => $tahunDipilih,
+                'data'    => $program->items(),
+                'total'   => $program->total(),
+                'halaman' => $program->currentPage(),
+                'pesan'   => $pesan,
+            ]);
+        }
+
+        return view('program-kerja.riwayat', [
+            'programKerja' => $program,
+            'daftarTahun'  => $daftarTahun,
+            'tahunDipilih' => $tahunDipilih,
+            'pesan'        => $pesan,
+        ]);
+    }
 }
