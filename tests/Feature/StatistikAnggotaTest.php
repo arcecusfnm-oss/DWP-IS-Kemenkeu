@@ -114,4 +114,126 @@ class StatistikAnggotaTest extends TestCase
         $this->assertSame(0, (int) $data['Bidang Kosong']['jumlah_anggota']);
         $this->assertCount(3, $data);
     }
+
+        // ===== T-020: tambahan helper =====
+
+    private function idAnggota(string $nama): int
+    {
+        return (int) DB::table('anggota')->where('nama_lengkap', $nama)->value('id_anggota');
+    }
+
+    private function jumlahDariStatistik(int $idBidang): int
+    {
+        $baris = collect(
+            $this->getJson(route('api.statistik.anggota-per-bidang'))
+                ->assertOk()
+                ->json('statistik')
+        )->firstWhere('id_bidang', $idBidang);
+
+        $this->assertNotNull($baris, 'Bidang tidak ada di respons statistik.');
+
+        return (int) $baris['jumlah_anggota'];
+    }
+
+    // ===== T-020: konsistensi, pindah, hapus, Bendahara, isi respons =====
+
+    public function test_bendahara_ditolak(): void
+    {
+        $bendahara = $this->buatPengguna('Bendahara', 'bendahara.statistik');
+
+        $this->actingAs($bendahara)
+            ->getJson(route('api.statistik.anggota-per-bidang'))
+            ->assertForbidden();
+    }
+
+    public function test_jumlah_sama_dengan_jumlah_baris_daftar_anggota_bidang(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin.konsisten');
+        $a = Bidang::create(['nama_bidang' => 'Bidang Alfa']);
+        $b = Bidang::create(['nama_bidang' => 'Bidang Beta']);
+
+        foreach (range(1, 4) as $i) {
+            $this->buatAnggota("Alfa $i", $a->id_bidang, $admin->id_pengguna);
+        }
+        foreach (range(1, 2) as $i) {
+            $this->buatAnggota("Beta $i", $b->id_bidang, $admin->id_pengguna);
+        }
+
+        $this->actingAs($admin);
+
+        $totalDaftarA = $this->getJson(route('admin.anggota.index', ['bidang' => $a->id_bidang]))
+            ->assertOk()->json('anggota.total');
+        $totalDaftarB = $this->getJson(route('admin.anggota.index', ['bidang' => $b->id_bidang]))
+            ->assertOk()->json('anggota.total');
+
+        $this->assertSame($totalDaftarA, $this->jumlahDariStatistik($a->id_bidang));
+        $this->assertSame($totalDaftarB, $this->jumlahDariStatistik($b->id_bidang));
+    }
+
+    public function test_anggota_dipindah_berkurang_di_bidang_lama_dan_bertambah_di_bidang_baru(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin.pindah');
+        $lama = Bidang::create(['nama_bidang' => 'Bidang Lama']);
+        $baru = Bidang::create(['nama_bidang' => 'Bidang Baru']);
+
+        $this->buatAnggota('Yang Dipindah', $lama->id_bidang, $admin->id_pengguna);
+        $this->buatAnggota('Tetap 1', $lama->id_bidang, $admin->id_pengguna);
+        $this->buatAnggota('Tetap 2', $lama->id_bidang, $admin->id_pengguna);
+        $this->buatAnggota('Sudah di Baru', $baru->id_bidang, $admin->id_pengguna);
+
+        $this->actingAs($admin);
+
+        $this->assertSame(3, $this->jumlahDariStatistik($lama->id_bidang));
+        $this->assertSame(1, $this->jumlahDariStatistik($baru->id_bidang));
+
+        $this->put(route('admin.anggota.pindah-bidang', $this->idAnggota('Yang Dipindah')), [
+            'id_bidang' => $baru->id_bidang,
+        ])->assertRedirect(route('admin.anggota.index'));
+
+        $this->assertSame(2, $this->jumlahDariStatistik($lama->id_bidang));
+        $this->assertSame(2, $this->jumlahDariStatistik($baru->id_bidang));
+    }
+
+    public function test_anggota_dihapus_lewat_endpoint_tidak_lagi_dihitung(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin.hapus');
+        $bidang = Bidang::create(['nama_bidang' => 'Bidang Hapus']);
+
+        $this->buatAnggota('Akan Dihapus', $bidang->id_bidang, $admin->id_pengguna);
+        $this->buatAnggota('Tetap A', $bidang->id_bidang, $admin->id_pengguna);
+        $this->buatAnggota('Tetap B', $bidang->id_bidang, $admin->id_pengguna);
+
+        $this->actingAs($admin);
+
+        $this->assertSame(3, $this->jumlahDariStatistik($bidang->id_bidang));
+
+        $this->delete(route('admin.anggota.destroy', $this->idAnggota('Akan Dihapus')))
+            ->assertRedirect(route('admin.anggota.index'));
+
+        $this->assertSame(2, $this->jumlahDariStatistik($bidang->id_bidang));
+    }
+
+    public function test_respons_hanya_berisi_nama_bidang_dan_angka_tanpa_data_pribadi(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin.isi');
+        $penasihat = $this->buatPengguna('Penasihat', 'penasihat.isi');
+        $bidang = Bidang::create(['nama_bidang' => 'Bidang Privasi']);
+
+        $this->buatAnggota('Ny. Nama Rahasia', $bidang->id_bidang, $admin->id_pengguna);
+
+        $respons = $this->actingAs($penasihat)
+            ->getJson(route('api.statistik.anggota-per-bidang'))
+            ->assertOk();
+
+        $mentah = $respons->getContent();
+        $this->assertStringNotContainsString('Nama Rahasia', $mentah);
+        $this->assertStringNotContainsString('081234567890', $mentah);
+
+        foreach ($respons->json('statistik') as $baris) {
+            $this->assertEqualsCanonicalizing(
+                ['id_bidang', 'nama_bidang', 'jumlah_anggota'],
+                array_keys($baris)
+            );
+        }
+    }
 }
