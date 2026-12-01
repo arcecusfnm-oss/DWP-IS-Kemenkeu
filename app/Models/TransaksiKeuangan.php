@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class TransaksiKeuangan extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'transaksi_keuangan';
+
+    protected $primaryKey = 'id_transaksi_keuangan';
+
+    public const DELETED_AT = 'dihapus_pada';
+
+    protected $fillable = [
+        'tanggal',
+        'id_rekening',
+        'jenis',
+        'keterangan',
+        'nominal',
+        'id_bidang',
+        'id_kategori_keuangan',
+        'nomor_nota',
+        'status_posting',
+        'dicatat_oleh',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal'      => 'date',
+            'nominal'      => 'decimal:2',
+            'dihapus_pada' => 'datetime',
+        ];
+    }
+
+    public function rekening(): BelongsTo
+    {
+        return $this->belongsTo(Rekening::class, 'id_rekening', 'id_rekening');
+    }
+
+    public function bidang(): BelongsTo
+    {
+        return $this->belongsTo(Bidang::class, 'id_bidang', 'id_bidang');
+    }
+
+    public function kategori(): BelongsTo
+    {
+        return $this->belongsTo(KategoriKeuangan::class, 'id_kategori_keuangan', 'id_kategori_keuangan');
+    }
+
+    public function pencatat(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'dicatat_oleh', 'id_pengguna');
+    }
+}

@@ -14,7 +14,9 @@ class DatabaseSeeder extends Seeder
             PenggunaSeeder::class,
             UnitKerjaSeeder::class,
             JabatanDwpSeeder::class,
+            TemplatLaporanSeeder::class,
+            RekeningSeeder::class,
+            KategoriKeuanganSeeder::class,
         ]);
-        $this->call(TemplatLaporanSeeder::class);
     }
 }
