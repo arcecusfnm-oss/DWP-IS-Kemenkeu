@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 use App\Http\Controllers\Admin\BukaBerkasSuratController;
 use App\Http\Controllers\Admin\RevisiProgramKerjaController;
 use App\Http\Controllers\ProgramKerjaSekretariatController;
+use App\Http\Controllers\PemasukanController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -153,7 +154,17 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
         Route::get('/anggota-bidang', fn() => view('penasihat.anggota-bidang.index'))
             ->name('anggota-bidang.index');
     });
-
+    
+// Pencatatan dan daftar pemasukan organisasi (hanya Bendahara) - B-067 (T-162)
+Route::middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->prefix('keuangan/pemasukan')
+    ->name('keuangan.pemasukan.')
+    ->group(function () {
+        Route::get('/', [PemasukanController::class, 'index'])->name('index');
+        Route::get('/tambah', [PemasukanController::class, 'create'])->name('create');
+        Route::post('/', [PemasukanController::class, 'store'])->name('store');
+    });
+    
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
     ->prefix('program-kerja')
