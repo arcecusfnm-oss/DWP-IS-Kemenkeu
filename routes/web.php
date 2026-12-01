@@ -147,6 +147,9 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
         // Sementara: dasbor Penasihat belum ada, arahkan ke daftar program kerja.
         Route::get('/dashboard', fn() => redirect()->route('penasihat.program-kerja.index'))
             ->name('dashboard');
+
+        Route::get('/anggota-bidang', fn() => view('penasihat.anggota-bidang.index'))
+            ->name('anggota-bidang.index');
     });
 
 // Program Kerja: tambah dan ubah (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104
