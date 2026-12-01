@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Dasbor') - DWP-IS Kemenkeu</title>
+    <title>@yield('title', 'Dasbor') - {{ config('app.nama_sistem') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +42,7 @@
             </button>
             <img class="logo" src="{{ asset('images/logo-dwp.png') }}" alt="Logo DWP">
             <div>
-                <div class="brand serif">DWP-IS Kemenkeu</div>
+                <div class="brand serif">{{ config('app.nama_sistem') }}</div>
                 <div class="brand-sub">Kementrian Keuangan Republik Indonesia</div>
             </div>
         </div>

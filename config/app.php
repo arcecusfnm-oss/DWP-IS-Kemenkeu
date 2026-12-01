@@ -14,6 +14,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
+    'nama_sistem' => trim((string) env('NAMA_SISTEM')) ?: 'DWP-IS Kemenkeu',
 
     /*
     |--------------------------------------------------------------------------

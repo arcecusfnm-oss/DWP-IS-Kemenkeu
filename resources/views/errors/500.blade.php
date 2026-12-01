@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terjadi Kesalahan - DWP-IS Kemenkeu</title>
+    <title>Terjadi Kesalahan - {{ config('app.nama_sistem') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,6 +51,16 @@
             height: 8px;
             border-radius: 50%;
             background: #FFF9F4;
+        }
+
+        .nama-sistem {
+            margin-left: 8px;
+            overflow: hidden;
+            color: #493126;
+            font-size: 12px;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .isi-kartu {
@@ -152,10 +162,11 @@
 </head>
 <body>
     <main class="kartu-error">
-        <div class="bar-jendela" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
+        <div class="bar-jendela">
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <strong class="nama-sistem">{{ config('app.nama_sistem') }}</strong>
         </div>
 
         <div class="isi-kartu">
