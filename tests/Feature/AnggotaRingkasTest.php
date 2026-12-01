@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use App\Models\Bidang;
 
 class AnggotaRingkasTest extends TestCase
 {
@@ -119,5 +120,119 @@ class AnggotaRingkasTest extends TestCase
             ->getJson(route('api.anggota.ringkas-seluruh-bidang'))
             ->assertOk()
             ->assertExactJson(['anggota' => []]);
+    }
+
+        // ===== T-042: tambahan helper =====
+
+    private function buatAnggotaLengkap(
+        int $adminId,
+        string $nama,
+        ?int $idBidang = null,
+        ?int $idUnitKerja = null,
+        array $timpa = []
+    ): void {
+        DB::table('anggota')->insert(array_merge([
+            'nama_lengkap' => $nama,
+            'nomor_telepon' => '081234567890',
+            'tempat_lahir' => 'Kota Rahasia',
+            'tanggal_lahir' => '1980-05-17',
+            'email' => 'rahasia@example.test',
+            'alamat_lengkap' => 'Alamat Rahasia',
+            'id_bidang' => $idBidang,
+            'id_unit_kerja' => $idUnitKerja,
+            'status' => 'aktif',
+            'dibuat_oleh' => $adminId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $timpa));
+    }
+
+    private function buatUnitKerja(string $nama): int
+    {
+        return DB::table('unit_kerja')->insertGetId([
+            'nama_unit_kerja' => $nama,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_unit_kerja');
+    }
+
+    // ===== T-042: kolom sesuai, tanpa data pribadi, urutan, Bendahara =====
+
+    public function test_kolom_berisi_nama_bidang_dan_unit_kerja_yang_benar_lintas_bidang(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $ekonomi = Bidang::create(['nama_bidang' => 'Ekonomi']);
+        $pendidikan = Bidang::create(['nama_bidang' => 'Pendidikan']);
+        $unitA = $this->buatUnitKerja('Direktorat Anggaran');
+        $unitB = $this->buatUnitKerja('Sekretariat Jenderal');
+
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Ani', $ekonomi->id_bidang, $unitA);
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Budi', $pendidikan->id_bidang, $unitB);
+
+        $respons = $this->actingAs($admin)
+            ->getJson(route('api.anggota.ringkas-seluruh-bidang'))
+            ->assertOk();
+
+        $this->assertCount(2, $respons->json('anggota'));
+        $this->assertEquals([
+            'nama_lengkap' => 'Ani',
+            'nama_bidang' => 'Ekonomi',
+            'nama_unit_kerja' => 'Direktorat Anggaran',
+        ], $respons->json('anggota.0'));
+        $this->assertEquals([
+            'nama_lengkap' => 'Budi',
+            'nama_bidang' => 'Pendidikan',
+            'nama_unit_kerja' => 'Sekretariat Jenderal',
+        ], $respons->json('anggota.1'));
+    }
+
+    public function test_respons_tidak_memuat_alamat_dan_tanggal_lahir(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $penasihat = $this->buatPengguna('Penasihat');
+        $bidang = Bidang::create(['nama_bidang' => 'Ekonomi']);
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Ani', $bidang->id_bidang);
+
+        $respons = $this->actingAs($penasihat)
+            ->getJson(route('api.anggota.ringkas-seluruh-bidang'))
+            ->assertOk();
+
+        $mentah = $respons->getContent();
+        $this->assertStringNotContainsString('1980-05-17', $mentah);
+        $this->assertStringNotContainsString('Alamat Rahasia', $mentah);
+        $this->assertStringNotContainsString('Kota Rahasia', $mentah);
+
+        foreach ($respons->json('anggota') as $baris) {
+            $this->assertEqualsCanonicalizing(
+                ['nama_lengkap', 'nama_bidang', 'nama_unit_kerja'],
+                array_keys($baris)
+            );
+        }
+    }
+
+    public function test_daftar_diurutkan_berdasarkan_nama(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Citra');
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Ani');
+        $this->buatAnggotaLengkap($admin->id_pengguna, 'Budi');
+
+        $respons = $this->actingAs($admin)
+            ->getJson(route('api.anggota.ringkas-seluruh-bidang'))
+            ->assertOk();
+
+        $nama = collect($respons->json('anggota'))->pluck('nama_lengkap')->all();
+
+        $this->assertSame(['Ani', 'Budi', 'Citra'], $nama);
+    }
+
+    public function test_bendahara_ditolak(): void
+    {
+        $bendahara = $this->buatPengguna('Bendahara');
+
+        $this->actingAs($bendahara)
+            ->getJson(route('api.anggota.ringkas-seluruh-bidang'))
+            ->assertForbidden();
     }
 }

@@ -31,6 +31,9 @@ use App\Http\Controllers\Admin\TautanSuratProgramController;
 use App\Http\Controllers\Admin\SuratKeputusanController;
 use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 use App\Http\Controllers\Admin\BukaBerkasSuratController;
+use App\Http\Controllers\Admin\RevisiProgramKerjaController;
+use App\Http\Controllers\ProgramKerjaSekretariatController;
+use App\Http\Controllers\PemasukanController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -151,8 +154,18 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
         Route::get('/anggota-bidang', fn() => view('penasihat.anggota-bidang.index'))
             ->name('anggota-bidang.index');
     });
-
-// Program Kerja: tambah dan ubah (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104
+    
+// Pencatatan dan daftar pemasukan organisasi (hanya Bendahara) - B-067 (T-162)
+Route::middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->prefix('keuangan/pemasukan')
+    ->name('keuangan.pemasukan.')
+    ->group(function () {
+        Route::get('/', [PemasukanController::class, 'index'])->name('index');
+        Route::get('/tambah', [PemasukanController::class, 'create'])->name('create');
+        Route::post('/', [PemasukanController::class, 'store'])->name('store');
+    });
+    
+// Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
     ->prefix('program-kerja')
     ->name('program-kerja.')
@@ -163,6 +176,25 @@ Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELO
             ->name('edit');
         Route::post('/', [ProgramKerjaController::class, 'store'])->name('store');
         Route::match(['put', 'patch'], '/{id}', [ProgramKerjaController::class, 'update'])
+            ->whereNumber('id')
+            ->name('update');
+        Route::delete('/{id}', [ProgramKerjaController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('destroy');
+    });
+
+// Program Kerja Sekretariat (Admin dan pengisi proker Sekretariat) - B-125 (T-118), B-126 (T-123)
+Route::middleware(['auth', NoCache::class])
+    ->prefix('program-kerja/sekretariat')
+    ->name('program-kerja.sekretariat.')
+    ->group(function () {
+        Route::get('/', [ProgramKerjaSekretariatController::class, 'index'])->name('index');
+        Route::get('/tambah', [ProgramKerjaSekretariatController::class, 'create'])->name('create');
+        Route::post('/', [ProgramKerjaSekretariatController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [ProgramKerjaSekretariatController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{id}', [ProgramKerjaSekretariatController::class, 'update'])
             ->whereNumber('id')
             ->name('update');
     });
@@ -201,12 +233,13 @@ Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELO
             });
     });
 
-// Program kerja bidang lain (hanya baca, semua peran yang masuk) - T-88, T-89
+// Program kerja bidang lain & riwayat (hanya baca, semua peran yang masuk) - T-88, T-89, T-080
 Route::middleware(['auth', NoCache::class])
     ->prefix('program-kerja')
     ->name('program-kerja.')
     ->group(function () {
         Route::get('/bidang-lain', [ProgramKerjaController::class, 'bidangLain'])->name('bidang-lain');
+        Route::get('/riwayat', [ProgramKerjaController::class, 'riwayat'])->name('riwayat');
     });
 
 // Kelola Anggota (hanya Admin)
@@ -229,14 +262,16 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->name('destroy');
             });
 
-// Daftar program kerja seluruh bidang (hanya baca) - T-93
-// Admin: /admin/program-kerja
+// Daftar program kerja seluruh bidang & aksi revisi (Admin) - T-93, T-108
 Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->prefix('admin/program-kerja')
     ->name('admin.program-kerja.')
     ->group(function () {
         Route::get('/', [ProgramKerjaController::class, 'seluruhBidang'])
             ->name('index');
+        Route::match(['post', 'put', 'patch'], '/{id}/revisi', [RevisiProgramKerjaController::class, 'revisi'])
+            ->whereNumber('id')
+            ->name('revisi');
     });
 
 // Penasihat: /penasihat/program-kerja
