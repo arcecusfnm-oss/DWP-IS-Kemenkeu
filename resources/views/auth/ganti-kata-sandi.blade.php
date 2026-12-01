@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ganti Kata Sandi - DWP-IS Kemenkeu</title>
+    <title>Ganti Kata Sandi - {{ config('app.nama_sistem') }}</title>
     <style>
         :root { --coklat:#5b1f0e; --oranye:#c0643a; --krem:#fdf3ee; --garis:#e0cfc5; --merah:#c0392b; }
         * { box-sizing: border-box; }

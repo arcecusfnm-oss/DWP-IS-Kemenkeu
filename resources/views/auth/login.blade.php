@@ -11,7 +11,7 @@
                 </div>
 
                 <h1 class="judul-masuk" style="padding-top: 20px;">
-                    DWP-IS Kemenkeu
+                    {{ config('app.nama_sistem') }}
                 </h1>
 
                 <p class="subjudul-masuk">
