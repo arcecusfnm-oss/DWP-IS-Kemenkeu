@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\SuratKeputusanController;
 use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 use App\Http\Controllers\Admin\BukaBerkasSuratController;
 use App\Http\Controllers\Admin\RevisiProgramKerjaController;
+use App\Http\Controllers\ProgramKerjaSekretariatController;
 
 // Halaman utama (publik)
 Route::view('/', 'landing')
@@ -169,6 +170,16 @@ Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELO
         Route::delete('/{id}', [ProgramKerjaController::class, 'destroy'])
             ->whereNumber('id')
             ->name('destroy');
+    });
+
+// Program Kerja Sekretariat (Admin dan pengisi proker Sekretariat) - B-125 (T-118), B-126 (T-123)
+Route::middleware(['auth', NoCache::class])
+    ->prefix('program-kerja/sekretariat')
+    ->name('program-kerja.sekretariat.')
+    ->group(function () {
+        Route::get('/', [ProgramKerjaSekretariatController::class, 'index'])->name('index');
+        Route::get('/tambah', [ProgramKerjaSekretariatController::class, 'create'])->name('create');
+        Route::post('/', [ProgramKerjaSekretariatController::class, 'store'])->name('store');
     });
 
 // Kegiatan: daftar & tambah (hanya Anggota Bidang, ikut user story) - T-109, T-110
