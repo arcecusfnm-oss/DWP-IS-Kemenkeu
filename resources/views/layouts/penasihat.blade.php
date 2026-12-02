@@ -27,7 +27,7 @@
     // Penasihat: hanya lihat. Menu yang belum punya halaman diarahkan ke '#'.
     $menu = [
         ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'penasihat.dashboard', 'route' => 'penasihat.dashboard'],
-        ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => null, 'route' => 'penasihat.struktur.*'],
+        ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => 'penasihat.anggota-bidang.index', 'route' => 'penasihat.anggota-bidang.*'],
         ['label' => 'Program Kerja', 'icon' => 'clipboard', 'href' => 'penasihat.program-kerja.index', 'route' => 'penasihat.program-kerja.*'],
     ];
