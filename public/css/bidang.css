@@ -519,3 +519,6 @@
         gap: 8px;
     }
 }
+
+a.profile { text-decoration: none; color: inherit; cursor: pointer; }
+a.profile:hover { filter: brightness(0.97); }
