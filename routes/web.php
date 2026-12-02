@@ -367,6 +367,15 @@ Route::get('/api/anggota/ringkas-seluruh-bidang', [\App\Http\Controllers\Anggota
     ->middleware(['auth', 'role:Admin,Penasihat', NoCache::class])
     ->name('api.anggota.ringkas-seluruh-bidang');
 
+// Halaman bagan struktur organisasi (T-003)
+Route::get('/struktur-organisasi', function () {
+    return view('struktur-organisasi.index', [
+        'layout' => PeranProgramKerja::layoutHalaman(auth()->user()),
+    ]);
+})
+    ->middleware(['auth', NoCache::class])
+    ->name('struktur-organisasi');
+
 // Hierarki struktur organisasi, semua peran yang login (B-018, T-003)
 Route::get('/api/struktur-organisasi', [StrukturOrganisasiController::class, 'index'])
     ->middleware(['auth', NoCache::class])

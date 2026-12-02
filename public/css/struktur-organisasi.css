@@ -1,0 +1,177 @@
+.struktur-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 8px 0 36px;
+    color: var(--text, #243044);
+}
+
+.struktur-header {
+    margin-bottom: 24px;
+}
+
+.struktur-eyebrow {
+    color: #64748b;
+    font-size: .82rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.struktur-header h1 {
+    margin: 8px 0;
+    font-size: clamp(1.6rem, 4vw, 2.25rem);
+}
+
+.struktur-header p,
+.struktur-section-heading p {
+    margin: 0;
+    color: #64748b;
+}
+
+.struktur-status {
+    padding: 18px;
+    text-align: center;
+    border: 1px solid #dbe3ec;
+    border-radius: 12px;
+    background: #fff;
+    color: #475569;
+}
+
+.struktur-error {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+}
+
+.struktur-bagan {
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.struktur-level {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.struktur-level-utama {
+    width: 100%;
+}
+
+.struktur-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 180px;
+    max-width: 280px;
+    min-height: 92px;
+    padding: 18px;
+    text-align: center;
+    border: 1px solid #dbe3ec;
+    border-radius: 12px;
+    background: #f8fafc;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+
+.struktur-node-ketua {
+    min-width: min(100%, 320px);
+    color: #fff;
+    border-color: #234d78;
+    background: #234d78;
+}
+
+.struktur-node-wakil {
+    border-color: #b8cce0;
+    background: #eef5fb;
+}
+
+.struktur-node-tetap {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+}
+
+.struktur-node-bidang {
+    min-height: 78px;
+    background: #fff;
+}
+
+.struktur-node-jabatan {
+    font-size: .85rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.struktur-node-ketua .struktur-node-jabatan {
+    color: #dbeafe;
+}
+
+.struktur-node-nama {
+    font-size: 1rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.struktur-connector {
+    width: 2px;
+    height: 28px;
+    margin: 0 auto;
+    background: #cbd5e1;
+}
+
+.struktur-level-bidang {
+    display: block;
+    padding-top: 8px;
+}
+
+.struktur-section-heading {
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.struktur-section-heading h2 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+}
+
+.struktur-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (max-width: 760px) {
+    .struktur-bagan {
+        padding: 16px;
+    }
+
+    .struktur-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .struktur-node {
+        min-width: 140px;
+        padding: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .struktur-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .struktur-level {
+        gap: 12px;
+    }
+
+    .struktur-node {
+        width: 100%;
+        max-width: none;
+    }
+}

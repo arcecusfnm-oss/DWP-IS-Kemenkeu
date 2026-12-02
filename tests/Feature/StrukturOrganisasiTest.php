@@ -166,4 +166,21 @@ class StrukturOrganisasiTest extends TestCase
         $this->assertStringNotContainsString('Bu Nonaktif', json_encode($respons->json()));
         $this->assertStringNotContainsString('Bu Terhapus', json_encode($respons->json()));
     }
+
+    public function test_pengguna_login_dapat_membuka_halaman_bagan(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('struktur-organisasi'))
+            ->assertOk()
+            ->assertSee('Struktur Organisasi')
+            ->assertSee('Bidang Organisasi')
+            ->assertSee('Memuat struktur organisasi');
+    }
+
+    public function test_tanpa_sesi_tidak_dapat_membuka_halaman_bagan(): void
+    {
+        $this->get(route('struktur-organisasi'))
+            ->assertStatus(302);
+    }
+
 }
