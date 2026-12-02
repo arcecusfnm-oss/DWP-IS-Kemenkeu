@@ -419,8 +419,11 @@ class AnggotaController extends Controller
             'id_bidang.exists'   => 'Bidang tujuan tidak tersedia.',
         ]);
 
+        $pelakuId = Auth::id();
+        $tanggalPindah = now();
+
         try {
-            $hasil = DB::transaction(function () use ($id, $data) {
+            $hasil = DB::transaction(function () use ($id, $data, $pelakuId, $tanggalPindah) {
                 $anggota = DB::table('anggota')
                     ->where('id_anggota', $id)
                     ->whereNull('dihapus_pada')
@@ -463,6 +466,16 @@ class AnggotaController extends Controller
                             'updated_at' => now(),
                         ]);
                 }
+
+                DB::table('riwayat_perpindahan_bidang')->insert([
+                    'id_anggota'     => $id,
+                    'id_bidang_lama' => $anggota->id_bidang,
+                    'id_bidang_baru' => $data['id_bidang'],
+                    'tanggal_pindah' => $tanggalPindah,
+                    'dilakukan_oleh' => $pelakuId,
+                    'created_at'     => $tanggalPindah,
+                    'updated_at'     => $tanggalPindah,
+                ]);
 
                 return [
                     'status'        => 'berhasil',
@@ -508,6 +521,33 @@ class AnggotaController extends Controller
         return redirect()
             ->route('admin.anggota.index')
             ->with('success', 'Bidang anggota berhasil dipindahkan.');
+    }
+
+    public function riwayatPerpindahan(Request $request)
+    {
+        $riwayat = DB::table('riwayat_perpindahan_bidang')
+            ->join('anggota', 'anggota.id_anggota', '=', 'riwayat_perpindahan_bidang.id_anggota')
+            ->join('bidang as bidang_lama', 'bidang_lama.id_bidang', '=', 'riwayat_perpindahan_bidang.id_bidang_lama')
+            ->join('bidang as bidang_baru', 'bidang_baru.id_bidang', '=', 'riwayat_perpindahan_bidang.id_bidang_baru')
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'riwayat_perpindahan_bidang.dilakukan_oleh')
+            ->select(
+                'riwayat_perpindahan_bidang.id_riwayat_perpindahan',
+                'anggota.nama_lengkap as nama_anggota',
+                'bidang_lama.nama_bidang as bidang_lama',
+                'bidang_baru.nama_bidang as bidang_baru',
+                'riwayat_perpindahan_bidang.tanggal_pindah',
+                'pengguna.nama_pengguna as nama_pelaku'
+            )
+            ->orderByDesc('riwayat_perpindahan_bidang.tanggal_pindah')
+            ->orderByDesc('riwayat_perpindahan_bidang.id_riwayat_perpindahan')
+            ->paginate(20)
+            ->withQueryString();
+
+        if ($request->expectsJson()) {
+            return response()->json(['riwayat' => $riwayat]);
+        }
+
+        return view('admin.anggota.riwayat', compact('riwayat'));
     }
 
     public function destroy($id)

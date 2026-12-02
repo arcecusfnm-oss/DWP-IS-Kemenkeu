@@ -256,6 +256,9 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
 
         Route::put('/{id}/pindah-bidang', [AnggotaController::class, 'pindahBidang'])
             ->name('pindah-bidang');
+
+        Route::get('/riwayat-perpindahan', [AnggotaController::class, 'riwayatPerpindahan'])
+            ->name('riwayat');
         // Hapus anggota (B-027, T-023/T-024)
         Route::delete('/{id}', [AnggotaController::class, 'destroy'])
             ->whereNumber('id')
