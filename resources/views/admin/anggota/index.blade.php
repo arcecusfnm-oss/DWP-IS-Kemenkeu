@@ -240,9 +240,15 @@
                     <h1>Kelola Anggota</h1>
                     <p>Kelola data anggota pengguna DWP-IS Kemenkeu.</p>
                 </div>
-                <a href="{{ route('admin.anggota.create') }}" class="bidang-btn-tambah">
-                    <span aria-hidden="true">+</span> Tambah Anggota
-                </a>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; font-family:'Inter', sans-serif;">
+
+                    <a href="{{ route('admin.anggota.riwayat') }}" class="bidang-btn-tambah">
+                        Riwayat Perpindahan
+                    </a>
+                    <a href="{{ route('admin.anggota.create') }}" class="bidang-btn-tambah">
+                        <span aria-hidden="true">+</span> Tambah Anggota
+                    </a>
+                </div>
             </div>
         </div>
 
