@@ -99,7 +99,9 @@
                 <x-icon name="bell" :size="24" />
             </button>
 
-            <div class="profile">
+            <a href="{{ route('profil-saya') }}"
+                class="profile {{ request()->routeIs('profil-saya') ? 'active' : '' }}"
+                aria-label="Profil Saya">
                 <span class="avatar">
                     <x-icon name="user" :size="24" />
                 </span>
@@ -108,7 +110,7 @@
                     <strong>{{ $pengguna->nama_lengkap }}</strong>
                     <span>{{ $namaPeran }}</span>
                 </div>
-            </div>
+            </a>
 
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
