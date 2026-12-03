@@ -1,0 +1,533 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+use ZipArchive;
+
+class ImporAnggotaService
+{
+    private const POSISI = [
+        'Penasihat/Wakil Penasihat',
+        'Ketua',
+        'Wakil Ketua (Penanggungjawab Bidang)',
+        'Ketua Bidang',
+        'Anggota Bidang',
+    ];
+
+    private const BULAN = [
+        'januari' => '01', 'februari' => '02', 'maret' => '03',
+        'april' => '04', 'mei' => '05', 'juni' => '06',
+        'juli' => '07', 'agustus' => '08', 'september' => '09',
+        'oktober' => '10', 'november' => '11', 'desember' => '12',
+    ];
+
+    /**
+     * Membaca file, memvalidasi setiap baris, lalu menyimpan baris valid.
+     */
+    public function impor(UploadedFile $file, int $adminId): array
+    {
+        $baris = $this->bacaFile($file);
+
+        if (count($baris) < 2) {
+            throw new RuntimeException('File tidak memiliki data anggota.');
+        }
+
+        $header = array_map(fn ($nilai) => $this->normalisasiHeader($nilai), $baris[0]);
+        $kolom = $this->petakanKolom($header);
+
+        foreach (['nama', 'bidang'] as $wajib) {
+            if (! isset($kolom[$wajib])) {
+                throw new RuntimeException("Kolom wajib tidak ditemukan: {$wajib}.");
+            }
+        }
+
+        $bidang = DB::table('bidang')->get()->keyBy(
+            fn ($item) => Str::lower(trim($item->nama_bidang))
+        );
+
+        $unitKerja = DB::table('unit_kerja')->get()->keyBy(
+            fn ($item) => Str::upper(trim($item->nama_unit_kerja))
+        );
+
+        $hasil = [
+            'total' => 0,
+            'berhasil' => 0,
+            'gagal' => 0,
+            'baris_gagal' => [],
+        ];
+
+        foreach (array_slice($baris, 1) as $indeks => $nilaiBaris) {
+            $nomorBaris = $indeks + 2;
+
+            if ($this->barisKosong($nilaiBaris)) {
+                continue;
+            }
+
+            $hasil['total']++;
+
+            $data = $this->ambilData($nilaiBaris, $kolom);
+            $error = [];
+
+            $nama = trim($data['nama']);
+            $namaBidang = trim($data['bidang']);
+            $namaUnit = trim($data['unit_kerja']);
+            $posisi = trim($data['posisi']);
+            $bekerja = trim($data['bekerja']);
+            $email = trim($data['email']);
+
+            if ($nama === '') {
+                $error[] = 'Nama Asli wajib diisi.';
+            } elseif (mb_strlen($nama) > 255 || preg_match('/[<>]/u', $nama)) {
+                $error[] = 'Nama Asli tidak valid.';
+            }
+
+            $recordBidang = $bidang->get(Str::lower($namaBidang));
+
+            if ($namaBidang === '') {
+                $error[] = 'Bidang wajib diisi.';
+            } elseif (! $recordBidang) {
+                $error[] = "Bidang '{$namaBidang}' tidak tersedia.";
+            }
+
+            $recordUnit = null;
+
+            if ($namaUnit !== '') {
+                $recordUnit = $unitKerja->get(Str::upper($namaUnit));
+
+                if (! $recordUnit) {
+                    $error[] = "Unit Kerja Suami '{$namaUnit}' tidak tersedia.";
+                }
+            }
+
+            if ($posisi !== '' && ! in_array($posisi, self::POSISI, true)) {
+                $error[] = "Posisi '{$posisi}' tidak sesuai pilihan template.";
+            }
+
+            if ($bekerja !== '' && ! in_array($bekerja, ['Ya', 'Tidak'], true)) {
+                $error[] = "Pilihan Bekerja '{$bekerja}' tidak valid.";
+            }
+
+            if ($email !== '' && (
+                ! filter_var($email, FILTER_VALIDATE_EMAIL)
+                || mb_strlen($email) > 255
+            )) {
+                $error[] = 'Format email tidak valid.';
+            }
+
+            $tempatTanggal = $this->pecahTempatTanggal($data['tempat_tanggal']);
+
+            if ($error !== []) {
+                $hasil['gagal']++;
+                $hasil['baris_gagal'][] = [
+                    'baris' => $nomorBaris,
+                    'nama' => $nama,
+                    'alasan' => $error,
+                ];
+
+                continue;
+            }
+
+            try {
+                DB::transaction(function () use (
+                    $data, $recordBidang, $recordUnit, $tempatTanggal,
+                    $nama, $posisi, $bekerja, $email, $adminId
+                ) {
+                    DB::table('anggota')->insert([
+                        'id_pengguna' => null,
+                        'nama_lengkap' => $nama,
+                        'nama_panggilan' => $this->rapikanPanggilan($data['nama_panggilan']),
+                        'nomor_telepon' => null,
+                        'tempat_lahir' => $tempatTanggal['tempat'],
+                        'tanggal_lahir' => $tempatTanggal['tanggal'],
+                        'alamat_lengkap' => $this->batasi($data['alamat'], 1000),
+                        'email' => $email !== '' ? $email : null,
+                        'nama_suami' => $this->batasi($data['nama_suami'], 255),
+                        'id_unit_kerja' => $recordUnit?->id_unit_kerja,
+                        'tingkat_pendidikan' => $this->batasi($data['pendidikan'], 255),
+                        'bidang_pendidikan' => $this->batasi($data['bidang_pendidikan'], 255),
+                        'keahlian' => $this->batasi($data['keahlian'], 1000),
+                        'bidang_usaha' => $this->batasi($data['bidang_usaha'], 255),
+                        'bekerja' => $bekerja !== '' ? $bekerja : null,
+                        'instansi_kerja' => $bekerja === 'Tidak'
+                            ? null
+                            : $this->batasi($data['instansi'], 255),
+                        'id_bidang' => $recordBidang->id_bidang,
+                        'posisi_kepengurusan' => $posisi !== '' ? $posisi : null,
+                        'status' => 'aktif',
+                        'dibuat_oleh' => $adminId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                });
+
+                $hasil['berhasil']++;
+            } catch (\Throwable $e) {
+                report($e);
+
+                $hasil['gagal']++;
+                $hasil['baris_gagal'][] = [
+                    'baris' => $nomorBaris,
+                    'nama' => $nama,
+                    'alasan' => ['Gagal menyimpan data ke database.'],
+                ];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Membaca CSV atau XLSX berdasarkan ekstensi.
+     */
+    private function bacaFile(UploadedFile $file): array
+    {
+        return match (strtolower($file->getClientOriginalExtension())) {
+            'csv' => $this->bacaCsv($file->getRealPath()),
+            'xlsx' => $this->bacaXlsx($file->getRealPath()),
+            default => throw new RuntimeException('Format file harus CSV atau XLSX.'),
+        };
+    }
+
+    private function bacaCsv(string $path): array
+    {
+        $handle = fopen($path, 'rb');
+
+        if (! $handle) {
+            throw new RuntimeException('File CSV tidak dapat dibaca.');
+        }
+
+        try {
+            $awal = fgets($handle);
+
+            if ($awal === false) {
+                return [];
+            }
+
+            $delimiter = ',';
+            $jumlah = [
+                ',' => substr_count($awal, ','),
+                ';' => substr_count($awal, ';'),
+                "\t" => substr_count($awal, "\t"),
+            ];
+
+            arsort($jumlah);
+            $delimiter = array_key_first($jumlah);
+
+            rewind($handle);
+            $baris = [];
+
+            while (($data = fgetcsv($handle, 0, $delimiter)) !== false) {
+                $baris[] = array_map(
+                    fn ($nilai) => $this->bersihkanNilai($nilai),
+                    $data
+                );
+            }
+
+            return $baris;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function bacaXlsx(string $path): array
+    {
+        $zip = new ZipArchive;
+
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException('File XLSX tidak dapat dibuka.');
+        }
+
+        try {
+            $workbook = simplexml_load_string(
+                $zip->getFromName('xl/workbook.xml') ?: ''
+            );
+
+            $relXml = simplexml_load_string(
+                $zip->getFromName('xl/_rels/workbook.xml.rels') ?: ''
+            );
+
+            if (! $workbook || ! $relXml) {
+                throw new RuntimeException('Struktur workbook XLSX tidak valid.');
+            }
+
+            $sheet = $workbook->xpath('//*[local-name()="sheet"]')[0] ?? null;
+
+            if (! $sheet) {
+                throw new RuntimeException('Worksheet tidak ditemukan.');
+            }
+
+            $atributRel = $sheet->attributes(
+                'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+            );
+
+            $idRel = (string) ($atributRel['id'] ?? '');
+
+            $target = null;
+
+            foreach ($relXml->xpath('//*[local-name()="Relationship"]') as $rel) {
+                if ((string) $rel['Id'] === $idRel) {
+                    $target = (string) $rel['Target'];
+                    break;
+                }
+            }
+
+            if (! $target) {
+                throw new RuntimeException('Lokasi worksheet tidak ditemukan.');
+            }
+
+            $sheetPath = str_starts_with($target, '/')
+                ? ltrim($target, '/')
+                : 'xl/'.$target;
+
+            // Normalisasi segmen . dan .. pada target relasi worksheet.
+            $segmenPath = [];
+
+            foreach (explode('/', $sheetPath) as $segmen) {
+                if ($segmen === '' || $segmen === '.') {
+                    continue;
+                }
+
+                if ($segmen === '..') {
+                    array_pop($segmenPath);
+
+                    continue;
+                }
+
+                $segmenPath[] = $segmen;
+            }
+
+            $sheetPath = implode('/', $segmenPath);
+
+            $sheetXml = simplexml_load_string(
+                $zip->getFromName($sheetPath) ?: ''
+            );
+
+            if (! $sheetXml) {
+                throw new RuntimeException('Isi worksheet tidak valid.');
+            }
+
+            $sharedStrings = [];
+
+            $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+
+            if ($sharedXml !== false) {
+                $shared = simplexml_load_string($sharedXml);
+
+                foreach ($shared->xpath('//*[local-name()="si"]') ?: [] as $item) {
+                    $teks = '';
+
+                    foreach ($item->xpath('.//*[local-name()="t"]') ?: [] as $bagian) {
+                        $teks .= (string) $bagian;
+                    }
+
+                    $sharedStrings[] = $teks;
+                }
+            }
+
+            $hasil = [];
+
+            foreach ($sheetXml->xpath('//*[local-name()="sheetData"]/*[local-name()="row"]') ?: [] as $row) {
+                $nilaiBaris = [];
+
+                foreach ($row->xpath('./*[local-name()="c"]') ?: [] as $cell) {
+                    $referensi = (string) $cell['r'];
+
+                    preg_match('/^[A-Z]+/', $referensi, $cocok);
+                    $huruf = $cocok[0] ?? '';
+
+                    if ($huruf === '') {
+                        continue;
+                    }
+
+                    $nomorKolom = 0;
+
+                    foreach (str_split($huruf) as $karakter) {
+                        $nomorKolom = ($nomorKolom * 26) + ord($karakter) - 64;
+                    }
+
+                    $nomorKolom--;
+
+                    $tipe = (string) $cell['t'];
+                    $v = $cell->xpath('./*[local-name()="v"]');
+                    $nilai = isset($v[0]) ? (string) $v[0] : '';
+
+                    if ($tipe === 's') {
+                        $nilai = $sharedStrings[(int) $nilai] ?? '';
+                    } elseif ($tipe === 'inlineStr') {
+                        $bagian = $cell->xpath('.//*[local-name()="t"]') ?: [];
+                        $nilai = implode('', array_map('strval', $bagian));
+                    }
+
+                    $nilaiBaris[$nomorKolom] = $this->bersihkanNilai($nilai);
+                }
+
+                if ($nilaiBaris !== []) {
+                    ksort($nilaiBaris);
+
+                    $hasil[] = array_replace(
+                        array_fill(0, max(array_keys($nilaiBaris)) + 1, ''),
+                        $nilaiBaris
+                    );
+                }
+            }
+
+            return $hasil;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function normalisasiHeader(mixed $nilai): string
+    {
+        $nilai = Str::lower(trim((string) $nilai));
+        $nilai = str_replace(['[ya/tidak]', '(contoh: ny. wiwik suryo)'], '', $nilai);
+
+        return preg_replace('/[^a-z0-9]/', '', $nilai);
+    }
+
+    private function petakanKolom(array $header): array
+    {
+        $alias = [
+            'nama' => ['namaasli'],
+            'unit_kerja' => ['unitkerjasuami'],
+            'nama_suami' => ['namasuami'],
+            'nama_panggilan' => ['namapanggilan'],
+            'tempat_tanggal' => ['tempattanggallahir'],
+            'alamat' => ['alamatlengkap'],
+            'email' => ['email'],
+            'pendidikan' => ['tingkatpendidikanterakhir'],
+            'bidang_pendidikan' => ['bidangpendidikan', 'biangpendidikan'],
+            'keahlian' => ['keahlianketerampilanpengetahuanyangbisadibagikan'],
+            'bidang_usaha' => ['bidangusahayangdimiliki', 'bidangusahayangdimilikikosongkanjikatidakmemilikibidangusaha'],
+            'bekerja' => ['bekerja'],
+            'instansi' => ['instansitempatbekerja'],
+            'posisi' => ['posisidikepengurusan'],
+            'bidang' => ['bidangdikepengurusan'],
+        ];
+
+        $hasil = [];
+
+        foreach ($alias as $nama => $pilihan) {
+            foreach ($header as $indeks => $nilai) {
+                if (in_array($nilai, $pilihan, true)) {
+                    $hasil[$nama] = $indeks;
+                    break;
+                }
+            }
+        }
+
+        return $hasil;
+    }
+
+    private function ambilData(array $baris, array $kolom): array
+    {
+        $ambil = fn ($nama) => trim((string) ($baris[$kolom[$nama] ?? -1] ?? ''));
+
+        return [
+            'nama' => $ambil('nama'),
+            'unit_kerja' => $ambil('unit_kerja'),
+            'nama_suami' => $ambil('nama_suami'),
+            'nama_panggilan' => $ambil('nama_panggilan'),
+            'tempat_tanggal' => $ambil('tempat_tanggal'),
+            'alamat' => $ambil('alamat'),
+            'email' => $ambil('email'),
+            'pendidikan' => $ambil('pendidikan'),
+            'bidang_pendidikan' => $ambil('bidang_pendidikan'),
+            'keahlian' => $ambil('keahlian'),
+            'bidang_usaha' => $ambil('bidang_usaha'),
+            'bekerja' => $ambil('bekerja'),
+            'instansi' => $ambil('instansi'),
+            'posisi' => $ambil('posisi'),
+            'bidang' => $ambil('bidang'),
+        ];
+    }
+
+    private function pecahTempatTanggal(string $nilai): array
+    {
+        $hasil = ['tempat' => null, 'tanggal' => null];
+
+        if ($nilai === '') {
+            return $hasil;
+        }
+
+        $bulan = implode('|', array_keys(self::BULAN));
+
+        if (preg_match(
+            '/^(.+?),?\s+(\d{1,2})\s+('.$bulan.')\s+(\d{4})$/iu',
+            trim($nilai),
+            $cocok
+        )) {
+            $namaBulan = Str::lower($cocok[3]);
+            $tanggal = sprintf(
+                '%04d-%s-%02d',
+                (int) $cocok[4],
+                self::BULAN[$namaBulan],
+                (int) $cocok[2]
+            );
+
+            if (checkdate(
+                (int) self::BULAN[$namaBulan],
+                (int) $cocok[2],
+                (int) $cocok[4]
+            ) && $tanggal <= now()->toDateString()) {
+                $hasil['tempat'] = trim(rtrim($cocok[1], ','));
+                $hasil['tanggal'] = $tanggal;
+
+                return $hasil;
+            }
+        }
+
+        if (preg_match('/^(.+?),\s*(\d{4}-\d{2}-\d{2})$/', $nilai, $cocok)) {
+            $tanggal = $cocok[2];
+
+            if (strtotime($tanggal) !== false && $tanggal <= now()->toDateString()) {
+                $hasil['tempat'] = trim($cocok[1]);
+                $hasil['tanggal'] = $tanggal;
+            }
+        }
+
+        return $hasil;
+    }
+
+    private function rapikanPanggilan(string $nama): ?string
+    {
+        $nama = trim(preg_replace('/\s+/u', ' ', $nama));
+        $nama = preg_replace('/^(nyonya|ny)(\.\s*|\s+)/iu', '', $nama);
+
+        return $nama === '' ? null : 'Ny. '.$nama;
+    }
+
+    private function batasi(string $nilai, int $maks): ?string
+    {
+        $nilai = trim($nilai);
+
+        if ($nilai === '') {
+            return null;
+        }
+
+        return mb_substr($nilai, 0, $maks);
+    }
+
+    private function bersihkanNilai(mixed $nilai): string
+    {
+        $nilai = (string) ($nilai ?? '');
+        $nilai = preg_replace('/^\xEF\xBB\xBF/', '', $nilai);
+
+        return trim($nilai);
+    }
+
+    private function barisKosong(array $baris): bool
+    {
+        foreach ($baris as $nilai) {
+            if (trim((string) $nilai) !== '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

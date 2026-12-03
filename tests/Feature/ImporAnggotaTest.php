@@ -1,0 +1,363 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Pengguna;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class ImporAnggotaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function buatPengguna(string $namaPeran, string $username): Pengguna
+    {
+        $idPeran = DB::table('peran')
+            ->where('nama_peran', $namaPeran)
+            ->value('id_peran');
+
+        if (! $idPeran) {
+            $idPeran = DB::table('peran')->insertGetId([
+                'nama_peran' => $namaPeran,
+            ]);
+        }
+
+        $id = DB::table('pengguna')->insertGetId([
+            'nama_lengkap' => 'Pengguna '.$username,
+            'nama_pengguna' => $username,
+            'kata_sandi_hash' => Hash::make('Rahasia123!'),
+            'status' => 'aktif',
+            'perlu_ganti_kata_sandi' => false,
+            'id_peran' => $idPeran,
+            'id_bidang' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_pengguna');
+
+        return Pengguna::findOrFail($id);
+    }
+
+    private function buatBidang(string $nama = 'Ekonomi'): int
+    {
+        return DB::table('bidang')->insertGetId([
+            'nama_bidang' => $nama,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_bidang');
+    }
+
+    private function buatUnitKerja(string $nama = 'DJP'): int
+    {
+        return DB::table('unit_kerja')->insertGetId([
+            'nama_unit_kerja' => $nama,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_unit_kerja');
+    }
+
+    private function fileCsv(array $baris): UploadedFile
+    {
+        $isi = implode("\n", array_map(
+            fn (array $kolom) => implode(',', array_map(
+                fn ($nilai) => '"'.str_replace('"', '""', (string) $nilai).'"',
+                $kolom
+            )),
+            $baris
+        ));
+
+        return UploadedFile::fake()->createWithContent('anggota.csv', $isi);
+    }
+
+    private function headerTemplate(): array
+    {
+        return [
+            'No',
+            'Nama Asli',
+            'Unit Kerja Suami',
+            'Nama Suami',
+            'Nama Panggilan (contoh: Ny. Wiwik Suryo)',
+            'Tempat Tanggal Lahir',
+            'Alamat Lengkap',
+            'email',
+            'Tingkat Pendidikan terakhir',
+            'Bidang Pendidikan',
+            'Keahlian/keterampilan/pengetahuan yang bisa dibagikan',
+            'Bidang usaha yang dimiliki (kosongkan jika tidak memiliki bidang usaha)',
+            'Bekerja [Ya/Tidak]',
+            'Instansi tempat bekerja',
+            'Foto Close Up',
+            'Posisi di Kepengurusan',
+            'Bidang di Kepengurusan',
+        ];
+    }
+
+    private function barisValid(): array
+    {
+        return [
+            '1',
+            'Ani Puspita',
+            'DJP',
+            'Budi',
+            'Wiwik Suryo',
+            'Jakarta, 17 Agustus 1980',
+            'Jakarta',
+            'ani@example.com',
+            'S1 (Sarjana)',
+            'Ekonomi',
+            'Akuntansi',
+            '',
+            'Ya',
+            'Kementerian Keuangan',
+            '',
+            'Ketua Bidang',
+            'Ekonomi',
+        ];
+    }
+
+    private function fileXlsx(array $baris): UploadedFile
+    {
+        $direktori = storage_path('framework/testing');
+
+        if (! is_dir($direktori)) {
+            mkdir($direktori, 0777, true);
+        }
+
+        $path = tempnam($direktori, 'impor-anggota-');
+        $zip = new \ZipArchive;
+
+        if ($zip->open($path, \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Tidak dapat membuat file XLSX test.');
+        }
+
+        $zip->addFromString(
+            'xl/workbook.xml',
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            .'<sheets><sheet name="Anggota" sheetId="1" r:id="rId1"/></sheets>'
+            .'</workbook>'
+        );
+
+        // Target ../worksheets sengaja dipakai untuk menguji normalisasi path.
+        $zip->addFromString(
+            'xl/_rels/workbook.xml.rels',
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="../worksheets/sheet1.xml"/>'
+            .'</Relationships>'
+        );
+
+        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+
+        foreach ($baris as $nomorBaris => $kolom) {
+            $nomorExcel = $nomorBaris + 1;
+            $xml .= '<row r="'.$nomorExcel.'">';
+
+            foreach ($kolom as $indeks => $nilai) {
+                $nomorKolom = $indeks + 1;
+                $hurufKolom = '';
+
+                while ($nomorKolom > 0) {
+                    $sisa = ($nomorKolom - 1) % 26;
+                    $hurufKolom = chr(65 + $sisa).$hurufKolom;
+                    $nomorKolom = intdiv($nomorKolom - 1, 26);
+                }
+
+                $referensi = $hurufKolom.$nomorExcel;
+                $nilai = htmlspecialchars(
+                    (string) $nilai,
+                    ENT_XML1 | ENT_QUOTES,
+                    'UTF-8'
+                );
+
+                $xml .= '<c r="'.$referensi.'" t="inlineStr"><is><t>'
+                    .$nilai
+                    .'</t></is></c>';
+            }
+
+            $xml .= '</row>';
+        }
+
+        $xml .= '</sheetData></worksheet>';
+
+        $zip->addFromString('worksheets/sheet1.xml', $xml);
+        $zip->close();
+
+        return new UploadedFile(
+            $path,
+            'anggota.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+    }
+
+    public function test_admin_dapat_mengimpor_xlsx_dengan_target_worksheet_rel(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_xlsx');
+        $bidang = $this->buatBidang();
+        $unit = $this->buatUnitKerja();
+        $file = $this->fileXlsx([
+            $this->headerTemplate(),
+            $this->barisValid(),
+        ]);
+
+        try {
+            $response = $this->actingAs($admin)->post(
+                route('admin.anggota.impor'),
+                ['file' => $file]
+            );
+
+            $response->assertRedirect(route('admin.anggota.index'));
+            $response->assertSessionHasNoErrors();
+            $response->assertSessionHas('hasil_impor', function (array $hasil) {
+                return $hasil['total'] === 1
+                    && $hasil['berhasil'] === 1
+                    && $hasil['gagal'] === 0;
+            });
+
+            $this->assertDatabaseHas('anggota', [
+                'nama_lengkap' => 'Ani Puspita',
+                'email' => 'ani@example.com',
+                'id_bidang' => $bidang,
+                'id_unit_kerja' => $unit,
+                'posisi_kepengurusan' => 'Ketua Bidang',
+                'nomor_telepon' => null,
+                'dibuat_oleh' => $admin->id_pengguna,
+            ]);
+        } finally {
+            @unlink($file->getPathname());
+        }
+    }
+
+    public function test_admin_dapat_mengimpor_csv_dan_menyimpan_data_anggota(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor');
+        $bidang = $this->buatBidang();
+        $unit = $this->buatUnitKerja();
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $this->barisValid(),
+                ]),
+            ]
+        );
+
+        $response->assertRedirect(route('admin.anggota.index'));
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 1
+                && $hasil['gagal'] === 0;
+        });
+
+        $this->assertDatabaseHas('anggota', [
+            'nama_lengkap' => 'Ani Puspita',
+            'nama_panggilan' => 'Ny. Wiwik Suryo',
+            'email' => 'ani@example.com',
+            'id_bidang' => $bidang,
+            'id_unit_kerja' => $unit,
+            'posisi_kepengurusan' => 'Ketua Bidang',
+            'nomor_telepon' => null,
+            'dibuat_oleh' => $admin->id_pengguna,
+            'status' => 'aktif',
+        ]);
+
+        $this->assertDatabaseCount('pengguna', 1);
+    }
+
+    public function test_baris_tidak_valid_dilaporkan_tanpa_menggagalkan_baris_valid(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_sebagian');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $barisTidakValid = $this->barisValid();
+        $barisTidakValid[1] = '';
+        $barisTidakValid[0] = '2';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $this->barisValid(),
+                    $barisTidakValid,
+                ]),
+            ]
+        );
+
+        $response->assertRedirect(route('admin.anggota.index'));
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 2
+                && $hasil['berhasil'] === 1
+                && $hasil['gagal'] === 1
+                && $hasil['baris_gagal'][0]['baris'] === 3;
+        });
+
+        $this->assertDatabaseCount('anggota', 1);
+        $this->assertDatabaseHas('anggota', [
+            'nama_lengkap' => 'Ani Puspita',
+        ]);
+    }
+
+    public function test_file_dengan_format_selain_csv_dan_xlsx_ditolak(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_format_salah');
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => UploadedFile::fake()->createWithContent(
+                    'anggota.txt',
+                    'data tidak valid'
+                ),
+            ]
+        );
+
+        $response->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_pengguna_non_admin_tidak_dapat_mengimpor_anggota(): void
+    {
+        $pengguna = $this->buatPengguna('Anggota Bidang', 'anggota_biasa');
+
+        $response = $this->actingAs($pengguna)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $this->barisValid(),
+                ]),
+            ]
+        );
+
+        $response->assertForbidden();
+        $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_file_tanpa_data_anggota_ditolak(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_kosong');
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                ]),
+            ]
+        );
+
+        $response->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('anggota', 0);
+    }
+}
