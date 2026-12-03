@@ -386,7 +386,7 @@ Route::get('/api/anggota/ringkas-seluruh-bidang', [\App\Http\Controllers\Anggota
 // Halaman bagan struktur organisasi (T-003)
 Route::get('/struktur-organisasi', function () {
     return view('struktur-organisasi.index', [
-        'layout' => PeranProgramKerja::layoutHalaman(auth()->user()),
+        'layout' => PeranProgramKerja::layoutHalaman(request()->user()),
     ]);
 })
     ->middleware(['auth', NoCache::class])
@@ -396,6 +396,13 @@ Route::get('/struktur-organisasi', function () {
 Route::get('/api/struktur-organisasi', [StrukturOrganisasiController::class, 'index'])
     ->middleware(['auth', NoCache::class])
     ->name('api.struktur-organisasi');
+
+// Halaman pencarian anggota berdasarkan keahlian (B-033, T-056)
+Route::get('/anggota/cari-keahlian', fn () => view('anggota.cari-keahlian', [
+    'layout' => PeranProgramKerja::layoutHalaman(request()->user()),
+]))
+    ->middleware(['auth', 'role:Admin,Penasihat,Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('anggota.cari-keahlian');
 
 // Isi laporan kegiatan: Pimpinan Bidang dan Anggota Bidang pemilik bidang (B-053, T-154)
 Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
