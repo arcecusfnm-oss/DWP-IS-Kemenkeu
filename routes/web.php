@@ -256,6 +256,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::get('/', [AnggotaController::class, 'index'])->name('index');
         Route::get('/tambah', [AnggotaController::class, 'create'])->name('create');
         Route::post('/', [AnggotaController::class, 'store'])->name('store');
+        Route::view('/impor', 'admin.anggota.impor')->name('impor.form');
         Route::post('/impor', [ImporAnggotaController::class, 'store'])->name('impor');
 
         Route::get('/{id}/edit', [AnggotaController::class, 'edit'])->name('edit');
@@ -270,7 +271,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::delete('/{id}', [AnggotaController::class, 'destroy'])
             ->whereNumber('id')
             ->name('destroy');
-            });
+    });
 
 // Daftar program kerja seluruh bidang & aksi revisi (Admin) - T-93, T-108
 Route::middleware(['auth', 'role:Admin', NoCache::class])

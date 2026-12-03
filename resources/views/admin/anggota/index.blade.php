@@ -245,6 +245,9 @@
                     <a href="{{ route('admin.anggota.riwayat') }}" class="bidang-btn-tambah">
                         Riwayat Perpindahan
                     </a>
+                    <a href="{{ route('admin.anggota.impor.form') }}" class="akun-btn-ghost">
+                        Unggah Data
+                    </a>
                     <a href="{{ route('admin.anggota.create') }}" class="bidang-btn-tambah">
                         <span aria-hidden="true">+</span> Tambah Anggota
                     </a>
@@ -295,6 +298,8 @@
                 </button>
             </div>
         @endif
+
+        @include('admin.anggota.partials.hasil-impor')
 
         <div class="akun-panel">
 
