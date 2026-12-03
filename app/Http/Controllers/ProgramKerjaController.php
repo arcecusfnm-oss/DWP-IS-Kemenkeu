@@ -451,6 +451,16 @@ class ProgramKerjaController extends Controller
     }
 
     /**
+     * T-103 (B-051): daftar program kerja berstatus Diajukan untuk Admin.
+     */
+    public function diajukan(Request $request)
+    {
+        $request->merge(['status' => 'Diajukan']);
+
+        return $this->seluruhBidang($request);
+    }
+
+    /**
      * T-93 (B-044): daftar program kerja SELURUH bidang, dengan filter bidang.
      */
     public function seluruhBidang(Request $request)

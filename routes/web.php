@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\SuratKeputusanController;
 use App\Http\Controllers\Admin\UnggahBerkasSuratController;
 use App\Http\Controllers\Admin\BukaBerkasSuratController;
 use App\Http\Controllers\Admin\RevisiProgramKerjaController;
+use App\Http\Controllers\Admin\SetujuiProgramKerjaController;
 use App\Http\Controllers\ProgramKerjaSekretariatController;
 use App\Http\Controllers\PemasukanController;
 
@@ -272,6 +273,11 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->group(function () {
         Route::get('/', [ProgramKerjaController::class, 'seluruhBidang'])
             ->name('index');
+        Route::get('/diajukan', [ProgramKerjaController::class, 'diajukan'])
+            ->name('diajukan');
+        Route::post('/{id}/setujui', [SetujuiProgramKerjaController::class, 'setujui'])
+            ->whereNumber('id')
+            ->name('setujui');
         Route::match(['post', 'put', 'patch'], '/{id}/revisi', [RevisiProgramKerjaController::class, 'revisi'])
             ->whereNumber('id')
             ->name('revisi');
