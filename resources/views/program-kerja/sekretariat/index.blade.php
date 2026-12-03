@@ -31,6 +31,10 @@
             <div class="akun-info-box kecil" role="status">{{ session('sukses') }}</div>
         @endif
 
+                @if (session('galat'))
+            <div class="bidang-alert" role="alert">{{ session('galat') }}</div>
+        @endif
+
         <div class="bidang-card program-daftar-card">
             <div class="bidang-table-wrapper">
                 <table class="bidang-table program-table">
@@ -66,10 +70,29 @@
                                 <td>Rp {{ number_format((float) $program->anggaran, 0, ',', '.') }}</td>
                                 <td><span class="program-bidang-badge">{{ $program->status }}</span></td>
                                 <td>
-                                    <a href="{{ route('program-kerja.sekretariat.edit', $program->id_program_kerja) }}"
-                                       class="btn-secondary">
-                                        Ubah
-                                    </a>
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <a href="{{ route('program-kerja.sekretariat.edit', $program->id_program_kerja) }}"
+                                           class="btn-secondary">
+                                            Ubah
+                                        </a>
+
+                                        @if (strcasecmp((string) $program->status, 'Disetujui') === 0)
+                                            <button type="button" disabled
+                                                    title="Program yang sudah disetujui tidak dapat dihapus"
+                                                    class="program-btn-edit program-btn-disabled"
+                                                    style="background: #7d3115; border-color: #7d3115; color: #fff;">
+                                                Hapus
+                                            </button>
+                                        @else
+                                            <button type="button" data-hapus-sekretariat
+                                                    data-url="{{ route('program-kerja.sekretariat.destroy', $program->id_program_kerja) }}"
+                                                    data-nama="{{ $program->nama_program }}"
+                                                    class="program-btn-edit"
+                                                    style="background: #7d3115; border-color: #7d3115; color: #fff;">
+                                                Hapus
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -90,4 +113,10 @@
             @endif
         </div>
     </div>
+        <x-dialog-hapus
+        id="dialogHapusSekretariat"
+        pemicu="data-hapus-sekretariat"
+        judul="Hapus Program Kerja Sekretariat?"
+        awalan="Program kerja"
+        akhiran="akan dihapus dari daftar program kerja Sekretariat." />
 @endsection
