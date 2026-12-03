@@ -383,6 +383,133 @@ class ProgramKerjaSekretariatController extends Controller
             ->with('sukses', $pesanSukses);
     }
 
+        /**
+     * T-128 (B-127): hapus lunak program kerja Sekretariat.
+     * Aturan sementara sama dengan B-047 (asumsi tim, menunggu konfirmasi Bu Sri):
+     * program Disetujui tidak dapat dihapus; kegiatan ikut disembunyikan.
+     */
+    public function destroy(Request $request, int $id)
+    {
+        $akses = $this->otorisasiSekretariat();
+        $idSekretariat = $akses['id_bidang'];
+
+        try {
+            $program = DB::table('program_kerja')
+                ->where('id_program_kerja', $id)
+                ->whereNull('dihapus_pada')
+                ->first(['id_program_kerja', 'id_bidang', 'nama_program', 'status']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat program kerja Sekretariat untuk dihapus', [
+                'pelaku_id'        => Auth::id(),
+                'peran'            => $akses['peran_dipakai'],
+                'id_program_kerja' => $id,
+                'kode_galat'       => $e->getCode(),
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, 'Program kerja Sekretariat belum bisa dihapus. Silakan coba lagi.', 500);
+        }
+
+        // AC #2: ID tidak ada / sudah terhapus -> pesan umum
+        if (! $program) {
+            abort(404, 'Program kerja tidak ditemukan.');
+        }
+
+        // AC #3: hanya program Sekretariat yang bisa dihapus lewat endpoint ini
+        if ((int) $program->id_bidang !== $idSekretariat) {
+            Log::warning('Hapus program kerja bukan Sekretariat ditolak', [
+                'pelaku_id'        => Auth::id(),
+                'peran'            => $akses['peran_dipakai'],
+                'id_program_kerja' => $id,
+                'id_bidang_target' => $program->id_bidang,
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        // AC #2: status Disetujui tidak dapat dihapus
+        if (strcasecmp((string) ($program->status ?? ''), 'Disetujui') === 0) {
+            Log::warning('Hapus program kerja Sekretariat berstatus Disetujui ditolak', [
+                'pelaku_id'        => Auth::id(),
+                'peran'            => $akses['peran_dipakai'],
+                'id_program_kerja' => $id,
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, 'Program kerja yang sudah disetujui tidak dapat dihapus.', 422);
+        }
+
+        // AC #1: konfirmasi diperiksa di server
+        $dikonfirmasi = filter_var(
+            $request->input('konfirmasi', $request->input('confirm', false)),
+            FILTER_VALIDATE_BOOLEAN,
+            FILTER_NULL_ON_FAILURE
+        );
+
+        if ($dikonfirmasi !== true) {
+            return $this->gagal($request, 'Konfirmasi penghapusan program kerja diperlukan.', 422);
+        }
+
+        // AC #4 & #5: hapus lunak (program + kegiatan) dalam satu transaksi
+        try {
+            $waktu = now();
+
+            DB::transaction(function () use ($id, $idSekretariat, $waktu) {
+                DB::table('program_kerja')
+                    ->where('id_program_kerja', $id)
+                    ->where('id_bidang', $idSekretariat)
+                    ->whereNull('dihapus_pada')
+                    ->update([
+                        'dihapus_pada' => $waktu,
+                        'updated_at'   => $waktu,
+                    ]);
+
+                DB::table('kegiatan')
+                    ->where('id_program_kerja', $id)
+                    ->whereNull('dihapus_pada')
+                    ->update([
+                        'dihapus_pada' => $waktu,
+                        'updated_at'   => $waktu,
+                    ]);
+            });
+        } catch (QueryException $e) {
+            Log::error('Gagal menghapus program kerja Sekretariat secara lunak', [
+                'pelaku_id'        => Auth::id(),
+                'peran'            => $akses['peran_dipakai'],
+                'id_program_kerja' => $id,
+                'kode_galat'       => $e->getCode(),
+                'dicatat_pada'     => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, 'Program kerja Sekretariat belum bisa dihapus. Silakan coba lagi.', 500);
+        }
+
+        // AC #3: log mencatat peran yang dipakai (Admin / Anggota Bidang Sekretariat)
+        Log::info('Program kerja Sekretariat dihapus (hapus lunak)', [
+            'pelaku_id'        => Auth::id(),
+            'pelaku_username'  => Auth::user()?->nama_pengguna,
+            'peran'            => $akses['peran_dipakai'],
+            'bidang'           => self::BIDANG_SEKRETARIAT,
+            'id_bidang'        => $idSekretariat,
+            'id_program_kerja' => $id,
+            'dicatat_pada'     => now()->toDateTimeString(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'pesan'            => 'Program kerja Sekretariat berhasil dihapus.',
+                'id_program_kerja' => $id,
+                'bidang'           => self::BIDANG_SEKRETARIAT,
+                'peran'            => $akses['peran_dipakai'],
+            ]);
+        }
+
+        return redirect()
+            ->route('program-kerja.sekretariat.index')
+            ->with('sukses', 'Program kerja Sekretariat berhasil dihapus.');
+    }
+
     /**
      * Pastikan pelaku adalah Admin atau pengisi proker (Pimpinan/Anggota Bidang) pada bidang Sekretariat.
      *
