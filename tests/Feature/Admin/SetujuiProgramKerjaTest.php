@@ -7,6 +7,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class SetujuiProgramKerjaTest extends TestCase
 {
@@ -226,6 +228,183 @@ class SetujuiProgramKerjaTest extends TestCase
         $this->actingAs($penasihat)
             ->postJson(route('admin.program-kerja.setujui', $idProgram))
             ->assertForbidden();
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $idProgram,
+            'status' => 'Diajukan',
+            'disetujui_oleh' => null,
+        ]);
+    }
+
+        public function test_tanggal_persetujuan_tercatat_hari_ini(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Tanggal');
+        $idProgram = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Tanggal ' . Str::random(8));
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.setujui', $idProgram))
+            ->assertOk();
+
+        $tanggal = DB::table('program_kerja')
+            ->where('id_program_kerja', $idProgram)
+            ->value('tanggal_persetujuan');
+
+        $this->assertSame(now()->toDateString(), Carbon::parse($tanggal)->toDateString());
+    }
+
+    public function test_program_perlu_revisi_dan_disetujui_ditolak_dan_status_tidak_berubah(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Status Lain');
+
+        foreach (['Perlu Revisi', 'Disetujui'] as $status) {
+            $idProgram = $this->buatProgram(
+                $bidang,
+                $admin->id_pengguna,
+                "Program $status " . Str::random(8),
+                $status
+            );
+
+            $this->actingAs($admin)
+                ->postJson(route('admin.program-kerja.setujui', $idProgram))
+                ->assertStatus(422)
+                ->assertJsonPath('status', $status);
+
+            $this->assertDatabaseHas('program_kerja', [
+                'id_program_kerja' => $idProgram,
+                'status' => $status,
+                'disetujui_oleh' => null,
+                'tanggal_persetujuan' => null,
+            ]);
+        }
+    }
+
+    public function test_menyetujui_satu_program_tidak_mengubah_program_diajukan_lain(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Dua Program');
+        $disetujui = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Disetujui ' . Str::random(8));
+        $belum = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Belum ' . Str::random(8));
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.setujui', $disetujui))
+            ->assertOk();
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $disetujui,
+            'status' => 'Disetujui',
+        ]);
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $belum,
+            'status' => 'Diajukan',
+            'disetujui_oleh' => null,
+            'tanggal_persetujuan' => null,
+        ]);
+    }
+
+    public function test_pimpinan_dan_anggota_bidang_ditolak_menyetujui(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Peran Ditolak');
+        $idProgram = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Peran ' . Str::random(8));
+
+        foreach (['Pimpinan Bidang', 'Anggota Bidang'] as $peran) {
+            $this->actingAs($this->buatPengguna($peran, $bidang))
+                ->postJson(route('admin.program-kerja.setujui', $idProgram))
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $idProgram,
+            'status' => 'Diajukan',
+            'disetujui_oleh' => null,
+            'tanggal_persetujuan' => null,
+        ]);
+    }
+
+    public function test_tanpa_sesi_tidak_bisa_menyetujui_program(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Tanpa Sesi');
+        $idProgram = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Tanpa Sesi ' . Str::random(8));
+
+        $this->postJson(route('admin.program-kerja.setujui', $idProgram))
+            ->assertUnauthorized();
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $idProgram,
+            'status' => 'Diajukan',
+        ]);
+    }
+
+    public function test_persetujuan_tercatat_di_log_tanpa_data_sensitif(): void
+    {
+        Log::spy();
+
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Log');
+        $idProgram = $this->buatProgram($bidang, $admin->id_pengguna, 'Program Log ' . Str::random(8));
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.setujui', $idProgram))
+            ->assertOk();
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function ($pesan, $konteks = []) use ($admin, $idProgram) {
+                return $pesan === 'Program kerja berhasil disetujui'
+                    && ($konteks['pelaku_id'] ?? null) === $admin->id_pengguna
+                    && ($konteks['id_program_kerja'] ?? null) === $idProgram
+                    && array_key_exists('dicatat_pada', $konteks)
+                    && ! array_key_exists('kata_sandi_hash', $konteks)
+                    && ! array_key_exists('kata_sandi', $konteks);
+            })
+            ->once();
+    }
+
+    public function test_penolakan_status_tidak_sesuai_dicatat_sebagai_peringatan(): void
+    {
+        Log::spy();
+
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang Log Tolak');
+        $idProgram = $this->buatProgram(
+            $bidang,
+            $admin->id_pengguna,
+            'Program Log Tolak ' . Str::random(8),
+            'Perlu Revisi'
+        );
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.setujui', $idProgram))
+            ->assertStatus(422);
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(function ($pesan, $konteks = []) use ($idProgram) {
+                return ($konteks['id_program_kerja'] ?? null) === $idProgram
+                    && ($konteks['status_saat_ini'] ?? null) === 'Perlu Revisi';
+            })
+            ->once();
+    }
+
+    public function test_permintaan_setujui_tanpa_token_csrf_ditolak_419(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $bidang = $this->buatBidang('Bidang CSRF');
+        $idProgram = $this->buatProgram($bidang, $admin->id_pengguna, 'Program CSRF ' . Str::random(8));
+
+        // Laravel melewati cek CSRF kalau env = testing, jadi env diganti sementara.
+        $envAsli = $this->app['env'];
+        $this->app['env'] = 'production';
+
+        try {
+            $this->actingAs($admin)
+                ->postJson(route('admin.program-kerja.setujui', $idProgram))
+                ->assertStatus(419);
+        } finally {
+            $this->app['env'] = $envAsli;
+        }
 
         $this->assertDatabaseHas('program_kerja', [
             'id_program_kerja' => $idProgram,
