@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\NoCache;
 use App\Http\Controllers\ProgramKerjaController;
 use App\Http\Controllers\Admin\AnggotaController;
+use App\Http\Controllers\Admin\ImporAnggotaController;
 use App\Http\Controllers\Admin\KetuaBidangController;
 use App\Http\Middleware\AksesPersuratan;
 use App\Http\Controllers\Admin\PencarianSuratController;
@@ -251,6 +252,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::get('/', [AnggotaController::class, 'index'])->name('index');
         Route::get('/tambah', [AnggotaController::class, 'create'])->name('create');
         Route::post('/', [AnggotaController::class, 'store'])->name('store');
+        Route::post('/impor', [ImporAnggotaController::class, 'store'])->name('impor');
 
         Route::get('/{id}/edit', [AnggotaController::class, 'edit'])->name('edit');
         Route::put('/{id}', [AnggotaController::class, 'update'])->name('update');
