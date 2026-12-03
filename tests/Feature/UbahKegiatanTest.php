@@ -119,7 +119,7 @@ class UbahKegiatanTest extends TestCase
 
         $this->ubah($pimpinan, $id, $this->dataValid())
             ->assertRedirect(route('kegiatan.index'))
-            ->assertSessionHas('sukses', 'Kegiatan berhasil diubah.')
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('kegiatan', [
@@ -144,7 +144,7 @@ class UbahKegiatanTest extends TestCase
         $this->ubah($anggota, $id, $this->dataValid([
             'nama_kegiatan' => 'Kegiatan Diperbarui Anggota',
         ]))
-            ->assertSessionHas('sukses', 'Kegiatan berhasil diubah.')
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.')
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Kegiatan Diperbarui Anggota', $this->namaKegiatan($id));
@@ -163,7 +163,7 @@ class UbahKegiatanTest extends TestCase
             ]))
             ->assertOk()
             ->assertJson([
-                'pesan'            => 'Kegiatan berhasil diubah.',
+                'pesan'            => 'Data berhasil disimpan.',
                 'id_kegiatan'      => $id,
                 'id_program_kerja' => $program,
             ])
@@ -183,7 +183,7 @@ class UbahKegiatanTest extends TestCase
             ->patch(route('kegiatan.update', ['id' => $id]), $this->dataValid([
                 'nama_kegiatan' => 'Update PATCH',
             ]))
-            ->assertSessionHas('sukses', 'Kegiatan berhasil diubah.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertSame('Update PATCH', $this->namaKegiatan($id));
     }
@@ -382,7 +382,7 @@ class UbahKegiatanTest extends TestCase
         $program = $this->buatProgram($bidang, $anggota->id_pengguna);
         $id      = $this->buatKegiatan($program, $anggota->id_pengguna, [
             'dihapus_pada' => '2026-11-26 12:00:00',
-    ]);
+        ]);
 
         $this->ubah($anggota, $id, $this->dataValid([
             'nama_kegiatan' => 'Tidak Boleh Diubah',

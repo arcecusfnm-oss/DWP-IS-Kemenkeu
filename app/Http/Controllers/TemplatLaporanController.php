@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -102,7 +103,7 @@ class TemplatLaporanController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Template belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Template laporan kegiatan diubah', [
@@ -114,7 +115,7 @@ class TemplatLaporanController extends Controller
             'dicatat_pada'      => now()->toDateTimeString(),
         ]);
 
-        return $this->berhasil($request, $terbaru, 'Template laporan kegiatan berhasil disimpan.');
+        return $this->berhasil($request, $terbaru, PesanHasilSimpan::SUKSES);
     }
 
     private function templat(): ?object

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,12 +12,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 /**
- * T-42 (B-020): daftar lengkap anggota seluruh bidang, dengan filter bidang.
- * T-26 (B-016): form dan penyimpanan anggota baru.
+* T-42 (B-020): daftar lengkap anggota seluruh bidang, dengan filter bidang.
+* T-26 (B-016): form dan penyimpanan anggota baru.
  *
- * Akses: hanya Admin (middleware role di routes/web.php).
- * Respons hanya memuat kolom yang dibutuhkan tabel. Tidak ada kata sandi, hash,
- * token, atau data akun (pengguna) yang ikut terbaca.
+* Akses: hanya Admin (middleware role di routes/web.php).
+* Respons hanya memuat kolom yang dibutuhkan tabel. Tidak ada kata sandi, hash,
+* token, atau data akun (pengguna) yang ikut terbaca.
  */
 class AnggotaController extends Controller
 {
@@ -182,7 +183,7 @@ class AnggotaController extends Controller
             report($e); // detail hanya masuk log server
 
             return back()->withInput()
-                ->with('error', 'Anggota belum bisa disimpan. Silakan coba lagi.');
+                ->with('galat', PesanHasilSimpan::GAGAL);
         }
 
         // AC6: waktu, Admin pelaku, nama anggota; tanpa data sensitif
@@ -196,7 +197,7 @@ class AnggotaController extends Controller
 
         return redirect()
             ->route('admin.anggota.index')
-            ->with('success', 'Data berhasil disimpan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     // Nama panggilan selalu berawalan "Ny." (mis. "Wiwik Suryo" atau "ny wiwik suryo" menjadi "Ny. Wiwik Suryo").
@@ -281,7 +282,7 @@ class AnggotaController extends Controller
         if (! $anggota) {
             return redirect()
                 ->route('admin.anggota.index')
-                ->with('error', 'Data anggota tidak ditemukan.');
+                ->with('galat', 'Data anggota tidak ditemukan.');
         }
 
         $namaBidang = $anggota->id_bidang
@@ -384,13 +385,13 @@ class AnggotaController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Data anggota gagal diperbarui. Silakan coba lagi.');
+                ->with('galat', PesanHasilSimpan::GAGAL);
         }
 
         if ($hasil === null) {
             return redirect()
                 ->route('admin.anggota.index')
-                ->with('error', 'Data anggota tidak ditemukan.');
+                ->with('galat', 'Data anggota tidak ditemukan.');
         }
 
         if (! empty($hasil['perubahan'])) {
@@ -406,7 +407,7 @@ class AnggotaController extends Controller
 
         return redirect()
             ->route('admin.anggota.index')
-            ->with('success', 'Data anggota berhasil diperbarui.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     public function pindahBidang(Request $request, $id)
@@ -490,19 +491,19 @@ class AnggotaController extends Controller
         } catch (QueryException $e) {
             report($e);
 
-            return back()->with('error', 'Perpindahan bidang gagal. Silakan coba lagi.');
+            return back()->with('galat', 'Perpindahan bidang gagal. Silakan coba lagi.');
         }
 
         if ($hasil['status'] === 'tidak_ditemukan') {
-            return back()->with('error', 'Data anggota tidak ditemukan.');
+            return back()->with('galat', 'Data anggota tidak ditemukan.');
         }
 
         if ($hasil['status'] === 'belum_memiliki_bidang') {
-            return back()->with('error', 'Anggota belum memiliki bidang saat ini.');
+            return back()->with('galat', 'Anggota belum memiliki bidang saat ini.');
         }
 
         if ($hasil['status'] === 'bidang_sama') {
-            return back()->with('error', 'Bidang tujuan harus berbeda dari bidang saat ini.');
+            return back()->with('galat', 'Bidang tujuan harus berbeda dari bidang saat ini.');
         }
 
         Log::info('Admin memindahkan bidang anggota', [
@@ -520,7 +521,7 @@ class AnggotaController extends Controller
 
         return redirect()
             ->route('admin.anggota.index')
-            ->with('success', 'Bidang anggota berhasil dipindahkan.');
+            ->with('sukses', 'Bidang anggota berhasil dipindahkan.');
     }
 
     public function riwayatPerpindahan(Request $request)
@@ -578,11 +579,11 @@ class AnggotaController extends Controller
         } catch (QueryException $e) {
             report($e); // detail hanya masuk log server
 
-            return back()->with('error', 'Data anggota gagal dihapus. Silakan coba lagi.');
+            return back()->with('galat', 'Data anggota gagal dihapus. Silakan coba lagi.');
         }
 
         if ($hasil === null) {
-            return back()->with('error', 'Data anggota tidak ditemukan.');
+            return back()->with('galat', 'Data anggota tidak ditemukan.');
         }
 
         Log::info('Admin menghapus data anggota', [
@@ -595,7 +596,7 @@ class AnggotaController extends Controller
 
         return redirect()
             ->route('admin.anggota.index')
-            ->with('success', 'Data anggota berhasil dihapus.');
+            ->with('sukses', 'Data anggota berhasil dihapus.');
     }
 
     // Akun yang bisa dihubungkan ke data anggota (satu akun hanya satu anggota, sesuai UK).

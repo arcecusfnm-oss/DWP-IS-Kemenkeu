@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +34,7 @@ class ProgramKerjaController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate(self::aturan(), self::pesan());
+        $data =$request->validate(self::aturan(), self::pesan());
 
         $idBidang = DB::table('pengguna')
             ->where('id_pengguna', Auth::id())
@@ -68,7 +69,7 @@ class ProgramKerjaController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Program kerja ditambahkan', [
@@ -83,14 +84,14 @@ class ProgramKerjaController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'            => 'Program kerja berhasil ditambahkan.',
+                'pesan'            => PesanHasilSimpan::SUKSES,
                 'id_program_kerja' => $idBaru,
             ], 201);
         }
 
         return redirect()
             ->route('program-kerja.bidang-saya')
-            ->with('sukses', 'Program kerja berhasil ditambahkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     /**
@@ -127,7 +128,7 @@ class ProgramKerjaController extends Controller
             abort(404, 'Program kerja tidak ditemukan.');
         }
 
-        if ((int) $program->id_bidang !== (int) $idBidang) {
+        if ((int) $program->id_bidang !== (int)$idBidang) {
             Log::warning('Buka form ubah program kerja bidang lain ditolak', [
                 'pengguna_id'      => Auth::id(),
                 'id_bidang_akun'   => $idBidang,
@@ -147,7 +148,7 @@ class ProgramKerjaController extends Controller
     /**
      * T-103 (B-046): ubah program kerja milik bidang SENDIRI.
      */
-    public function update(Request $request, int $id)
+    public function update(Request $request, int$id)
     {
         $idBidang = DB::table('pengguna')
             ->where('id_pengguna', Auth::id())
@@ -170,14 +171,14 @@ class ProgramKerjaController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         if (! $lama) {
             abort(404, 'Program kerja tidak ditemukan.');
         }
 
-        if ((int) $lama->id_bidang !== (int) $idBidang) {
+        if ((int) $lama->id_bidang !== (int)$idBidang) {
             Log::warning('Ubah program kerja bidang lain ditolak', [
                 'pengguna_id'      => Auth::id(),
                 'id_bidang_akun'   => $idBidang,
@@ -188,32 +189,28 @@ class ProgramKerjaController extends Controller
             abort(403, 'Anda tidak memiliki hak akses.');
         }
 
-        $data = $request->validate(self::aturan(), self::pesan());
+        $data =$request->validate(self::aturan(), self::pesan());
 
         $berubah = [];
-        foreach ($data as $kolom => $baru) {
-            $lamaNilai = $lama->{$kolom};
+        foreach ($data as$kolom => $baru) {$lamaNilai = $lama->{$kolom};
 
-            if ($kolom === 'anggaran') {
-                $sama = ($lamaNilai === null || $baru === null)
-                    ? $lamaNilai === $baru
-                    : (float) $lamaNilai === (float) $baru;
-            } elseif (in_array($kolom, ['tanggal_mulai', 'tanggal_selesai'], true)) {
-                $sama = substr((string) $lamaNilai, 0, 10) === (string) $baru;
+            if ($kolom === 'anggaran') {$sama = ($lamaNilai === null || $baru === null)
+                    ? $lamaNilai ===$baru
+                    : (float) $lamaNilai === (float)$baru;
+            } elseif (in_array($kolom, ['tanggal_mulai', 'tanggal_selesai'], true)) {$sama = substr((string) $lamaNilai, 0, 10) === (string)$baru;
             } else {
                 $sama = (string) ($lamaNilai ?? '') === (string) ($baru ?? '');
             }
 
             if (! $sama) {
-                $berubah[] = $kolom;
+                $berubah[] =$kolom;
             }
         }
 
         $statusLama  = property_exists($lama, 'status') ? (string) ($lama->status ?? '') : '';
         $ajukanUlang = strcasecmp($statusLama, 'Perlu Revisi') === 0;
 
-        if ($ajukanUlang) {
-            $berubah[] = 'status';
+        if ($ajukanUlang) {$berubah[] = 'status';
         }
 
         if ($berubah === []) {
@@ -242,8 +239,7 @@ class ProgramKerjaController extends Controller
             'updated_at'      => now(),
         ];
 
-        if ($ajukanUlang && property_exists($lama, 'status')) {
-            $payloadUpdate['status'] = 'Diajukan';
+        if ($ajukanUlang && property_exists($lama, 'status')) {$payloadUpdate['status'] = 'Diajukan';
         }
 
         try {
@@ -260,7 +256,7 @@ class ProgramKerjaController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Program kerja diubah', [
@@ -273,9 +269,9 @@ class ProgramKerjaController extends Controller
             'dicatat_pada'      => now()->toDateTimeString(),
         ]);
 
-        $pesanSukses = $ajukanUlang
+        $pesanSukses =$ajukanUlang
             ? 'Program kerja berhasil diperbaiki dan diajukan kembali.'
-            : 'Program kerja berhasil diubah.';
+            : PesanHasilSimpan::SUKSES;
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -300,11 +296,11 @@ class ProgramKerjaController extends Controller
             abort(403, 'Akun Anda belum terhubung dengan bidang.');
         }
 
-        $diminta = $request->query('bidang');
+        $diminta =$request->query('bidang');
 
         if (
             $diminta !== null
-            && (! is_scalar($diminta) || (string) $diminta !== (string) $idBidangSaya)
+            && (! is_scalar($diminta) || (string) $diminta !== (string)$idBidangSaya)
         ) {
             Log::warning('Akses program kerja bidang lain ditolak', [
                 'pengguna_id'    => Auth::id(),
@@ -319,8 +315,7 @@ class ProgramKerjaController extends Controller
             $program = DB::table('program_kerja')
                 ->where('id_bidang', $idBidangSaya)
                 ->whereNull('dihapus_pada')
-                ->when($request->filled('cari'), function ($query) use ($request) {
-                    $query->where(
+                ->when($request->filled('cari'), function ($query) use ($request) {$query->where(
                         'nama_program',
                         'like',
                         '%' . trim($request->input('cari')) . '%'
@@ -367,7 +362,7 @@ class ProgramKerjaController extends Controller
             ->whereYear('tanggal_mulai', $tahunAnggaran)
             ->sum('anggaran');
 
-        $pesan = $program->total() === 0
+        $pesan =$program->total() === 0
             ? 'Belum ada program kerja untuk bidang ini.'
             : null;
 
@@ -399,14 +394,13 @@ class ProgramKerjaController extends Controller
     {
         $idBidangSaya = Auth::user()->id_bidang;
 
-        $cari = $request->query('cari');
-        $cari = is_string($cari) ? mb_substr(trim($cari), 0, 100) : '';
+        $cari = $request->query('cari');$cari = is_string($cari) ? mb_substr(trim($cari), 0, 100) : '';
 
         try {
             $program = DB::table('program_kerja')
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
-                ->when($idBidangSaya, fn ($q) => $q->where('program_kerja.id_bidang', '!=', $idBidangSaya))
+                ->when($idBidangSaya, fn ($q) => $q->where('program_kerja.id_bidang', '!=',$idBidangSaya))
                 ->when($cari !== '', function ($q) use ($cari) {
                     $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $cari);
                     $q->where('program_kerja.nama_program', 'like', '%' . $aman . '%');
@@ -433,7 +427,7 @@ class ProgramKerjaController extends Controller
             abort(500, 'Terjadi kesalahan. Silakan coba lagi.');
         }
 
-        $pesan = $program->total() === 0 ? 'Belum ada program kerja' : null;
+        $pesan =$program->total() === 0 ? 'Belum ada program kerja' : null;
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -475,15 +469,15 @@ class ProgramKerjaController extends Controller
             'status.max'     => 'Status tidak valid.',
         ]);
 
-        $idBidang      = $request->filled('bidang') ? $request->integer('bidang') : null;
-        $statusDipilih = $request->filled('status') ? $request->input('status') : null;
+        $idBidang      = $request->filled('bidang') ?$request->integer('bidang') : null;
+        $statusDipilih = $request->filled('status') ?$request->input('status') : null;
 
         try {
             $program = DB::table('program_kerja')
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
-                ->when($idBidang, fn ($q) => $q->where('program_kerja.id_bidang', $idBidang))
-                ->when($statusDipilih, fn ($q) => $q->where('program_kerja.status', $statusDipilih))
+                ->when($idBidang, fn ($q) => $q->where('program_kerja.id_bidang',$idBidang))
+                ->when($statusDipilih, fn ($q) => $q->where('program_kerja.status',$statusDipilih))
                 ->select([
                     'program_kerja.id_program_kerja',
                     'program_kerja.nama_program',
@@ -545,7 +539,7 @@ class ProgramKerjaController extends Controller
             'tahun.max'     => 'Tahun di luar rentang yang diperbolehkan.',
         ]);
 
-        $tahunDipilih = $request->filled('tahun')
+        $tahunDipilih =$request->filled('tahun')
             ? $request->integer('tahun')
             : (now()->year - 1);
 
@@ -554,7 +548,7 @@ class ProgramKerjaController extends Controller
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
                 ->where(function ($q) use ($tahunDipilih) {
-                    $q->whereYear('program_kerja.tanggal_mulai', $tahunDipilih)
+                    $q->whereYear('program_kerja.tanggal_mulai',$tahunDipilih)
                         ->orWhereYear('program_kerja.tanggal_selesai', $tahunDipilih);
                 })
                 ->select([
@@ -575,10 +569,10 @@ class ProgramKerjaController extends Controller
                 ->whereNull('dihapus_pada')
                 ->selectRaw('DISTINCT YEAR(tanggal_mulai) AS tahun')
                 ->pluck('tahun')
-                ->map(fn ($t) => (int) $t)
+                ->map(fn ($t) => (int)$t)
                 ->all();
 
-            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1, $tahunDipilih]))
+            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1,$tahunDipilih]))
                 ->unique()
                 ->sortDesc()
                 ->values()
@@ -593,7 +587,7 @@ class ProgramKerjaController extends Controller
             abort(500, 'Terjadi kesalahan. Silakan coba lagi.');
         }
 
-        $pesan = $program->total() === 0 ? 'Data tidak ditemukan' : null;
+        $pesan =$program->total() === 0 ? 'Data tidak ditemukan' : null;
 
         if ($request->expectsJson()) {
             return response()->json([

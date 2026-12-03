@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\PeranProgramKerja;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -160,7 +161,7 @@ class ProgramKerjaSekretariatController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja Sekretariat belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Program kerja Sekretariat ditambahkan', [
@@ -175,7 +176,7 @@ class ProgramKerjaSekretariatController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'            => 'Program kerja Sekretariat berhasil ditambahkan.',
+                'pesan'            => PesanHasilSimpan::SUKSES,
                 'id_program_kerja' => $idBaru,
                 'bidang'           => self::BIDANG_SEKRETARIAT,
                 'peran'            => $akses['peran_dipakai'],
@@ -186,7 +187,7 @@ class ProgramKerjaSekretariatController extends Controller
 
         return redirect()
             ->route('program-kerja.sekretariat.index')
-            ->with('sukses', 'Program kerja Sekretariat berhasil ditambahkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     /**
@@ -255,7 +256,7 @@ class ProgramKerjaSekretariatController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja Sekretariat belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         if (! $lama) {
@@ -349,7 +350,7 @@ class ProgramKerjaSekretariatController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Program kerja Sekretariat belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         // AC B-126 #4: log mencatat pelaku dan peran yang dipakai (Admin / Anggota Bidang Sekretariat)
@@ -366,7 +367,7 @@ class ProgramKerjaSekretariatController extends Controller
 
         $pesanSukses = $ajukanUlang
             ? 'Program kerja Sekretariat berhasil diperbaiki dan diajukan kembali.'
-            : 'Program kerja Sekretariat berhasil diubah.';
+            : PesanHasilSimpan::SUKSES;
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -383,7 +384,7 @@ class ProgramKerjaSekretariatController extends Controller
             ->with('sukses', $pesanSukses);
     }
 
-        /**
+    /**
      * T-128 (B-127): hapus lunak program kerja Sekretariat.
      * Aturan sementara sama dengan B-047 (asumsi tim, menunggu konfirmasi Bu Sri):
      * program Disetujui tidak dapat dihapus; kegiatan ikut disembunyikan.

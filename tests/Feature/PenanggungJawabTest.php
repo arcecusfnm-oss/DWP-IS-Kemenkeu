@@ -87,7 +87,7 @@ class PenanggungJawabTest extends TestCase
 
         $this->tetapkan($this->bidangA, $this->pj1->id_pengguna)
             ->assertRedirect(route('admin.bidang.index'))
-            ->assertSessionHas('success');
+            ->assertSessionHas('sukses');
 
         $this->assertSame($this->pj1->id_pengguna, $this->pjSistem($this->bidangA));
     }
@@ -98,7 +98,7 @@ class PenanggungJawabTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->tetapkan($this->bidangA, $this->pj1->id_pengguna);
-        $this->tetapkan($this->bidangA, $this->pj2->id_pengguna)->assertSessionHas('success');
+        $this->tetapkan($this->bidangA, $this->pj2->id_pengguna)->assertSessionHas('sukses');
 
         $this->assertSame($this->pj2->id_pengguna, $this->pjSistem($this->bidangA));
     }

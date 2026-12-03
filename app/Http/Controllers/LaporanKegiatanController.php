@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -217,7 +218,7 @@ class LaporanKegiatanController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Laporan belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Laporan kegiatan diisi', [

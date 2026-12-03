@@ -3,19 +3,20 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * T-009 (B-024): Admin menetapkan penanggung jawab sistem pada bidang.
+* T-009 (B-024): Admin menetapkan penanggung jawab sistem pada bidang.
  *
- * Disimpan di bidang.id_penanggung_jawab_sistem (FK ke pengguna.id_pengguna),
- * jadi satu kolom = satu penanggung jawab per bidang. Penetapan baru menimpa
- * yang lama.
+* Disimpan di bidang.id_penanggung_jawab_sistem (FK ke pengguna.id_pengguna),
+* jadi satu kolom = satu penanggung jawab per bidang. Penetapan baru menimpa
+* yang lama.
  *
- * Kandidat = akun aktif berperan multi-bidang (config dwp.peran_multi_bidang,
+* Kandidat = akun aktif berperan multi-bidang (config dwp.peran_multi_bidang,
  * saat ini "Penanggung Jawab") yang terhubung ke bidang ini lewat pivot
  * pengguna_bidang. Satu akun boleh menjadi penanggung jawab sistem di
  * beberapa bidang sekaligus.
@@ -23,8 +24,8 @@ use Illuminate\Support\Facades\Log;
  * Pelepasan otomatis kalau akun tidak lagi terhubung ke bidang (AC 5) ada di
  * AkunController (simpanBidang dan destroy).
  *
- * Akses: hanya Admin (middleware role di routes/web.php).
- * CSRF: otomatis dari grup middleware 'web' (AC 7).
+* Akses: hanya Admin (middleware role di routes/web.php).
+* CSRF: otomatis dari grup middleware 'web' (AC 7).
  */
 class PenanggungJawabController extends Controller
 {
@@ -122,6 +123,6 @@ class PenanggungJawabController extends Controller
 
         return redirect()
             ->route('admin.bidang.index')
-            ->with('success', 'Penanggung jawab sistem berhasil ditetapkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

@@ -83,7 +83,7 @@ private FilesystemAdapter $disk;
 
         $this->unggah($akun, $this->fotoPalsu('foto.jpg'))
             ->assertRedirect(route('profil-saya'))
-            ->assertSessionHas('success');
+            ->assertSessionHas('sukses');
 
         $path = $this->fotoPath($id);
         $this->assertNotNull($path);
@@ -128,7 +128,7 @@ private FilesystemAdapter $disk;
         $akun = $this->buatAkun('Anggota Bidang', 'belum_tertaut');
 
         $this->unggah($akun, $this->fotoPalsu('foto.jpg'))
-            ->assertSessionHas('error');
+            ->assertSessionHas('galat');
 
         $this->assertSame([], $this->disk->allFiles());
     }

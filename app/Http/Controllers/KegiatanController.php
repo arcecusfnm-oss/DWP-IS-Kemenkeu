@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -11,18 +12,18 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * B-048: tambah kegiatan pada program kerja (T-109 endpoint, T-110 form).
+* B-048: tambah kegiatan pada program kerja (T-109 endpoint, T-110 form).
  *
- * Akses  : peran di PeranProgramKerja::KELOLA_KEGIATAN (Anggota Bidang, ikut user story),
- *          dijaga middleware di routes/web.php.
- * Program: hanya milik bidang akun yang masuk; dicek di server dari akun login.
- *          id_bidang dan dibuat_oleh dari request tidak pernah dibaca.
+* Akses  : peran di PeranProgramKerja::KELOLA_KEGIATAN (Anggota Bidang, ikut user story),
+*          dijaga middleware di routes/web.php.
+* Program: hanya milik bidang akun yang masuk; dicek di server dari akun login.
+*          id_bidang dan dibuat_oleh dari request tidak pernah dibaca.
  * Tanggal: tanggal mulai dan selesai kegiatan harus di dalam periode program (dicek di aplikasi).
  */
 class KegiatanController extends Controller
 {
     /**
-     * Daftar kegiatan milik bidang akun yang sedang masuk.
+    * Daftar kegiatan milik bidang akun yang sedang masuk.
      */
     public function index(Request $request)
     {
@@ -89,7 +90,7 @@ class KegiatanController extends Controller
     }
 
     /**
-     * T-110 (jalur dari Daftar Kegiatan): form tambah kegiatan dengan dropdown program kerja bidang sendiri.
+- T-110 (jalur dari Daftar Kegiatan): form tambah kegiatan dengan dropdown program kerja bidang sendiri.
      */
     public function createDariSidebar()
     {
@@ -127,7 +128,7 @@ class KegiatanController extends Controller
     }
 
     /**
-     * T-110 (jalur dari Daftar Kegiatan): validasi pilihan program kerja lalu teruskan ke store().
+- T-110 (jalur dari Daftar Kegiatan): validasi pilihan program kerja lalu teruskan ke store().
      */
     public function storeDariSidebar(Request $request)
     {
@@ -148,7 +149,7 @@ class KegiatanController extends Controller
     }
 
     /**
-     * T-110 (jalur dari baris Program Kerja): form tambah kegiatan dengan program kerja terkunci.
+- T-110 (jalur dari baris Program Kerja): form tambah kegiatan dengan program kerja terkunci.
      */
     public function create(int $id)
     {
@@ -220,7 +221,7 @@ class KegiatanController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Kegiatan belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         if (! $program) {
@@ -283,7 +284,7 @@ class KegiatanController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Kegiatan belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Kegiatan ditambahkan', [
@@ -299,7 +300,7 @@ class KegiatanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'            => 'Kegiatan berhasil ditambahkan.',
+                'pesan'            => PesanHasilSimpan::SUKSES,
                 'id_kegiatan'      => $idBaru,
                 'id_program_kerja' => $program->id_program_kerja,
             ], 201);
@@ -307,7 +308,7 @@ class KegiatanController extends Controller
 
         return redirect()
             ->route('kegiatan.index')
-            ->with('sukses', 'Kegiatan berhasil ditambahkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private static function aturanIsian(): array

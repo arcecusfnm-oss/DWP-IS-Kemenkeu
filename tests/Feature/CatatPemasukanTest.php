@@ -207,7 +207,7 @@ class CatatPemasukanTest extends TestCase
         $this->actingAs($this->bendahara)
             ->post(route('keuangan.pemasukan.store'), $this->dataValid())
             ->assertRedirect(route('keuangan.pemasukan.index'))
-            ->assertSessionHas('sukses', 'Pemasukan berhasil dicatat.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseCount('transaksi_keuangan', 1);
     }
@@ -550,8 +550,7 @@ class CatatPemasukanTest extends TestCase
             ->get(route('keuangan.pemasukan.index'))
             ->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false)
-            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
-    }
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);    }
 
     // ---------- Log (AC #5) ----------
 

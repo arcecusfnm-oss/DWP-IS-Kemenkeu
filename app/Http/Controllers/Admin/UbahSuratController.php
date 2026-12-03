@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,9 +12,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 /**
- * T-69 (B-038): endpoint ubah data surat masuk dan surat keluar.
+* T-69 (B-038): endpoint ubah data surat masuk dan surat keluar.
  *
- * Akses : Admin dan bidang Sekretariat (middleware AksesPersuratan di routes/web.php).
+* Akses : Admin dan bidang Sekretariat (middleware AksesPersuratan di routes/web.php).
  * Jenis : diambil dari URL ({jenis}), tidak pernah dari isi request, jadi jenis surat
  *         tidak bisa diubah setelah tersimpan (AC 4). Request yang membawa 'jenis' ditolak.
  * Tidak dapat diubah di sini: nomor agenda.
@@ -101,7 +102,7 @@ class UbahSuratController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            $pesan = 'Data surat belum bisa diubah. Silakan coba lagi.';
+            $pesan = PesanHasilSimpan::GAGAL;
 
             return $request->expectsJson()
                 ? response()->json(['pesan' => $pesan], 500) : redirect()->back()->withInput()->with('galat',$pesan);
@@ -118,7 +119,7 @@ class UbahSuratController extends Controller
             'dicatat_pada'      => now()->toDateTimeString(),
         ]);
 
-        return $this->selesai($request, $jenis,$id, 'Data surat berhasil diubah.');
+        return $this->selesai($request, $jenis,$id, PesanHasilSimpan::SUKSES);
     }
 
     private function cari(string $jenis, int$id): ?object

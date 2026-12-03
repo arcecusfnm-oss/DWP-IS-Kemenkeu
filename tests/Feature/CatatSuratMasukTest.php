@@ -119,7 +119,7 @@ class CatatSuratMasukTest extends TestCase
             ->post(route('surat.simpan-masuk'), $payload);
 
         $res->assertRedirect(route('surat.index', ['jenis' => 'masuk']));
-        $res->assertSessionHas('sukses', 'Surat masuk berhasil dicatat.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $tersimpan = DB::table('surat_masuk')
@@ -162,7 +162,7 @@ class CatatSuratMasukTest extends TestCase
                 'perihal'          => 'Pemberitahuan Kegiatan Bakti Sosial',
             ])
             ->assertRedirect(route('surat.index', ['jenis' => 'masuk']))
-            ->assertSessionHas('sukses', 'Surat masuk berhasil dicatat.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('surat_masuk', [
             'nomor_surat'       => $nomorSurat,

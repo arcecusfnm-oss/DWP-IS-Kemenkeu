@@ -106,7 +106,7 @@ class TambahKegiatanTest extends TestCase
         $res = $this->kirim($anggota, $program, $this->dataValid());
 
         $res->assertRedirect(route('kegiatan.index'));
-        $res->assertSessionHas('sukses', 'Kegiatan berhasil ditambahkan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('kegiatan', [
@@ -133,7 +133,7 @@ class TambahKegiatanTest extends TestCase
             ]));
 
         $res->assertRedirect(route('kegiatan.index'));
-        $res->assertSessionHas('sukses', 'Kegiatan berhasil ditambahkan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('kegiatan', [
             'id_program_kerja' => $program,
@@ -152,7 +152,7 @@ class TambahKegiatanTest extends TestCase
             ->postJson(route('program-kerja.kegiatan.store', ['id' => $program]), $this->dataValid())
             ->assertCreated()
             ->assertJson([
-                'pesan'            => 'Kegiatan berhasil ditambahkan.',
+                'pesan'            => 'Data berhasil disimpan.',
                 'id_program_kerja' => $program,
             ])
             ->assertJsonStructure(['pesan', 'id_kegiatan', 'id_program_kerja']);
@@ -188,7 +188,7 @@ class TambahKegiatanTest extends TestCase
             'nama_kegiatan' => 'Rapat Koordinasi Pimpinan',
         ]))
             ->assertRedirect(route('kegiatan.index'))
-            ->assertSessionHas('sukses', 'Kegiatan berhasil ditambahkan.')
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('kegiatan', [

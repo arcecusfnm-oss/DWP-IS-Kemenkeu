@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Rules\KataSandiKuat;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -68,9 +69,9 @@ class ChangePasswordController extends Controller
                 default            => route('beranda'),
             };
 
-            return redirect($tujuan)->with('success', 'Kata sandi berhasil diubah.');
+            return redirect($tujuan)->with('sukses', PesanHasilSimpan::SUKSES);
         }
         // Alur biasa (B-003, form di /admin/profil): perilaku tetap sama.
-        return back()->with('success', 'Kata sandi berhasil diubah.');
+        return back()->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

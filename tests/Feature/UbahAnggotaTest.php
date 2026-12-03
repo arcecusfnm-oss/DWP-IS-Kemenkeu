@@ -137,7 +137,7 @@ class UbahAnggotaTest extends TestCase
             ->put(route('admin.anggota.update', $anggota), $payload);
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('success', 'Data anggota berhasil diperbarui.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         // Verifikasi seluruh atribut di basis data
@@ -334,25 +334,25 @@ class UbahAnggotaTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.anggota.edit', 99999))
             ->assertRedirect(route('admin.anggota.index'))
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
 
         // Request form biasa pada ID tidak ada
         $this->actingAs($admin)
             ->put(route('admin.anggota.update', 99999), ['nomor_telepon' => '081234567890'])
             ->assertRedirect(route('admin.anggota.index'))
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
 
         // Simulasi API client (Accept: application/json) ke ID acak
         $this->actingAs($admin)
             ->putJson(route('admin.anggota.update', 88888), ['nomor_telepon' => '081234567890'])
             ->assertRedirect(route('admin.anggota.index'))
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
 
         // Anggota yang sudah di-soft-delete juga ditolak rapi
         $this->actingAs($admin)
             ->put(route('admin.anggota.update', $terhapus), ['nomor_telepon' => '081234567890'])
             ->assertRedirect(route('admin.anggota.index'))
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
     }
 
     // ---------- AC 4: Keamanan (RBAC & sesi) ----------
@@ -490,7 +490,7 @@ class UbahAnggotaTest extends TestCase
                 'instansi_kerja'     => 'Kemenkeu',
             ])
             ->assertRedirect(route('admin.anggota.index'))
-            ->assertSessionHas('success');
+            ->assertSessionHas('sukses');
 
         Log::shouldNotHaveReceived('info');
     }

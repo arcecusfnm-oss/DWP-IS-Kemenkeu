@@ -253,7 +253,7 @@
         </div>
 
         {{-- Pesan sukses (Figma: "Berhasil Ditambahkan"). Menerima kunci 'success' maupun 'sukses'. --}}
-        @php $pesanSukses = session('success') ?? session('sukses'); @endphp
+        @php $pesanSukses = session('sukses'); @endphp
         @if ($pesanSukses)
             <div class="akun-alert" id="agl-sukses" role="status">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -272,9 +272,9 @@
         @endif
 
         {{-- Pesan gagal (pindah bidang, hapus, dll.) --}}
-        @if (session('error'))
+        @if (session('galat'))
             <div class="akun-alert akun-alert-galat" role="alert" id="agl-galat">
-                <strong>{{ session('error') }}</strong>
+                <strong>{{ session('galat') }}</strong>
                 <button type="button" class="akun-alert-tutup"
                     onclick="document.getElementById('agl-galat').remove()" aria-label="Tutup pesan">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -202,7 +203,7 @@ class PemasukanController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Pemasukan belum bisa disimpan. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         // AC B-067 #5: catat waktu, pelaku, dan ID transaksi tanpa data sensitif.
@@ -216,7 +217,7 @@ class PemasukanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'                 => 'Pemasukan berhasil dicatat.',
+                'pesan'                 => PesanHasilSimpan::SUKSES,
                 'id_transaksi_keuangan' => $idTransaksi,
                 'jenis'                 => 'masuk',
                 'status_posting'        => 'belum_diposting',
@@ -225,7 +226,7 @@ class PemasukanController extends Controller
 
         return redirect()
             ->route('keuangan.pemasukan.index')
-            ->with('sukses', 'Pemasukan berhasil dicatat.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private function gagal(Request $request, string $pesan, int $status)

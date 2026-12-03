@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ class CatatSuratKeluarController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data =$request->validate([
             'nomor_surat' => [
                 'required',
                 'string',
@@ -109,7 +110,7 @@ class CatatSuratKeluarController extends Controller
 
             return back()->withInput()->with(
                 'galat',
-                'Surat keluar gagal dicatat. Silakan coba lagi.'
+                PesanHasilSimpan::GAGAL
             );
 
         } catch (Throwable $e) {
@@ -121,7 +122,7 @@ class CatatSuratKeluarController extends Controller
 
             return back()->withInput()->with(
                 'galat',
-                'Surat keluar gagal dicatat. Silakan coba lagi.'
+                PesanHasilSimpan::GAGAL
             );
         }
 
@@ -137,6 +138,6 @@ class CatatSuratKeluarController extends Controller
 
         return redirect()
             ->route('surat.index', ['jenis' => 'keluar'])
-            ->with('sukses', 'Surat keluar berhasil dicatat.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

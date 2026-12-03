@@ -25,9 +25,9 @@ class ChangePasswordTest extends TestCase
     private const SANDI_8_KARAKTER = 'Arcecu1!';  // tepat 8 karakter, memenuhi semua aturan
 
     /**
-     * Buat akun uji aktif. Cast `hashed` pada model Pengguna
-     * otomatis meng-hash nilai kata_sandi_hash.
-     * SESUAIKAN atribut lain dengan factory/migration tim (T-07, T-32).
+ * Buat akun uji aktif. Cast `hashed` pada model Pengguna
+ * otomatis meng-hash nilai kata_sandi_hash.
+ * SESUAIKAN atribut lain dengan factory/migration tim (T-07, T-32).
      */
     private function buatPengguna(string $sandi = self::SANDI_LAMA): Pengguna
     {
@@ -122,7 +122,7 @@ class ChangePasswordTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors();
-        $response->assertSessionHas('success');
+        $response->assertSessionHas('sukses');
 
         $segar = $pengguna->fresh();
 

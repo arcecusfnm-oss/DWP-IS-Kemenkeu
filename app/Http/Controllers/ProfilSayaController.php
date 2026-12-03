@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -12,9 +13,9 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Validation\Rule;
 
 /**
- * B-031 T-045: Profil Saya (read-only).
- * Anggota selalu diambil dari akun yang masuk (Auth::id()), tidak ada ID dari request.
- * Select whitelist: id_pengguna, dibuat_oleh, kata sandi, dan data akun tidak ikut ke view.
+* B-031 T-045: Profil Saya (read-only).
+* Anggota selalu diambil dari akun yang masuk (Auth::id()), tidak ada ID dari request.
+* Select whitelist: id_pengguna, dibuat_oleh, kata sandi, dan data akun tidak ikut ke view.
  */
 class ProfilSayaController extends Controller
 {
@@ -109,13 +110,13 @@ class ProfilSayaController extends Controller
         $anggota = $this->anggotaSaya();
 
         if (! $anggota) {
-            return back()->with('error', 'Data anggota belum tersedia, hubungi Admin');
+            return back()->with('galat', 'Data anggota belum tersedia, hubungi Admin');
         }
 
         $pathBaru = $request->file('foto')->store('foto-anggota', 'local');
 
         if (! $pathBaru) {
-            return back()->with('error', 'Foto belum bisa disimpan. Silakan coba lagi.');
+            return back()->with('galat', PesanHasilSimpan::GAGAL);
         }
 
         try {
@@ -126,7 +127,7 @@ class ProfilSayaController extends Controller
             report($e);
             Storage::disk('local')->delete($pathBaru);
 
-            return back()->with('error', 'Foto belum bisa disimpan. Silakan coba lagi.');
+            return back()->with('galat', PesanHasilSimpan::GAGAL);
         }
 
         if ($anggota->foto_path) {
@@ -139,7 +140,7 @@ class ProfilSayaController extends Controller
             'dicatat_pada' => now()->toDateTimeString(),
         ]);
 
-        return redirect()->route('profil-saya')->with('success', 'Foto berhasil disimpan.');
+        return redirect()->route('profil-saya')->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     public function update(Request $request)
@@ -222,7 +223,7 @@ class ProfilSayaController extends Controller
             }
 
             return back()->withInput()
-                ->with('error', 'Profil gagal diperbarui. Silakan coba lagi.');
+                ->with('galat', PesanHasilSimpan::GAGAL);
         }
 
         if ($hasil === null) {
@@ -230,7 +231,7 @@ class ProfilSayaController extends Controller
                 Storage::disk('local')->delete($fotoBaru);
             }
 
-            return back()->with('error', 'Data anggota belum tersedia, hubungi Admin');
+            return back()->with('galat', 'Data anggota belum tersedia, hubungi Admin');
         }
 
         // Foto lama dihapus setelah update berhasil
@@ -248,7 +249,7 @@ class ProfilSayaController extends Controller
             ]);
         }
 
-        return redirect()->route('profil-saya')->with('success', 'Profil berhasil diperbarui.');
+        return redirect()->route('profil-saya')->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     // Sama dengan AnggotaController: nama panggilan selalu berawalan "Ny."

@@ -85,7 +85,7 @@ class TetapkanBidangTest extends TestCase
     {
         $this->tetapkan($this->target, 'Pendidikan')
             ->assertRedirect(route('admin.akun.index'))
-            ->assertSessionHas('sukses', 'Bidang akun berhasil diperbarui.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('pengguna', [
             'id_pengguna' => $this->target->id_pengguna,
@@ -112,7 +112,7 @@ class TetapkanBidangTest extends TestCase
 
         $this->tetapkan($this->target, 'Pendidikan')
             ->assertRedirect(route('admin.akun.index'))
-            ->assertSessionHas('sukses', 'Bidang akun berhasil diperbarui.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('pengguna', [
             'id_pengguna' => $this->target->id_pengguna,

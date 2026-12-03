@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,6 @@ class WakilKetuaBidangController extends Controller
 
         return redirect()
             ->route('admin.bidang.index')
-            ->with('success', 'Wakil ketua bidang berhasil ditetapkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

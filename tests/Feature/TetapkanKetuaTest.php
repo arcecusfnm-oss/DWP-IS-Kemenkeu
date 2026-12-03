@@ -96,7 +96,7 @@ class TetapkanKetuaTest extends TestCase
         $res = $this->tetapkan($admin, $bidang, $anggota);
 
         $res->assertRedirect(route('admin.bidang.index'));
-        $res->assertSessionHas('success');
+        $res->assertSessionHas('sukses');
         $res->assertSessionHasNoErrors();
         $this->assertSame('ketua', $this->jabatan($anggota));
     }

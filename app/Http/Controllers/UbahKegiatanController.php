@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 /**
  * T-089 (B-049): endpoint ubah kegiatan pada program kerja.
  * - Mengubah nama_kegiatan, tanggal_mulai, tanggal_selesai, dan deskripsi
- * - Validasi tanggal kegiatan berada dalam rentang periode program kerja
+ * - Validasi tanggal kegiatan berada dalam rentang rentang periode program kerja
  * - Hanya bidang pemilik program kerja yang dapat mengubah
  * - Mencatat perubahan di log (waktu, pelaku, ID program, ID kegiatan) tanpa data sensitif
  */
@@ -50,7 +51,7 @@ class UbahKegiatanController extends Controller
                 'dicatat_pada' => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Kegiatan belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         if (! $kegiatan) {
@@ -75,7 +76,7 @@ class UbahKegiatanController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Kegiatan belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         if (! $program) {
@@ -160,7 +161,7 @@ class UbahKegiatanController extends Controller
                 'dicatat_pada'     => now()->toDateTimeString(),
             ]);
 
-            return $this->gagal($request, 'Kegiatan belum bisa diubah. Silakan coba lagi.', 500);
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
         }
 
         Log::info('Kegiatan program kerja diubah', [
@@ -174,7 +175,7 @@ class UbahKegiatanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'            => 'Kegiatan berhasil diubah.',
+                'pesan'            => PesanHasilSimpan::SUKSES,
                 'id_kegiatan'      => $id,
                 'id_program_kerja' => $program->id_program_kerja,
             ]);
@@ -182,7 +183,7 @@ class UbahKegiatanController extends Controller
 
         return redirect()
             ->route('kegiatan.index')
-            ->with('sukses', 'Kegiatan berhasil diubah.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private function gagal(Request $request, string $pesan, int $status)
