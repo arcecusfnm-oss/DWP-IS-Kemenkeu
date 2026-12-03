@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -141,7 +142,7 @@ class CatatSuratMasukController extends Controller
 
             return back()->withInput()->with(
                 'galat',
-                'Surat masuk gagal dicatat. Silakan coba lagi.'
+                PesanHasilSimpan::GAGAL
             );
 
         } catch (Throwable $e) {
@@ -153,7 +154,7 @@ class CatatSuratMasukController extends Controller
 
             return back()->withInput()->with(
                 'galat',
-                'Surat masuk gagal dicatat. Silakan coba lagi.'
+                PesanHasilSimpan::GAGAL
             );
 
         } finally {
@@ -180,6 +181,6 @@ class CatatSuratMasukController extends Controller
 
         return redirect()
             ->route('surat.index', ['jenis' => 'masuk'])
-            ->with('sukses', 'Surat masuk berhasil dicatat.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

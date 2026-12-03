@@ -21,7 +21,7 @@
         </div>
 
         {{-- Notifikasi Berhasil --}}
-        @if (session('success'))
+        @if (session('sukses'))
             <div class="akun-alert" id="bidangAlert" role="alert">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -29,7 +29,7 @@
                     <path d="m8 12 3 3 5-6" />
                 </svg>
 
-                <strong>{{ session('success') }}</strong>
+                <strong>{{ session('sukses') }}</strong>
 
                 <button type="button" class="akun-alert-tutup" onclick="document.getElementById('bidangAlert').remove()"
                     aria-label="Tutup">

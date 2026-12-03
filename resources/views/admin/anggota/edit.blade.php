@@ -143,11 +143,11 @@
                 <span class="akun-chip">Formulir Anggota</span>
             </div>
 
-            @if (session('error'))
+            @if (session('galat'))
                 <div class="akun-alert-error ang-lebar" role="alert">
                     <div>
                         <strong>Data belum bisa diperbarui</strong>
-                        <span>{{ session('error') }}</span>
+                        <span>{{ session('galat') }}</span>
                     </div>
                 </div>
             @elseif ($errors->any())

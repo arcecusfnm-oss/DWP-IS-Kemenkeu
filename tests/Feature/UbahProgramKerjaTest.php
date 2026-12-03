@@ -115,7 +115,7 @@ class UbahProgramKerjaTest extends TestCase
         ]));
 
         $res->assertRedirect(route('program-kerja.bidang-saya'));
-        $res->assertSessionHas('sukses', 'Program kerja berhasil diubah.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('program_kerja', [
@@ -179,7 +179,7 @@ class UbahProgramKerjaTest extends TestCase
         $this->actingAs($pimpinan)
             ->putJson(route('program-kerja.update', ['id' => $id]), $this->dataValid(['nama_program' => 'Via JSON']))
             ->assertOk()
-            ->assertJson(['pesan' => 'Program kerja berhasil diubah.', 'id_program_kerja' => $id]);
+            ->assertJson(['pesan' => 'Data berhasil disimpan.', 'id_program_kerja' => $id]);
 
         $this->assertSame('Via JSON', $this->namaProgram($id));
     }
@@ -192,7 +192,7 @@ class UbahProgramKerjaTest extends TestCase
 
         $this->actingAs($pimpinan)
             ->patch(route('program-kerja.update', ['id' => $id]), $this->dataValid(['nama_program' => 'Via PATCH']))
-            ->assertSessionHas('sukses', 'Program kerja berhasil diubah.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertSame('Via PATCH', $this->namaProgram($id));
     }
@@ -204,7 +204,7 @@ class UbahProgramKerjaTest extends TestCase
         $id      = $this->buatProgram($bidang, $anggota->id_pengguna);
 
         $this->ubah($anggota, $id, $this->dataValid(['nama_program' => 'Diubah Anggota']))
-            ->assertSessionHas('sukses', 'Program kerja berhasil diubah.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertSame('Diubah Anggota', $this->namaProgram($id));
     }

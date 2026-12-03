@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use App\Support\LogKeamanan;
+use App\Support\PesanHasilSimpan;
 
 class AkunController extends Controller
 {
@@ -201,10 +202,10 @@ class AkunController extends Controller
     }
 
     /**
-     * Simpan bidang akun sesuai jenis peran.
-     * - Peran multi-bidang (PJ): disimpan di pivot, kolom pengguna.id_bidang null.
-     * - Peran biasa: kolom pengguna.id_bidang (nilainya DIKEMBALIKAN, caller yang menyimpan).
-     * - Peran tanpa bidang: null.
+    * Simpan bidang akun sesuai jenis peran.
+    * Peran multi-bidang (PJ): disimpan di pivot, kolom pengguna.id_bidang null.
+    * - Peran biasa: kolom pengguna.id_bidang (nilainya DIKEMBALIKAN, caller yang menyimpan).
+    * - Peran tanpa bidang: null.
      */
     private function simpanBidang(int $idPengguna, ?string $peran, array $namaBidang): ?int
     {
@@ -338,7 +339,7 @@ class AkunController extends Controller
         ]);
 
         return redirect()->route('admin.akun.index')
-            ->with('sukses', 'Akun berhasil dibuat.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     // =====================================================================
@@ -413,7 +414,7 @@ class AkunController extends Controller
         });
 
         return redirect()->route('admin.akun.index')
-            ->with('sukses', 'Data akun berhasil diubah.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     public function updateBidang(Request $request, $id)
@@ -455,7 +456,7 @@ class AkunController extends Controller
         });
 
         return redirect()->route('admin.akun.index')
-            ->with('sukses', 'Bidang akun berhasil diperbarui.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     // =====================================================================
@@ -652,7 +653,7 @@ class AkunController extends Controller
         ]);
 
         return redirect()->route('admin.akun.index')
-            ->with('sukses', 'Peran akun berhasil diubah.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     // =====================================================================

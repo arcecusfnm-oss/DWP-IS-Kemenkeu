@@ -94,7 +94,7 @@ class TambahProgramKerjaTest extends TestCase
         $res = $this->tambah($pimpinan, $this->dataValid());
 
         $res->assertRedirect();
-        $res->assertSessionHas('sukses', 'Program kerja berhasil ditambahkan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $this->assertSame(1, $this->jumlahProgram());
@@ -116,7 +116,7 @@ class TambahProgramKerjaTest extends TestCase
         $res = $this->actingAs($pimpinan)->postJson(route('program-kerja.store'), $this->dataValid());
 
         $res->assertStatus(201)
-            ->assertJson(['pesan' => 'Program kerja berhasil ditambahkan.'])
+            ->assertJson(['pesan' => 'Data berhasil disimpan.'])
             ->assertJsonStructure(['pesan', 'id_program_kerja']);
 
         $this->assertDatabaseHas('program_kerja', [
@@ -392,7 +392,7 @@ class TambahProgramKerjaTest extends TestCase
         $anggota = $this->buatAnggota($bidang);
 
         $this->tambah($anggota, $this->dataValid())
-            ->assertSessionHas('sukses', 'Program kerja berhasil ditambahkan.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('program_kerja', [
             'id_bidang'   => $bidang,

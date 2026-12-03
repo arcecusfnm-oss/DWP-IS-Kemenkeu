@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,10 +15,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * B-040 (T-068): tautkan dan lepas tautan surat masuk ke program kerja.
  *
- * Akses : Admin dan bidang Sekretariat (middleware AksesPersuratan di routes/web.php),
- *         sama dengan fitur surat lainnya.
- * Tautan: hanya surat masuk. Pilihan program kerja hanya dari program yang ada
- *         (nilai bebas ditolak). Melepas tautan tidak menghapus catatan surat.
+ * - Akses : Admin dan bidang Sekretariat (middleware AksesPersuratan di routes/web.php),
+ *           sama dengan fitur surat lainnya.
+ * - Tautan: hanya surat masuk. Pilihan program kerja hanya dari program yang ada
+ *           (nilai bebas ditolak). Melepas tautan tidak menghapus catatan surat.
  */
 class TautanSuratProgramController extends Controller
 {
@@ -87,7 +88,7 @@ class TautanSuratProgramController extends Controller
                 'updated_at'       => now(),
             ]);
         } catch (QueryException $e) {
-            return $this->gagal($request, 'Tautan belum bisa disimpan', $id, $e);
+            return $this->gagal($request, 'Data gagal disimpan', $id, $e);
         }
 
         Log::info('Surat ditautkan ke program kerja', [
@@ -100,7 +101,7 @@ class TautanSuratProgramController extends Controller
             'dicatat_pada'      => now()->toDateTimeString(),
         ]);
 
-        return $this->selesai($request, 'Surat berhasil ditautkan ke program kerja.', $id, $idProgram);
+        return $this->selesai($request, PesanHasilSimpan::SUKSES, $id, $idProgram);
     }
 
     public function lepas(Request $request, int $id)
@@ -137,8 +138,8 @@ class TautanSuratProgramController extends Controller
     }
 
     /**
-     * Satu-satunya tempat untuk menentukan program yang masih dianggap ada.
-     * Saat B-047 menambah penanda hapus lunak, tambahkan ->whereNull('<kolom penanda>') di sini.
+- Satu-satunya tempat untuk menentukan program yang masih dianggap ada.
+- Saat B-047 menambah penanda hapus lunak, tambahkan ->whereNull('<kolom penanda>') di sini.
      */
     private function programAktif(int $idProgram): bool
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,12 +102,12 @@ class SuratKeputusanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan' => 'Surat keputusan berhasil dicatat.',
+                'pesan' => PesanHasilSimpan::SUKSES,
                 'id_surat_keputusan' => $id,
             ], 201);
         }
 
-        return back()->with('sukses', 'Surat keputusan berhasil dicatat.');
+        return back()->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private function gagal(Request $request, Throwable $e)
@@ -119,7 +120,7 @@ class SuratKeputusanController extends Controller
             'dicatat_pada' => now()->toDateTimeString(),
         ]);
 
-        $pesan = 'Surat keputusan gagal dicatat. Silakan coba lagi.';
+        $pesan = PesanHasilSimpan::GAGAL;
 
         if ($request->expectsJson()) {
             return response()->json(['pesan' => $pesan], 500);

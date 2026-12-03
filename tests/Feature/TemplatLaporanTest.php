@@ -267,7 +267,7 @@ class TemplatLaporanTest extends TestCase
                 'label_dokumentasi' => 'Foto Kegiatan',
             ]))
             ->assertOk()
-            ->assertJsonPath('pesan', 'Template laporan kegiatan berhasil disimpan.')
+            ->assertJsonPath('pesan', 'Data berhasil disimpan.')
             ->assertJsonPath('id_template_laporan', (int) $templat->id_template_laporan)
             ->assertJsonPath('label_judul_kegiatan', 'Nama Kegiatan')
             ->assertJsonPath('label_tanggal_kegiatan', 'Waktu Pelaksanaan')
@@ -291,7 +291,7 @@ class TemplatLaporanTest extends TestCase
             ->from(self::URL_HALAMAN_ADMIN)
             ->put(self::URL_ADMIN, $this->payload(['label_dokumentasi' => 'Bukti Foto']))
             ->assertRedirect(self::URL_HALAMAN_ADMIN)
-            ->assertSessionHas('sukses', 'Template laporan kegiatan berhasil disimpan.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertSame('Bukti Foto', $this->barisTemplat()->label_dokumentasi);
     }
@@ -617,7 +617,7 @@ class TemplatLaporanTest extends TestCase
             ->withHeader('X-CSRF-TOKEN', 'token-asli')
             ->put(self::URL_ADMIN, $this->payload(['label_judul_kegiatan' => 'Token Benar']))
             ->assertRedirect()
-            ->assertSessionHas('sukses', 'Template laporan kegiatan berhasil disimpan.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertSame('Token Benar', $this->barisTemplat()->label_judul_kegiatan);
     }

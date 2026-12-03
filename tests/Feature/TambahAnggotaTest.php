@@ -88,7 +88,7 @@ class TambahAnggotaTest extends TestCase
         ]));
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('success', 'Data berhasil disimpan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('anggota', [
@@ -116,7 +116,7 @@ class TambahAnggotaTest extends TestCase
         );
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('success', 'Data berhasil disimpan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
         $res->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('anggota', [
@@ -249,15 +249,14 @@ class TambahAnggotaTest extends TestCase
     {
         $bidang = $this->buatBidang();
         $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $res = $this->actingAs($admin)->post(
             route('admin.anggota.store'),
-            $this->payload($akun, $bidang, ['nomor_telepon' => $telepon])
+            $this->payload($akun, $bidang, ['nomor_telepon' =>$telepon])
         );
 
-        $res->assertSessionHasErrors(['nomor_telepon' => 'Nomor telepon harus 8 sampai 15 digit angka.']);
-        $this->assertDatabaseCount('anggota', 0);
+        $res->assertSessionHasErrors(['nomor_telepon' => 'Nomor telepon harus 8 sampai 15 digit angka.']);$this->assertDatabaseCount('anggota', 0);
     }
 
     public static function teleponBatasValid(): array
@@ -271,43 +270,35 @@ class TambahAnggotaTest extends TestCase
     #[DataProvider('teleponBatasValid')]
     public function test_nomor_telepon_batas_8_dan_15_digit_diterima(string $telepon): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, ['nomor_telepon' => $telepon]))
+            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, ['nomor_telepon' =>$telepon]))
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('anggota', ['nomor_telepon' => $telepon]);
+        $this->assertDatabaseHas('anggota', ['nomor_telepon' =>$telepon]);
     }
 
     public function test_karakter_terlarang_ditolak(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $res = $this->actingAs($admin)->post(
             route('admin.anggota.store'),
-            $this->payload($akun, $bidang, ['alamat_lengkap' => '<b>tes</b>'])
+            $this->payload($akun,$bidang, ['alamat_lengkap' => '<b>tes</b>'])
         );
 
-        $res->assertSessionHasErrors('alamat_lengkap');
-        $this->assertDatabaseCount('anggota', 0);
+        $res->assertSessionHasErrors('alamat_lengkap');$this->assertDatabaseCount('anggota', 0);
     }
 
     public function test_akun_yang_sudah_terhubung_ditolak(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
-        $this->actingAs($admin)->post(route('admin.anggota.store'), $this->payload($akun, $bidang));
-        $res = $this->actingAs($admin)->post(route('admin.anggota.store'), $this->payload($akun, $bidang));
+        $this->actingAs($admin)->post(route('admin.anggota.store'),$this->payload($akun,$bidang));
+        $res =$this->actingAs($admin)->post(route('admin.anggota.store'),$this->payload($akun,$bidang));
 
-        $res->assertSessionHasErrors('id_pengguna');
-        $this->assertDatabaseCount('anggota', 1);
+        $res->assertSessionHasErrors('id_pengguna');$this->assertDatabaseCount('anggota', 1);
     }
 
     // ---------- Nama panggilan berawalan "Ny." ----------
@@ -329,12 +320,10 @@ class TambahAnggotaTest extends TestCase
     #[DataProvider('namaPanggilan')]
     public function test_nama_panggilan_dinormalisasi(string $masuk, ?string $harapan): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, ['nama_panggilan' => $masuk]))
+            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, ['nama_panggilan' =>$masuk]))
             ->assertSessionHasNoErrors();
 
         $this->assertSame($harapan, $this->nilaiAnggota($akun, 'nama_panggilan'));
@@ -344,68 +333,57 @@ class TambahAnggotaTest extends TestCase
 
     public function test_bekerja_ya_menyimpan_instansi(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, [
+            ->post(route('admin.anggota.store'), $this->payload($akun,$bidang, [
                 'bekerja'        => 'Ya',
                 'instansi_kerja' => 'Kementerian Keuangan',
             ]))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('Ya', $this->nilaiAnggota($akun, 'bekerja'));
-        $this->assertSame('Kementerian Keuangan', $this->nilaiAnggota($akun, 'instansi_kerja'));
+        $this->assertSame('Ya',$this->nilaiAnggota($akun, 'bekerja'));$this->assertSame('Kementerian Keuangan', $this->nilaiAnggota($akun, 'instansi_kerja'));
     }
 
     public function test_bekerja_tidak_mengosongkan_instansi_di_server(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang, [
+            ->post(route('admin.anggota.store'), $this->payload($akun,$bidang, [
                 'bekerja'        => 'Tidak',
                 'instansi_kerja' => 'Kementerian Keuangan',
             ]))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('Tidak', $this->nilaiAnggota($akun, 'bekerja'));
-        $this->assertNull($this->nilaiAnggota($akun, 'instansi_kerja'));
+        $this->assertSame('Tidak',$this->nilaiAnggota($akun, 'bekerja'));$this->assertNull($this->nilaiAnggota($akun, 'instansi_kerja'));
     }
 
     public function test_pilihan_bekerja_tidak_valid_ditolak(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         $res = $this->actingAs($admin)->post(
             route('admin.anggota.store'),
-            $this->payload($akun, $bidang, ['bekerja' => 'Mungkin'])
+            $this->payload($akun,$bidang, ['bekerja' => 'Mungkin'])
         );
 
-        $res->assertSessionHasErrors(['bekerja' => 'Pilihan bekerja tidak valid.']);
-        $this->assertDatabaseCount('anggota', 0);
+        $res->assertSessionHasErrors(['bekerja' => 'Pilihan bekerja tidak valid.']);$this->assertDatabaseCount('anggota', 0);
     }
 
     // ---------- Formulir ----------
 
     public function test_formulir_hanya_menampilkan_akun_yang_belum_menjadi_anggota(): void
     {
-        $bidang  = $this->buatBidang();
-        $admin   = $this->buatAdmin();
-        $akunSatu = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
-        $this->buatPengguna('Anggota Bidang', $bidang, 'akun_dua');
+        $bidang  = $this->buatBidang();$admin   = $this->buatAdmin();$akunSatu = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
+        $this->buatPengguna('Anggota Bidang',$bidang, 'akun_dua');
 
         $this->actingAs($admin)->get(route('admin.anggota.create'))
             ->assertOk()
             ->assertSee('akun_satu')
             ->assertSee('akun_dua');
 
-        $this->actingAs($admin)->post(route('admin.anggota.store'), $this->payload($akunSatu, $bidang));
+        $this->actingAs($admin)->post(route('admin.anggota.store'),$this->payload($akunSatu,$bidang));
 
         $this->actingAs($admin)->get(route('admin.anggota.create'))
             ->assertOk()
@@ -415,9 +393,7 @@ class TambahAnggotaTest extends TestCase
 
     public function test_akun_milik_anggota_yang_dihapus_tetap_tidak_muncul_dan_tidak_bisa_dipakai(): void
     {
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
         // Anggota yang sudah di-soft-delete: id_pengguna unik, jadi akun tetap terpakai.
         DB::table('anggota')->insert([
@@ -436,7 +412,7 @@ class TambahAnggotaTest extends TestCase
             ->assertDontSee('akun_satu');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($akun, $bidang))
+            ->post(route('admin.anggota.store'), $this->payload($akun,$bidang))
             ->assertSessionHasErrors('id_pengguna');
     }
 
@@ -446,22 +422,20 @@ class TambahAnggotaTest extends TestCase
     {
         Log::spy();
 
-        $bidang = $this->buatBidang();
-        $admin  = $this->buatAdmin();
-        $akun   = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_satu');
+        $bidang = $this->buatBidang();$admin  = $this->buatAdmin();$akun   = $this->buatPengguna('Anggota Bidang',$bidang, 'akun_satu');
 
-        $this->actingAs($admin)->post(route('admin.anggota.store'), $this->payload($akun, $bidang, [
+        $this->actingAs($admin)->post(route('admin.anggota.store'),$this->payload($akun,$bidang, [
             'email'          => 'ani@kemenkeu.go.id',
             'alamat_lengkap' => 'Jl. Contoh No. 1',
         ]));
 
         Log::shouldHaveReceived('info')
-            ->withArgs(function ($pesan, $konteks = []) use ($admin, $akun) {
+            ->withArgs(function ($pesan,$konteks = []) use ($admin,$akun) {
                 $json = json_encode($konteks);
 
                 return $pesan === 'Admin membuat anggota baru'
-                    && $konteks['admin_id'] === $admin->id_pengguna
-                    && $konteks['nama_anggota'] === $akun->nama_lengkap
+                    && $konteks['admin_id'] ===$admin->id_pengguna
+                    && $konteks['nama_anggota'] ===$akun->nama_lengkap
                     && ! empty($konteks['dicatat_pada'])
                     && ! str_contains($json, '08112233445')
                     && ! str_contains($json, 'ani@kemenkeu.go.id')

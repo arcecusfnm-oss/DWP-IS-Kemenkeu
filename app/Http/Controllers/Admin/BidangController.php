@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
@@ -129,10 +130,10 @@ class BidangController extends Controller
 
         return redirect()
             ->route('admin.bidang.index')
-            ->with('success', 'Data berhasil disimpan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
-        // B-025 T-014: form ubah nama bidang
+    // B-025 T-014: form ubah nama bidang
     public function edit($id)
     {
         $bidang = DB::table('bidang')
@@ -234,7 +235,7 @@ class BidangController extends Controller
         // 'sama' = tidak ada perubahan, tidak ditulis dan tidak dilog
         return redirect()
             ->route('admin.bidang.index')
-            ->with('success', 'Nama bidang berhasil diubah.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private function namaDikunci(string $nama): bool

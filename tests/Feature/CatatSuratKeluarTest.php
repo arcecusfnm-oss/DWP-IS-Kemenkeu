@@ -89,7 +89,7 @@ class CatatSuratKeluarTest extends TestCase
         $response = $this->kirimSurat($data);
 
         $response->assertRedirect(route('surat.index', ['jenis' => 'keluar']))
-            ->assertSessionHas('sukses', 'Surat keluar berhasil dicatat.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
 
         $this->assertDatabaseHas('surat_keluar', [
             'nomor_surat' => $data['nomor_surat'],

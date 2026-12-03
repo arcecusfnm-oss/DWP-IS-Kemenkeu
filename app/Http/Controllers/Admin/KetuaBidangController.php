@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class KetuaBidangController extends Controller
 {
     private const PESAN_UMUM = 'Anggota tidak dapat ditetapkan sebagai ketua.';
 
-    public function update(Request $request, $id)
+    public function update(Request $request,$id)
     {
         abort_if(! DB::table('bidang')->where('id_bidang', $id)->exists(), 404);
 
@@ -27,9 +28,9 @@ class KetuaBidangController extends Controller
             'id_anggota.integer'  => self::PESAN_UMUM,
         ]);
 
-        $idAnggota = (int) $request->input('id_anggota');
+        $idAnggota = (int)$request->input('id_anggota');
 
-        $hasil = DB::transaction(function () use ($id, $idAnggota) {
+        $hasil = DB::transaction(function () use ($id,$idAnggota) {
             // kunci baris bidang supaya dua request bersamaan tidak saling menimpa
             $bidang = DB::table('bidang')
                 ->where('id_bidang', $id)
@@ -48,10 +49,8 @@ class KetuaBidangController extends Controller
                 ->where('anggota.id_bidang', $bidang->id_bidang)
                 ->where('anggota.status', 'aktif')
                 ->whereNull('anggota.dihapus_pada')
-                ->where(function ($w) {
-                    $w->whereNull('anggota.id_pengguna')
-                        ->orWhere(function ($x) {
-                            $x->whereNull('pengguna.dihapus_pada')
+                ->where(function ($w) {$w->whereNull('anggota.id_pengguna')
+                        ->orWhere(function ($x) {$x->whereNull('pengguna.dihapus_pada')
                                 ->where('pengguna.status', 'aktif');
                         });
                 })
@@ -110,6 +109,6 @@ class KetuaBidangController extends Controller
 
         return redirect()
             ->route('admin.bidang.index')
-            ->with('success', 'Ketua bidang berhasil ditetapkan.');
+            ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 }

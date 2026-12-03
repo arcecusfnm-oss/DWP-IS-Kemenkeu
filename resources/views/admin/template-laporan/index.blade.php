@@ -282,7 +282,7 @@
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.message || 'Templat laporan gagal dimuat.');
+                throw new Error(result.pesan || result.message || 'Templat laporan gagal dimuat.');
             }
 
             fields.forEach((field) => {
@@ -335,10 +335,10 @@
                 const validationMessages = result.errors
                     ? Object.values(result.errors).flat().join(' ')
                     : null;
-                throw new Error(validationMessages || result.message || 'Templat gagal disimpan.');
+                throw new Error(validationMessages || result.pesan || result.message || 'Templat gagal disimpan.');
             }
 
-            showNotice(result.message || 'Templat laporan berhasil diperbarui.', 'success');
+            showNotice(result.pesan || result.message || 'Templat laporan berhasil diperbarui.', 'success');
 
             if (result.diperbarui_pada) {
                 updatedText.textContent = 'Terakhir diperbarui: ' + result.diperbarui_pada;

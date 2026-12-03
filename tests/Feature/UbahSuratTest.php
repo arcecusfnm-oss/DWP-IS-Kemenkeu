@@ -156,7 +156,7 @@ class UbahSuratTest extends TestCase
         $this->actingAs($this->admin())
             ->putJson($this->url($jenis, $id), $baru)
             ->assertOk()
-            ->assertJsonPath('pesan', 'Data surat berhasil diubah.')
+            ->assertJsonPath('pesan', 'Data berhasil disimpan.')
             ->assertJsonPath('jenis', $jenis)
             ->assertJsonPath('id_surat', $id);
 
@@ -186,7 +186,7 @@ class UbahSuratTest extends TestCase
         $this->actingAs($this->admin())
             ->put($this->url('masuk', $id), $this->payload('masuk'))
             ->assertRedirect(route('surat.index', ['jenis' => 'masuk']))
-            ->assertSessionHas('sukses', 'Data surat berhasil diubah.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
     }
 
     #[DataProvider('daftarJenis')]

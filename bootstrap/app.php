@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Support\PesanHasilSimpan;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -83,6 +84,20 @@ return Application::configure(basePath: dirname(__DIR__))
             return null; // biar render bawaan tetap jalan
         });
 
+        // B-118 (T-167): validasi gagal pada permintaan JSON memakai pesan umum
+        // berbahasa Indonesia; rincian per kolom tetap di "errors".
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if (! ($request->expectsJson() || $request->is('api/*'))) {
+                return null; // form biasa: redirect + $errors bawaan
+            }
+
+            return response()->json([
+                'message' => PesanHasilSimpan::VALIDASI,
+                'pesan'   => PesanHasilSimpan::VALIDASI,
+                'errors'  => $e->errors(),
+            ], $e->status);
+        });
+
         // Tampilkan pesan umum hanya untuk kesalahan server.
         $exceptions->render(function (
             \Throwable $e,
@@ -110,7 +125,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
-                    'message' => 'Terjadi kesalahan pada sistem. Silakan coba kembali.',
+                    'message'     => PesanHasilSimpan::KESALAHAN_SISTEM,
+                    'pesan'       => PesanHasilSimpan::KESALAHAN_SISTEM,
                     'incident_id' => $incidentId,
                 ], $status);
             }

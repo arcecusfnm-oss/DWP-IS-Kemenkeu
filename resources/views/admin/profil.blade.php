@@ -7,7 +7,7 @@
     // ===== DATA SEMENTARA, nanti diganti dari controller / auth()->user() =====
     $adminNama = auth()->user()->nama_lengkap;
 
-    $pesanSukses = session('success');
+    $pesanSukses = session('sukses');
     $errLama = $errors->first('kata_sandi_lama');
     $errBaru = $errors->first('kata_sandi_baru');
 @endphp

@@ -91,7 +91,7 @@ class PindahBidangTest extends TestCase
         $res = $this->pindah($admin, $anggota, $bidangTujuan);
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('success', 'Bidang anggota berhasil dipindahkan.');
+        $res->assertSessionHas('sukses', 'Bidang anggota berhasil dipindahkan.');
         $res->assertSessionHasNoErrors();
 
         // Cek basis data anggota & akun terhubung
@@ -155,7 +155,7 @@ class PindahBidangTest extends TestCase
         $res = $this->pindah($admin, $anggota, $bidangTujuan);
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('success');
+        $res->assertSessionHas('sukses');
         $this->assertSame(
             $bidangTujuan,
             (int) DB::table('anggota')->where('id_anggota', $anggota)->value('id_bidang')
@@ -231,7 +231,7 @@ class PindahBidangTest extends TestCase
             ->pindah($admin, $anggota, $bidang);
 
         $res->assertRedirect(route('admin.anggota.index'));
-        $res->assertSessionHas('error', 'Bidang tujuan harus berbeda dari bidang saat ini.');
+        $res->assertSessionHas('galat', 'Bidang tujuan harus berbeda dari bidang saat ini.');
 
         $data = DB::table('anggota')->where('id_anggota', $anggota)->first();
         $this->assertSame($bidang, (int) $data->id_bidang);
@@ -287,13 +287,13 @@ class PindahBidangTest extends TestCase
         $tanpaBidang = $this->buatAnggota(null, $admin->id_pengguna);
 
         $this->pindah($admin, 99999, $bidangTujuan)
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
 
         $this->pindah($admin, $terhapus, $bidangTujuan)
-            ->assertSessionHas('error', 'Data anggota tidak ditemukan.');
+            ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
 
         $this->pindah($admin, $tanpaBidang, $bidangTujuan)
-            ->assertSessionHas('error', 'Anggota belum memiliki bidang saat ini.');
+            ->assertSessionHas('galat', 'Anggota belum memiliki bidang saat ini.');
     }
 
     // ---------- AC 4: Keamanan (tanpa sesi & peran lain ditolak di server) ----------

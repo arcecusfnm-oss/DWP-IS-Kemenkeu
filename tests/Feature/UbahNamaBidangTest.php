@@ -64,7 +64,7 @@ class UbahNamaBidangTest extends TestCase
 
         $this->ubah($this->bidangA, 'Bidang Baru')
             ->assertRedirect(route('admin.bidang.index'))
-            ->assertSessionHas('success');
+            ->assertSessionHas('sukses');
 
         $this->assertSame('Bidang Baru', $this->namaBidang($this->bidangA));
     }
