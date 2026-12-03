@@ -256,6 +256,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::get('/', [AnggotaController::class, 'index'])->name('index');
         Route::get('/tambah', [AnggotaController::class, 'create'])->name('create');
         Route::post('/', [AnggotaController::class, 'store'])->name('store');
+        Route::view('/impor', 'admin.anggota.impor')->name('impor.form');
         Route::post('/impor', [ImporAnggotaController::class, 'store'])->name('impor');
 
         Route::get('/{id}/edit', [AnggotaController::class, 'edit'])->name('edit');
@@ -270,7 +271,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::delete('/{id}', [AnggotaController::class, 'destroy'])
             ->whereNumber('id')
             ->name('destroy');
-            });
+    });
 
 // Daftar program kerja seluruh bidang & aksi revisi (Admin) - T-93, T-108
 Route::middleware(['auth', 'role:Admin', NoCache::class])
@@ -385,7 +386,7 @@ Route::get('/api/anggota/ringkas-seluruh-bidang', [\App\Http\Controllers\Anggota
 // Halaman bagan struktur organisasi (T-003)
 Route::get('/struktur-organisasi', function () {
     return view('struktur-organisasi.index', [
-        'layout' => PeranProgramKerja::layoutHalaman(auth()->user()),
+        'layout' => PeranProgramKerja::layoutHalaman(request()->user()),
     ]);
 })
     ->middleware(['auth', NoCache::class])
@@ -395,6 +396,13 @@ Route::get('/struktur-organisasi', function () {
 Route::get('/api/struktur-organisasi', [StrukturOrganisasiController::class, 'index'])
     ->middleware(['auth', NoCache::class])
     ->name('api.struktur-organisasi');
+
+// Halaman pencarian anggota berdasarkan keahlian (B-033, T-056)
+Route::get('/anggota/cari-keahlian', fn () => view('anggota.cari-keahlian', [
+    'layout' => PeranProgramKerja::layoutHalaman(request()->user()),
+]))
+    ->middleware(['auth', 'role:Admin,Penasihat,Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('anggota.cari-keahlian');
 
 // Isi laporan kegiatan: Pimpinan Bidang dan Anggota Bidang pemilik bidang (B-053, T-154)
 Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
