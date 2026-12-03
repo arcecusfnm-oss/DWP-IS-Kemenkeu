@@ -7,6 +7,8 @@
         $bolehKelola   = \App\Support\PeranProgramKerja::bolehKelolaProgram(auth()->user());
         $bolehKegiatan = \App\Support\PeranProgramKerja::bolehKelolaKegiatan(auth()->user());
         $adaAksi       = ($bolehKelola or $bolehKegiatan);
+        $bolehHapus    = $bolehKelola;
+        $idBidangSaya  = (int) auth()->user()?->id_bidang;
 
         $tahunAktif = (int) ($tahunAnggaran ?? now()->year);
         $totalAnggaranTahun = isset($totalAnggaran)
@@ -135,13 +137,37 @@
                                 @if ($adaAksi)
                                     <td class="program-col-aksi">
                                         <div class="program-aksi-group">
-                                            @if ($bolehKelola)
-                                                <a href="{{ route('program-kerja.edit', ['id' => $program->id_program_kerja]) }}"
-                                                   class="program-btn-edit">Ubah</a>
-                                            @endif
                                             @if ($bolehKegiatan)
                                                 <a href="{{ route('program-kerja.kegiatan.create', ['id' => $program->id_program_kerja]) }}"
-                                                   class="program-btn-edit">Kegiatan</a>
+                                                   class="program-btn-edit pk-btn pk-btn-lihat">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
+                                                    Kegiatan
+                                                </a>
+                                            @endif
+                                            @if ($bolehKelola)
+                                                <a href="{{ route('program-kerja.edit', ['id' => $program->id_program_kerja]) }}"
+                                                   class="program-btn-edit pk-btn pk-btn-edit">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                                    Edit
+                                                </a>
+                                            @endif
+                                            @if ($bolehHapus && (! isset($program->id_bidang) || (int) $program->id_bidang === $idBidangSaya))
+                                                @if (strcasecmp((string) $program->status, 'Disetujui') === 0)
+                                                    <button type="button" disabled
+                                                            title="Program yang sudah disetujui tidak dapat dihapus"
+                                                            class="program-btn-edit pk-btn pk-btn-hapus">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+                                                        Hapus
+                                                    </button>
+                                                @else
+                                                    <button type="button" data-hapus-program
+                                                            data-url="{{ route('program-kerja.destroy', ['id' => $program->id_program_kerja]) }}"
+                                                            data-nama="{{ $program->nama_program }}"
+                                                            class="program-btn-edit pk-btn pk-btn-hapus">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+                                                        Hapus
+                                                    </button>
+                                                @endif
                                             @endif
                                         </div>
                                     </td>
@@ -191,6 +217,13 @@
         </div>
     </div>
 
+    <x-dialog-hapus
+        id="dialogHapusProgram"
+        pemicu="data-hapus-program"
+        judul="Hapus Program Kerja?"
+        awalan="Program kerja"
+        akhiran="beserta seluruh kegiatannya akan dihapus dari daftar program kerja bidang Anda." />
+
         <style>
         .status-proker {
             display: inline-block;
@@ -217,5 +250,26 @@
             white-space: pre-line;
             overflow-wrap: anywhere;
         }
+
+        .pk-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .pk-btn:hover:not(:disabled) { filter: brightness(.9); color: #fff; }
+        .pk-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .pk-btn-lihat { background: #1F2A5A; }
+        .pk-btn-edit  { background: #C8643B; }
+        .pk-btn-hapus { background: #8D3812; }
     </style>
 @endsection
