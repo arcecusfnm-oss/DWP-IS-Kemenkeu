@@ -199,6 +199,10 @@ Route::middleware(['auth', NoCache::class])
         Route::match(['put', 'patch'], '/{id}', [ProgramKerjaSekretariatController::class, 'update'])
             ->whereNumber('id')
             ->name('update');
+
+        Route::delete('/{id}', [ProgramKerjaSekretariatController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('destroy');
     });
 
 // Kegiatan: daftar & tambah (hanya Anggota Bidang, ikut user story) - T-109, T-110
