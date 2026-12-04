@@ -1,26 +1,28 @@
 .struktur-page {
     width: 100%;
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 8px 0 36px;
+    padding: 8px 0 40px;
     color: var(--text, #243044);
 }
 
 .struktur-header {
-    margin-bottom: 24px;
+    margin-bottom: 26px;
 }
 
 .struktur-eyebrow {
     color: #64748b;
-    font-size: .82rem;
-    font-weight: 600;
-    letter-spacing: .08em;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .09em;
     text-transform: uppercase;
 }
 
 .struktur-header h1 {
     margin: 8px 0;
-    font-size: clamp(1.6rem, 4vw, 2.25rem);
+    color: #183b63;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 750;
 }
 
 .struktur-header p,
@@ -30,10 +32,10 @@
 }
 
 .struktur-status {
-    padding: 18px;
+    padding: 20px;
     text-align: center;
     border: 1px solid #dbe3ec;
-    border-radius: 12px;
+    border-radius: 14px;
     background: #fff;
     color: #475569;
 }
@@ -45,10 +47,11 @@
 }
 
 .struktur-bagan {
-    padding: 24px;
+    padding: clamp(16px, 3vw, 32px);
     border: 1px solid #e2e8f0;
-    border-radius: 16px;
+    border-radius: 18px;
     background: #fff;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, .04);
 }
 
 .struktur-level {
@@ -63,28 +66,58 @@
     width: 100%;
 }
 
+.struktur-level-penasihat {
+    min-height: 0;
+}
+
 .struktur-node {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-width: 180px;
-    max-width: 280px;
-    min-height: 92px;
-    padding: 18px;
-    text-align: center;
+    gap: 9px;
+    width: 230px;
+    min-height: 112px;
+    padding: 18px 16px;
     border: 1px solid #dbe3ec;
-    border-radius: 12px;
+    border-radius: 13px;
     background: #f8fafc;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    color: #243044;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .045);
+    cursor: pointer;
+    font: inherit;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.struktur-node:hover {
+    transform: translateY(-3px);
+    border-color: #8baac9;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .10);
+}
+
+.struktur-node:focus-visible {
+    outline: 3px solid rgba(49, 110, 166, .35);
+    outline-offset: 3px;
 }
 
 .struktur-node-ketua {
-    min-width: min(100%, 320px);
+    width: min(100%, 350px);
+    min-height: 132px;
     color: #fff;
     border-color: #234d78;
-    background: #234d78;
+    background: linear-gradient(145deg, #234d78, #173858);
+}
+
+.struktur-node-ketua .struktur-node-jabatan,
+.struktur-node-ketua .struktur-node-hint {
+    color: #dbeafe;
+}
+
+.struktur-node-penasihat {
+    border-color: #c7b98d;
+    background: #fbf8ef;
 }
 
 .struktur-node-wakil {
@@ -97,15 +130,15 @@
     background: #f1f5f9;
 }
 
-.struktur-node-bidang {
-    min-height: 78px;
-    background: #fff;
+.struktur-node-ketua-bidang {
+    border-color: #b8cce0;
+    background: #eef5fb;
 }
 
 .struktur-node-jabatan {
-    font-size: .85rem;
-    color: #64748b;
-    font-weight: 600;
+    color: #52677f;
+    font-size: .83rem;
+    font-weight: 700;
 }
 
 .struktur-node-ketua .struktur-node-jabatan {
@@ -114,64 +147,1298 @@
 
 .struktur-node-nama {
     font-size: 1rem;
-    line-height: 1.45;
+    line-height: 1.4;
     overflow-wrap: anywhere;
+}
+
+.struktur-node-hint {
+    color: #7b8797;
+    font-size: .74rem;
+    font-weight: 600;
+}
+
+.struktur-node.is-vacant {
+    border-style: dashed;
+    background: #fafafa;
+}
+
+.struktur-node-ketua.is-vacant {
+    color: #fff;
+    background: #536d86;
+}
+
+.struktur-node-ketua.is-vacant .struktur-node-jabatan,
+.struktur-node-ketua.is-vacant .struktur-node-hint {
+    color: #e5edf5;
 }
 
 .struktur-connector {
     width: 2px;
-    height: 28px;
+    height: 26px;
     margin: 0 auto;
     background: #cbd5e1;
 }
 
 .struktur-level-bidang {
-    display: block;
     padding-top: 8px;
 }
 
 .struktur-section-heading {
-    margin-bottom: 18px;
+    margin-bottom: 22px;
     text-align: center;
 }
 
 .struktur-section-heading h2 {
-    margin: 0 0 6px;
-    font-size: 1.25rem;
+    margin: 0 0 7px;
+    color: #183b63;
+    font-size: 1.35rem;
+    font-weight: 750;
 }
 
 .struktur-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
 }
 
-@media (max-width: 760px) {
+.struktur-bidang-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid #dce5ee;
+    border-radius: 14px;
+    background: #fbfdff;
+}
+
+.struktur-bidang-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5ebf2;
+}
+
+.struktur-bidang-heading h3 {
+    margin: 0;
+    color: #234d78;
+    font-size: 1.05rem;
+}
+
+.struktur-bidang-count {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #eaf1f8;
+    color: #486783;
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+.struktur-bidang-members {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.struktur-bidang-members .struktur-node {
+    width: 100%;
+    min-height: 100px;
+    padding: 13px 10px;
+}
+
+.struktur-bidang-members .struktur-node-nama {
+    font-size: .91rem;
+}
+
+.struktur-bidang-card.is-empty .struktur-bidang-members {
+    opacity: .8;
+}
+
+/* Panel detail dari sisi kanan */
+.struktur-drawer-overlay {
+    position: fixed;
+    z-index: 1090;
+    inset: 0;
+    background: rgba(15, 23, 42, .48);
+    opacity: 0;
+    transition: opacity .22s ease;
+}
+
+.struktur-drawer-overlay.is-visible {
+    opacity: 1;
+}
+
+.struktur-drawer {
+    position: fixed;
+    z-index: 1091;
+    top: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(440px, 100%);
+    height: 100dvh;
+    overflow-y: auto;
+    background: #fff;
+    box-shadow: -12px 0 40px rgba(15, 23, 42, .16);
+    transform: translateX(105%);
+    transition: transform .22s ease;
+}
+
+.struktur-drawer[hidden],
+.struktur-drawer-overlay[hidden] {
+    display: none;
+}
+
+.struktur-drawer.is-open {
+    transform: translateX(0);
+}
+
+.struktur-drawer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 26px 26px 22px;
+    border-bottom: 1px solid #e8edf2;
+}
+
+.struktur-drawer-header h2 {
+    margin: 7px 0 0;
+    color: #183b63;
+    font-size: 1.35rem;
+}
+
+.struktur-drawer-close {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 1.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.struktur-drawer-close:hover {
+    background: #edf2f7;
+}
+
+.struktur-drawer-body {
+    padding: 30px 26px;
+}
+
+.struktur-detail-avatar {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    background: #eaf1f8;
+    color: #234d78;
+    font-size: 1.8rem;
+    font-weight: 800;
+}
+
+.struktur-detail-role {
+    color: #64748b;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.struktur-drawer-body h3 {
+    margin: 7px 0 12px;
+    color: #1e293b;
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+}
+
+.struktur-detail-status {
+    display: inline-flex;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.struktur-detail-status.is-filled {
+    background: #e8f5ed;
+    color: #237447;
+}
+
+.struktur-detail-status.is-vacant {
+    background: #fff3df;
+    color: #9a6414;
+}
+
+.struktur-detail-divider {
+    height: 1px;
+    margin: 26px 0 22px;
+    background: #e8edf2;
+}
+
+.struktur-drawer-body h4 {
+    margin: 0 0 18px;
+    color: #334155;
+    font-size: .95rem;
+}
+
+.struktur-detail-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 17px;
+}
+
+.struktur-detail-row span {
+    color: #7b8797;
+    font-size: .78rem;
+}
+
+.struktur-detail-row strong {
+    color: #26374a;
+    font-size: .95rem;
+}
+
+.struktur-detail-note {
+    margin-top: 25px;
+    padding: 14px;
+    border-radius: 10px;
+    background: #f5f8fb;
+    color: #64748b;
+    font-size: .84rem;
+    line-height: 1.6;
+}
+
+body.struktur-drawer-open {
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .struktur-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
     .struktur-bagan {
-        padding: 16px;
+        padding: 14px;
     }
 
-    .struktur-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .struktur-level {
+        gap: 11px;
     }
 
     .struktur-node {
-        min-width: 140px;
-        padding: 14px;
+        width: 100%;
+        max-width: 340px;
+        min-height: 100px;
+    }
+
+    .struktur-bidang-card {
+        padding: 13px;
+    }
+
+    .struktur-bidang-members {
+        grid-template-columns: 1fr;
+    }
+
+    .struktur-drawer-header {
+        padding: 20px;
+    }
+
+    .struktur-drawer-body {
+        padding: 24px 20px;
     }
 }
 
-@media (max-width: 480px) {
+@media (prefers-reduced-motion: reduce) {
+    .struktur-node,
+    .struktur-drawer,
+    .struktur-drawer-overlay {
+        transition: none;
+    }
+}
+
+/* =========================================================
+   PENYESUAIAN VISUAL DWP - MENGIKUTI TEMA ADMIN
+========================================================= */
+
+.struktur-content {
+    gap: 12px;
+}
+
+.struktur-page {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    color: var(--ink, #3b2a25);
+}
+
+.struktur-header-card {
+    margin: 0 0 12px;
+    padding: 24px 28px;
+    border-color: #f1dfd5;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.struktur-header {
+    margin: 0;
+}
+
+.struktur-header .struktur-eyebrow {
+    display: inline-block;
+    margin-bottom: 5px;
+    color: var(--coklat, #7a5c52);
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .09em;
+}
+
+.struktur-header h1 {
+    margin: 0 0 7px;
+    color: var(--coklat-tua, #5a2d1c);
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.struktur-header p {
+    color: var(--coklat, #7a5c52);
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.struktur-bagan {
+    padding: 30px;
+    border: 1px solid #f0ded4;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(90, 45, 28, .04);
+}
+
+.struktur-status {
+    border-color: #f0ded4;
+    color: var(--coklat, #7a5c52);
+    font-family: "Inter", sans-serif;
+}
+
+.struktur-level {
+    gap: 18px;
+}
+
+.struktur-node {
+    width: 235px;
+    min-height: 128px;
+    padding: 18px;
+    border: 1px solid #efd4c5;
+    border-radius: 16px;
+    background: #fff8f4;
+    color: var(--ink, #3b2a25);
+    box-shadow: 0 4px 12px rgba(90, 45, 28, .07);
+}
+
+.struktur-node:hover {
+    border-color: #d99d7d;
+    box-shadow: 0 9px 22px rgba(90, 45, 28, .12);
+}
+
+.struktur-node-jabatan {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    padding: 5px 11px;
+    border-radius: 30px;
+    background: #fbe3d5;
+    color: #7a4533;
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.struktur-node-nama {
+    color: #3b2a25;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.struktur-node-hint {
+    color: #9a7567;
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+}
+
+.struktur-node-ketua {
+    width: min(100%, 360px);
+    min-height: 150px;
+    border-color: #8b4e35;
+    background: linear-gradient(145deg, #7a3f2a, #5a2d1c);
+    color: #fff;
+}
+
+.struktur-node-ketua .struktur-node-jabatan {
+    background: rgba(255, 255, 255, .16);
+    color: #fff4ed;
+}
+
+.struktur-node-ketua .struktur-node-nama {
+    color: #fff;
+    font-size: 16px;
+}
+
+.struktur-node-ketua .struktur-node-hint {
+    color: #f9d9c8;
+}
+
+.struktur-node-penasihat {
+    border-color: #e4c99c;
+    background: #fffaf0;
+}
+
+.struktur-node-penasihat .struktur-node-jabatan {
+    background: #f7edda;
+    color: #795b2b;
+}
+
+.struktur-node-wakil {
+    border-color: #edc9b5;
+    background: #fff6f0;
+}
+
+.struktur-node-tetap {
+    border-color: #ead8cc;
+    background: #fffaf7;
+}
+
+.struktur-node-ketua-bidang {
+    border-color: #e2b49a;
+    background: #fff3eb;
+}
+
+.struktur-node.is-vacant {
+    border-style: dashed;
+    border-color: #d9b6a5;
+    background: #fffaf7;
+}
+
+.struktur-node-ketua.is-vacant {
+    background: #8b6a5d;
+    color: #fff;
+}
+
+.struktur-connector {
+    width: 2px;
+    height: 32px;
+    background: #d9b5a2;
+}
+
+.struktur-section-heading {
+    margin: 4px 0 24px;
+}
+
+.struktur-section-heading h2 {
+    color: var(--coklat-tua, #5a2d1c);
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.struktur-section-heading p {
+    color: #8b746a;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+}
+
+.struktur-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
+}
+
+.struktur-bidang-card {
+    padding: 18px;
+    border: 1px solid #efdcd1;
+    border-radius: 16px;
+    background: #fffaf7;
+    box-shadow: 0 3px 12px rgba(90, 45, 28, .035);
+}
+
+.struktur-bidang-heading {
+    align-items: flex-start;
+    min-height: 48px;
+    margin-bottom: 15px;
+    border-bottom-color: #f0dfd5;
+}
+
+.struktur-bidang-heading h3 {
+    color: var(--coklat-tua, #5a2d1c);
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.struktur-bidang-count {
+    padding: 5px 9px;
+    background: #fbe8dd;
+    color: #89543e;
+    font-family: "Inter", sans-serif;
+    font-size: 10px;
+}
+
+.struktur-bidang-members {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.struktur-bidang-members .struktur-node {
+    width: 100%;
+    min-height: 105px;
+    align-items: flex-start;
+    padding: 13px 14px;
+    text-align: left;
+}
+
+.struktur-bidang-members .struktur-node-jabatan {
+    justify-content: flex-start;
+}
+
+.struktur-bidang-members .struktur-node-nama {
+    font-size: 13px;
+}
+
+.struktur-bidang-members .struktur-node-hint {
+    align-self: flex-end;
+}
+
+.struktur-bidang-card.is-empty {
+    background: #fffdfb;
+}
+
+.struktur-bidang-card.is-empty .struktur-bidang-members {
+    opacity: 1;
+}
+
+/* Drawer detail */
+.struktur-drawer-overlay {
+    background: rgba(45, 30, 24, .52);
+    backdrop-filter: blur(2px);
+}
+
+.struktur-drawer {
+    width: min(460px, 100%);
+    border-left: 1px solid #f0ded4;
+    font-family: "Inter", sans-serif;
+}
+
+.struktur-drawer-header {
+    padding: 25px 26px;
+    background: #fff8f4;
+    border-bottom-color: #f0ded4;
+}
+
+.struktur-drawer-header .struktur-eyebrow {
+    color: #9b705e;
+}
+
+.struktur-drawer-header h2 {
+    color: var(--coklat-tua, #5a2d1c);
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 23px;
+}
+
+.struktur-drawer-close {
+    border-color: #efd9cc;
+    background: #fff;
+    color: #714532;
+}
+
+.struktur-drawer-close:hover {
+    background: #fbe8dd;
+}
+
+.struktur-detail-avatar {
+    width: 88px;
+    height: 88px;
+    border: 4px solid #fbe3d5;
+    background: #f8e6dc;
+    color: #75432e;
+    font-family: "Gelasio", Georgia, serif;
+}
+
+.struktur-detail-role {
+    color: #9a6b56;
+    font-family: "Inter", sans-serif;
+}
+
+.struktur-drawer-body h3 {
+    color: #3b2a25;
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 24px;
+}
+
+.struktur-detail-status.is-filled {
+    background: #e8f3e9;
+    color: #386b43;
+}
+
+.struktur-detail-status.is-vacant {
+    background: #fff0df;
+    color: #98602b;
+}
+
+.struktur-detail-divider {
+    background: #f0ded4;
+}
+
+.struktur-drawer-body h4 {
+    color: #5a2d1c;
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 17px;
+}
+
+.struktur-detail-row span {
+    color: #9a7b6d;
+}
+
+.struktur-detail-row strong {
+    color: #49352c;
+}
+
+.struktur-detail-note {
+    background: #fff6f0;
+    color: #80695e;
+}
+
+@media (max-width: 1100px) {
+    .struktur-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .struktur-header-card {
+        padding: 20px;
+    }
+
+    .struktur-header h1 {
+        font-size: 25px;
+    }
+
+    .struktur-bagan {
+        padding: 18px 13px;
+    }
+
     .struktur-grid {
         grid-template-columns: 1fr;
     }
 
     .struktur-level {
-        gap: 12px;
+        flex-direction: column;
+        align-items: center;
     }
 
-    .struktur-node {
+    .struktur-level .struktur-node {
         width: 100%;
-        max-width: none;
+        max-width: 360px;
+    }
+
+    .struktur-bidang-card {
+        padding: 15px;
+    }
+}
+
+/* =====================================================
+   PENYESUAIAN BAGAN ORGANISASI - PROFIL & HIERARKI
+   ===================================================== */
+
+.struktur-content {
+    width: 100%;
+}
+
+.struktur-page {
+    width: 100%;
+}
+
+.struktur-header-card {
+    margin-bottom: 18px;
+    background: #fff;
+    border: 1px solid #f0ded4;
+    border-radius: 18px;
+    box-shadow: 0 4px 16px rgba(90,45,28,.05);
+}
+
+.struktur-bagan {
+    position: relative;
+    overflow-x: auto;
+    padding: 34px 30px 42px;
+    border: 1px solid #f0ded4;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(90,45,28,.06);
+}
+
+.struktur-level {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 22px;
+    position: relative;
+}
+
+.struktur-level-penasihat {
+    margin-bottom: 0;
+}
+
+.struktur-level-utama {
+    display: flex;
+    justify-content: center;
+}
+
+#struktur-ketua {
+    display: flex;
+    justify-content: center;
+}
+
+.struktur-level-wakil {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    gap: 18px;
+    max-width: 1050px;
+    margin: 0 auto;
+}
+
+.struktur-level-tetap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(220px, 300px));
+    justify-content: center;
+    gap: 22px;
+}
+
+.struktur-connector {
+    width: 2px;
+    height: 34px;
+    margin: 0 auto;
+    background: #d9ad96;
+    position: relative;
+}
+
+.struktur-connector::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid #d9ad96;
+    border-bottom: 2px solid #d9ad96;
+    transform: rotate(45deg);
+}
+
+.struktur-node.struktur-profile-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 112px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 16px;
+    text-align: left;
+    border: 1px solid #efd9cc;
+    border-radius: 13px;
+    background: #fffaf7;
+    box-shadow: 0 3px 10px rgba(90,45,28,.055);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.struktur-node.struktur-profile-card:hover {
+    transform: translateY(-3px);
+    border-color: #d7a58b;
+    box-shadow: 0 7px 18px rgba(90,45,28,.12);
+}
+
+.struktur-profile-avatar {
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f4d4c2;
+    border: 3px solid #fff;
+    outline: 1px solid #e8c5b1;
+    color: #75432e;
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.struktur-profile-info {
+    min-width: 0;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.struktur-profile-info .struktur-node-jabatan {
+    color: #986b55;
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+}
+
+.struktur-profile-info .struktur-node-nama {
+    color: #3b2a25;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.struktur-profile-info .struktur-node-hint {
+    display: inline-flex;
+    margin-top: 2px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: #f4d8c8;
+    color: #75432e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.struktur-node.is-vacant .struktur-profile-avatar {
+    background: #f3eee9;
+    outline-color: #e4d8cf;
+    color: #9b8173;
+}
+
+.struktur-node.is-vacant .struktur-profile-info .struktur-node-nama {
+    color: #9b8173;
+    font-style: italic;
+}
+
+.struktur-node-ketua {
+    width: 320px !important;
+    min-height: 130px !important;
+    background: #fbe3d5 !important;
+    border: 2px solid #e8b99f !important;
+}
+
+.struktur-node-ketua .struktur-profile-avatar {
+    width: 66px;
+    height: 66px;
+    min-width: 66px;
+    font-size: 23px;
+    background: #efc4aa;
+}
+
+.struktur-node-penasihat {
+    width: 280px !important;
+    background: #fff4ed !important;
+}
+
+.struktur-node-wakil {
+    background: #fff8f3 !important;
+}
+
+.struktur-node-tetap {
+    background: #fff5ee !important;
+}
+
+.struktur-level-bidang {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.struktur-section-heading {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.struktur-section-heading h2 {
+    color: #5a2d1c;
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.struktur-section-heading p {
+    color: #92796d;
+    font-size: 13px;
+}
+
+.struktur-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(230px, 1fr));
+    align-items: start;
+    gap: 20px;
+}
+
+.struktur-bidang-card {
+    height: 100%;
+    padding: 18px;
+    border: 1px solid #efd9cc;
+    border-radius: 15px;
+    background: #fffaf7;
+    box-shadow: 0 3px 12px rgba(90,45,28,.05);
+}
+
+.struktur-bidang-heading {
+    padding-bottom: 13px;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #f2d9ca;
+}
+
+.struktur-bidang-heading h3 {
+    color: #633c2c;
+    font-family: "Gelasio", Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.struktur-bidang-members {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.struktur-bidang-members .struktur-profile-card {
+    min-height: 88px;
+    padding: 11px;
+    background: #fff;
+}
+
+.struktur-bidang-members .struktur-profile-avatar {
+    width: 43px;
+    height: 43px;
+    min-width: 43px;
+    font-size: 15px;
+}
+
+.struktur-bidang-members .struktur-node-nama {
+    font-size: 12px;
+}
+
+.struktur-bidang-members .struktur-node-jabatan {
+    font-size: 10px;
+}
+
+.struktur-bidang-members .struktur-node-hint {
+    font-size: 10px;
+    padding: 3px 10px;
+}
+
+@media (max-width: 1100px) {
+    .struktur-level-wakil {
+        grid-template-columns: repeat(2, minmax(190px, 1fr));
+    }
+
+    .struktur-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .struktur-bagan {
+        padding: 22px 14px;
+    }
+
+    .struktur-level-wakil,
+    .struktur-level-tetap,
+    .struktur-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .struktur-node-ketua,
+    .struktur-node-penasihat {
+        width: 100% !important;
+        max-width: 340px;
+    }
+
+    .struktur-level {
+        align-items: center;
+    }
+}
+
+/* =====================================================
+   GARIS HIRARKI DAN WARNA KHUSUS SETIAP PERAN
+   ===================================================== */
+
+/* Hilangkan ujung panah dari semua garis. */
+.struktur-connector::after {
+    content: none !important;
+}
+
+/* Garis dari Ketua menuju empat Wakil Ketua. */
+.struktur-connector-wakil {
+    position: relative;
+    width: min(1050px, 100%);
+    height: 24px;
+    margin: 0 auto;
+    background: transparent;
+}
+
+.struktur-connector-wakil::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 24px;
+    background: #d9ad96;
+    transform: translateX(-50%);
+}
+
+.struktur-connector-wakil::after {
+    content: "";
+    display: block !important;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: #d9ad96;
+    transform: none;
+    border: 0;
+}
+
+.struktur-level-wakil > .struktur-profile-card {
+    position: relative;
+}
+
+.struktur-level-wakil > .struktur-profile-card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -24px;
+    width: 2px;
+    height: 24px;
+    background: #d9ad96;
+    transform: translateX(-50%);
+}
+
+/* Palet jabatan: warna diterapkan pada label dan avatar,
+   sedangkan dasar kartu tetap peach seperti referensi. */
+.struktur-node-ketua,
+.struktur-node-penasihat {
+    background: #fff4f2 !important;
+    border-color: #efb9c0 !important;
+    color: #3b2a25 !important;
+}
+
+.struktur-node-ketua .struktur-node-jabatan,
+.struktur-node-penasihat .struktur-node-jabatan {
+    background: #f9dce1 !important;
+    color: #963f55 !important;
+}
+
+.struktur-node-ketua .struktur-profile-avatar,
+.struktur-node-penasihat .struktur-profile-avatar {
+    background: #e9aab5 !important;
+    outline-color: #d98d9e !important;
+    color: #713044 !important;
+}
+
+.struktur-node-wakil,
+.struktur-node-wakil-bidang {
+    background: #fff9e9 !important;
+    border-color: #eadb9b !important;
+}
+
+.struktur-node-wakil .struktur-node-jabatan,
+.struktur-node-wakil-bidang .struktur-node-jabatan {
+    background: #f5edbd !important;
+    color: #75621e !important;
+}
+
+.struktur-node-wakil .struktur-profile-avatar,
+.struktur-node-wakil-bidang .struktur-profile-avatar {
+    background: #dce88b !important;
+    outline-color: #c7d66c !important;
+    color: #52611c !important;
+}
+
+.struktur-node-sekretariat,
+.struktur-node-bendahara,
+.struktur-node-anggota {
+    background: #fff8ff !important;
+    border-color: #dfc4e9 !important;
+}
+
+.struktur-node-sekretariat .struktur-node-jabatan,
+.struktur-node-bendahara .struktur-node-jabatan,
+.struktur-node-anggota .struktur-node-jabatan {
+    background: #ead8f3 !important;
+    color: #74438b !important;
+}
+
+.struktur-node-sekretariat .struktur-profile-avatar,
+.struktur-node-bendahara .struktur-profile-avatar,
+.struktur-node-anggota .struktur-profile-avatar {
+    background: #b77bc9 !important;
+    outline-color: #a967bd !important;
+    color: #fff !important;
+}
+
+.struktur-node-ketua-bidang {
+    background: #fffbed !important;
+    border-color: #eadb9b !important;
+}
+
+.struktur-node-ketua-bidang .struktur-node-jabatan {
+    background: #f8edb9 !important;
+    color: #79621b !important;
+}
+
+.struktur-node-ketua-bidang .struktur-profile-avatar {
+    background: #e8d77e !important;
+    outline-color: #d5c365 !important;
+    color: #65531b !important;
+}
+
+@media (max-width: 700px) {
+    .struktur-connector-wakil {
+        width: 100%;
+    }
+}
+
+/* Pastikan garis horizontal cabang Wakil Ketua tetap terlihat. */
+.struktur-connector-wakil::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: #d9ad96;
+    border: 0;
+    transform: none;
+}
+
+
+/* =====================================================
+   PENYEMPURNAAN STRUKTUR SESUAI REFERENSI FIGMA
+   ===================================================== */
+
+/* Area bagan dibuat lebih lega agar garis tidak menempel kartu. */
+.struktur-bagan {
+    padding: 36px 30px 44px;
+    overflow: visible;
+}
+
+.struktur-level-wakil {
+    position: relative;
+    z-index: 1;
+    column-gap: 24px;
+    padding-top: 0;
+    margin-top: 0;
+}
+
+/* Garis utama horizontal berada di atas kartu wakil,
+   dengan jarak yang jelas dari kartu. */
+.struktur-connector-wakil {
+    width: min(1050px, calc(100% - 80px));
+    height: 38px;
+    margin: 0 auto;
+}
+
+.struktur-connector-wakil::before {
+    top: 0;
+    height: 38px;
+}
+
+.struktur-connector-wakil::after {
+    bottom: 0;
+    height: 2px;
+}
+
+/* Cabang vertikal turun ke masing-masing Wakil Ketua. */
+.struktur-level-wakil > .struktur-profile-card::before {
+    top: -38px;
+    height: 38px;
+}
+
+/* Garis antarlevel tidak menggunakan panah. */
+.struktur-connector-penasihat,
+.struktur-connector-tetap,
+.struktur-connector-bidang {
+    height: 30px;
+    background: #d9ad96;
+}
+
+.struktur-connector-penasihat::after,
+.struktur-connector-tetap::after,
+.struktur-connector-bidang::after {
+    content: none !important;
+}
+
+/* Jarak antara Wakil Ketua dan kolom pengurus di bawahnya. */
+.struktur-connector-tetap {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* Kartu jabatan kosong memakai ikon profil, bukan tanda strip. */
+.struktur-node.is-vacant .struktur-profile-avatar {
+    font-family: "Inter", sans-serif;
+    font-size: 25px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+/* Pertahankan ukuran kolom dan beri ruang antarkartu. */
+.struktur-level-tetap {
+    column-gap: 24px;
+    row-gap: 20px;
+}
+
+.struktur-grid {
+    column-gap: 22px;
+    row-gap: 22px;
+}
+
+.struktur-bidang-members {
+    gap: 13px;
+}
+
+.struktur-bidang-card {
+    padding: 18px;
+}
+
+@media (max-width: 1100px) {
+    .struktur-connector-wakil {
+        width: calc(100% - 36px);
+    }
+}
+
+@media (max-width: 700px) {
+    .struktur-bagan {
+        padding: 24px 14px;
+        overflow-x: auto;
+    }
+
+    .struktur-connector-wakil {
+        width: 100%;
     }
 }
