@@ -375,7 +375,7 @@ if (app()->environment(['local', 'testing'])) {
 
 // Pencarian anggota berdasarkan keahlian (B-033, T-055)
 Route::get('/api/anggota/cari-keahlian', [\App\Http\Controllers\PencarianKeahlianController::class, 'cari'])
-    ->middleware(['auth', 'role:Admin,Penasihat', NoCache::class])
+    ->middleware(['auth', 'role:Admin,Penasihat,Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->name('api.anggota.cari-keahlian');
 
 // Daftar ringkas anggota seluruh bidang (B-030, T-040)

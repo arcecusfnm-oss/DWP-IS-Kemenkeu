@@ -56,8 +56,11 @@ class ImporAnggotaService
         $hasil = [
             'total' => 0,
             'berhasil' => 0,
+            'dilengkapi' => 0,
+            'tidak_berubah' => 0,
             'gagal' => 0,
             'baris_gagal' => [],
+            'baris_dilengkapi' => [],
         ];
 
         foreach (array_slice($baris, 1) as $indeks => $nilaiBaris) {
@@ -132,15 +135,12 @@ class ImporAnggotaService
             }
 
             try {
-                DB::transaction(function () use (
+                $statusImpor = DB::transaction(function () use (
                     $data, $recordBidang, $recordUnit, $tempatTanggal,
                     $nama, $posisi, $bekerja, $email, $adminId
                 ) {
-                    DB::table('anggota')->insert([
-                        'id_pengguna' => null,
-                        'nama_lengkap' => $nama,
+                    $dataAnggota = [
                         'nama_panggilan' => $this->rapikanPanggilan($data['nama_panggilan']),
-                        'nomor_telepon' => null,
                         'tempat_lahir' => $tempatTanggal['tempat'],
                         'tanggal_lahir' => $tempatTanggal['tanggal'],
                         'alamat_lengkap' => $this->batasi($data['alamat'], 1000),
@@ -155,16 +155,124 @@ class ImporAnggotaService
                         'instansi_kerja' => $bekerja === 'Tidak'
                             ? null
                             : $this->batasi($data['instansi'], 255),
-                        'id_bidang' => $recordBidang->id_bidang,
                         'posisi_kepengurusan' => $posisi !== '' ? $posisi : null,
-                        'status' => 'aktif',
-                        'dibuat_oleh' => $adminId,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    ];
+
+                    $calonAnggota = DB::table('anggota')
+                        ->where('id_bidang', $recordBidang->id_bidang)
+                        ->whereNull('dihapus_pada')
+                        ->lockForUpdate()
+                        ->get()
+                        ->filter(fn ($anggota) =>
+                            $this->normalisasiNama($anggota->nama_lengkap)
+                            === $this->normalisasiNama($nama)
+                        )
+                        ->values();
+
+                    if ($calonAnggota->count() > 1) {
+                        return [
+                            'status' => 'ganda',
+                            'kolom' => [],
+                        ];
+                    }
+
+                    if ($calonAnggota->isEmpty()) {
+                        DB::table('anggota')->insert(array_merge($dataAnggota, [
+                            'id_pengguna' => null,
+                            'nama_lengkap' => $nama,
+                            'nomor_telepon' => null,
+                            'id_bidang' => $recordBidang->id_bidang,
+                            'status' => 'aktif',
+                            'dibuat_oleh' => $adminId,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]));
+
+                        return [
+                            'status' => 'berhasil',
+                            'kolom' => [],
+                        ];
+                    }
+
+                    $anggotaLama = $calonAnggota->first();
+
+                    $labelKolom = [
+                        'nama_panggilan' => 'Nama Panggilan',
+                        'tempat_lahir' => 'Tempat Lahir',
+                        'tanggal_lahir' => 'Tanggal Lahir',
+                        'alamat_lengkap' => 'Alamat Lengkap',
+                        'email' => 'Email',
+                        'nama_suami' => 'Nama Suami',
+                        'id_unit_kerja' => 'Unit Kerja Suami',
+                        'tingkat_pendidikan' => 'Tingkat Pendidikan',
+                        'bidang_pendidikan' => 'Bidang Pendidikan',
+                        'keahlian' => 'Keahlian',
+                        'bidang_usaha' => 'Bidang Usaha',
+                        'bekerja' => 'Bekerja',
+                        'instansi_kerja' => 'Instansi Tempat Bekerja',
+                        'posisi_kepengurusan' => 'Posisi di Kepengurusan',
+                    ];
+
+                    $perubahan = [];
+                    $kolomTerisi = [];
+
+                    foreach ($dataAnggota as $kolom => $nilaiBaru) {
+                        $nilaiLama = $anggotaLama->{$kolom};
+
+                        $lamaKosong = $nilaiLama === null
+                            || (is_string($nilaiLama) && trim($nilaiLama) === '');
+
+                        $baruTerisi = $nilaiBaru !== null
+                            && (! is_string($nilaiBaru) || trim($nilaiBaru) !== '');
+
+                        if ($lamaKosong && $baruTerisi) {
+                            $perubahan[$kolom] = $nilaiBaru;
+                            $kolomTerisi[] = $labelKolom[$kolom];
+                        }
+                    }
+
+                    if ($perubahan === []) {
+                        return [
+                            'status' => 'tidak_berubah',
+                            'kolom' => [],
+                        ];
+                    }
+
+                    $perubahan['updated_at'] = now();
+
+                    DB::table('anggota')
+                        ->where('id_anggota', $anggotaLama->id_anggota)
+                        ->update($perubahan);
+
+                    return [
+                        'status' => 'dilengkapi',
+                        'kolom' => $kolomTerisi,
+                    ];
                 });
 
-                $hasil['berhasil']++;
+                if ($statusImpor['status'] === 'berhasil') {
+                    $hasil['berhasil']++;
+                } elseif ($statusImpor['status'] === 'dilengkapi') {
+                    $hasil['dilengkapi']++;
+
+                    $hasil['baris_dilengkapi'][] = [
+                        'baris' => $nomorBaris,
+                        'nama' => $nama,
+                        'kolom' => $statusImpor['kolom'],
+                    ];
+                } elseif ($statusImpor['status'] === 'tidak_berubah') {
+                    $hasil['tidak_berubah']++;
+                } else {
+                    $hasil['gagal']++;
+
+                    $hasil['baris_gagal'][] = [
+                        'baris' => $nomorBaris,
+                        'nama' => $nama,
+                        'alasan' => [
+                            'Ditemukan lebih dari satu anggota dengan Nama Asli dan Bidang yang sama. Periksa data anggota yang duplikat terlebih dahulu.',
+                        ],
+                    ];
+                }
             } catch (\Throwable $e) {
                 report($e);
 
@@ -178,6 +286,13 @@ class ImporAnggotaService
         }
 
         return $hasil;
+    }
+
+    private function normalisasiNama(string $nama): string
+    {
+        $nama = preg_replace('/\\s+/u', ' ', trim($nama));
+
+        return Str::lower($nama);
     }
 
     /**
