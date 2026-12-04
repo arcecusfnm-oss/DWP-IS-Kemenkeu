@@ -468,3 +468,8 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->whereNumber('id')
             ->name('buka');
     });
+
+// Halaman pencatatan dan daftar SK, hanya Admin (B-128, T-076)
+Route::view('/admin/surat-keputusan', 'admin.surat-keputusan.index')
+    ->middleware(['auth', 'role:Admin', NoCache::class])
+    ->name('admin.surat-keputusan.index');

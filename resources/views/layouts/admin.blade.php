@@ -57,7 +57,7 @@
             ],
             ['label' => 'Kelola Program Kerja', 'icon' => 'clipboard', 'href' => 'admin.program-kerja.index', 'route' => 'admin.program-kerja.*'],
             ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'admin.laporan.templat', 'route' => 'admin.laporan.*'],
-            ['label' => 'Surat Masuk/Keluar', 'icon' => 'mail', 'href' => 'surat.index', 'route' => 'surat.*'],
+            ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ];
         $profilUrl = route('admin.profil');
     }
