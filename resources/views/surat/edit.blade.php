@@ -332,6 +332,8 @@
                     <h3>Keterangan Lampiran</h3>
                     <p class="ubs-kosong">{{ $surat->lampiran ?: '-' }}</p>
                 </section>
+
+                @include('surat._tautan-program')
             @endif
 
             <section class="ubs-card">

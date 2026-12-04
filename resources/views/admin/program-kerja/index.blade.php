@@ -17,6 +17,9 @@
 
 @section('content')
     @php
+        // Kolom Surat (T-070) hanya untuk Admin; halaman ini juga dipakai Penasihat
+        $adalahAdmin = auth()->user()->peran?->nama_peran === 'Admin';
+
         $namaRouteIndex = auth()->user()->peran?->nama_peran === 'Penasihat'
             ? 'penasihat.program-kerja.index'
             : 'admin.program-kerja.index';
@@ -155,6 +158,7 @@
                         <col style="width: 12%">
                         <col style="width: 12%">
                         <col style="width: 10%">
+                        @if ($adalahAdmin) <col style="width: 12%"> @endif
                     </colgroup>
                     <thead>
                         <tr>
@@ -165,6 +169,7 @@
                             <th>Tanggal Mulai</th>
                             <th>Tanggal Selesai</th>
                             <th>Status</th>
+                            @if ($adalahAdmin) <th>Surat</th> @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -181,6 +186,14 @@
                                 <td>{{ $tgl($p->tanggal_mulai) }}</td>
                                 <td>{{ $tgl($p->tanggal_selesai) }}</td>
                                 <td>{{ $p->status ?: '-' }}</td>
+                                @if ($adalahAdmin)
+                                    <td>
+                                        <button type="button" class="st-buka" data-nama="{{ $p->nama_program }}"
+                                            data-url="{{ route('api.tautan-surat-program.terkait', $p->id_program_kerja) }}">
+                                            Surat terkait
+                                        </button>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -241,6 +254,10 @@
             </div>
         </div>
     </div>
+
+    @if ($adalahAdmin)
+        @include('admin.program-kerja._surat-terkait')
+    @endif
 
     @push('styles')
         <style>
