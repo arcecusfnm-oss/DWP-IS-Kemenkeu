@@ -26,6 +26,7 @@ class TautanSuratProgramController extends Controller
     {
         $program = DB::table('program_kerja')
             ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
+            ->whereNull('program_kerja.dihapus_pada')
             ->orderByDesc('program_kerja.tanggal_mulai')
             ->orderByDesc('program_kerja.id_program_kerja')
             ->get([
@@ -40,7 +41,7 @@ class TautanSuratProgramController extends Controller
 
     public function suratTerkait(int $idProgram)
     {
-        if (! $this->programAktif($idProgram)) {
+        if (! $this->programAda($idProgram)) {
             abort(404, 'Program kerja tidak ditemukan.');
         }
 
@@ -138,13 +139,24 @@ class TautanSuratProgramController extends Controller
     }
 
     /**
-- Satu-satunya tempat untuk menentukan program yang masih dianggap ada.
-- Saat B-047 menambah penanda hapus lunak, tambahkan ->whereNull('<kolom penanda>') di sini.
+     * Memeriksa keberadaan program, termasuk program yang dihapus lunak.
+     * Digunakan untuk menjaga riwayat tautan surat tetap dapat dibaca.
+     */
+    private function programAda(int $idProgram): bool
+    {
+        return DB::table('program_kerja')
+            ->where('id_program_kerja', $idProgram)
+            ->exists();
+    }
+
+    /**
+     * Program yang dihapus lunak tidak boleh menerima tautan baru.
      */
     private function programAktif(int $idProgram): bool
     {
         return DB::table('program_kerja')
             ->where('id_program_kerja', $idProgram)
+            ->whereNull('dihapus_pada')
             ->exists();
     }
 
