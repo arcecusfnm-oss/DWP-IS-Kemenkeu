@@ -360,4 +360,147 @@ class ImporAnggotaTest extends TestCase
         $response->assertSessionHasErrors('file');
         $this->assertDatabaseCount('anggota', 0);
     }
+
+    public function test_impor_ulang_mengenali_nama_dengan_kapitalisasi_dan_spasi_berbeda(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_normalisasi');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $this->barisValid(),
+            ])]
+        )->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['berhasil'] === 1;
+        });
+
+        $baris = $this->barisValid();
+        $baris[1] = '  aNI   pUsPiTa  ';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $baris,
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 0
+                && $hasil['dilengkapi'] === 0
+                && $hasil['tidak_berubah'] === 1
+                && $hasil['gagal'] === 0;
+        });
+
+        $this->assertDatabaseCount('anggota', 1);
+    }
+
+    public function test_impor_melengkapi_kolom_kosong_tanpa_menimpa_data_terisi(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_lengkapi');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $this->barisValid(),
+            ])]
+        );
+
+        $idAnggota = DB::table('anggota')
+            ->where('nama_lengkap', 'Ani Puspita')
+            ->value('id_anggota');
+
+        DB::table('anggota')
+            ->where('id_anggota', $idAnggota)
+            ->update([
+                'alamat_lengkap' => null,
+                'keahlian' => null,
+                'email' => 'email-lama@example.com',
+                'nama_suami' => 'Suami Lama',
+            ]);
+
+        $baris = $this->barisValid();
+        $baris[3] = 'Suami Baru';
+        $baris[6] = 'Alamat Baru';
+        $baris[7] = 'email-baru@example.com';
+        $baris[10] = 'Keahlian Baru';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $baris,
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 0
+                && $hasil['dilengkapi'] === 1
+                && $hasil['tidak_berubah'] === 0
+                && $hasil['gagal'] === 0
+                && $hasil['baris_dilengkapi'][0]['baris'] === 2
+                && in_array('Alamat Lengkap', $hasil['baris_dilengkapi'][0]['kolom'])
+                && in_array('Keahlian', $hasil['baris_dilengkapi'][0]['kolom']);
+        });
+
+        $this->assertDatabaseHas('anggota', [
+            'id_anggota' => $idAnggota,
+            'alamat_lengkap' => 'Alamat Baru',
+            'keahlian' => 'Keahlian Baru',
+            'email' => 'email-lama@example.com',
+            'nama_suami' => 'Suami Lama',
+        ]);
+
+        $this->assertDatabaseCount('anggota', 1);
+    }
+
+    public function test_impor_menolak_jika_ditemukan_lebih_dari_satu_anggota_yang_cocok(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_duplikat');
+        $bidang = $this->buatBidang();
+        $this->buatUnitKerja();
+
+        foreach (['Ani Puspita', ' ANI   PUSPITA '] as $nama) {
+            DB::table('anggota')->insert([
+                'id_pengguna' => null,
+                'nama_lengkap' => $nama,
+                'nomor_telepon' => null,
+                'id_bidang' => $bidang,
+                'status' => 'aktif',
+                'dibuat_oleh' => $admin->id_pengguna,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $this->barisValid(),
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 0
+                && $hasil['dilengkapi'] === 0
+                && $hasil['gagal'] === 1
+                && str_contains(
+                    $hasil['baris_gagal'][0]['alasan'][0],
+                    'lebih dari satu anggota'
+                );
+        });
+
+        $this->assertDatabaseCount('anggota', 2);
+    }
+
 }

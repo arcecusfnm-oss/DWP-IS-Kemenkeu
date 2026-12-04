@@ -111,14 +111,15 @@ class PencarianKeahlianTest extends TestCase
             ->assertJsonStructure(['hasil']);
     }
 
-    public function test_role_selain_admin_dan_penasihat_ditolak(): void
+    public function test_pimpinan_dan_anggota_bidang_dapat_mengakses_pencarian(): void
     {
-        foreach (['Pimpinan Bidang', 'Anggota Bidang'] as $i => $namaPeran) {
+        foreach (['Pimpinan Bidang', 'Anggota Bidang'] as $namaPeran) {
             $akun = $this->buatPengguna($namaPeran);
 
             $this->actingAs($akun)
                 ->getJson(route('api.anggota.cari-keahlian', ['q' => 'Desain']))
-                ->assertForbidden();
+                ->assertOk()
+                ->assertJsonStructure(['hasil']);
         }
     }
 
@@ -190,10 +191,18 @@ class PencarianKeahlianTest extends TestCase
     {
         $admin = $this->buatPengguna('Admin');
         $this->buatAnggota($admin->id_pengguna, 'Ani', 'Desain Grafis');
-        $this->buatAnggota($admin->id_pengguna, 'Budi', 'C++ dan Excel (diskon 100%)');
+        $this->buatAnggota($admin->id_pengguna, 'Budi', 'C++ dan Excel (diskon)');
+        $this->buatAnggota($admin->id_pengguna, 'Citra', 'Kode_A dan referensi 100%');
+        $this->buatAnggota($admin->id_pengguna, 'Dedi', 'A!B');
 
         // Karakter khusus yang valid dicari apa adanya
-        foreach (['C++' => 'Budi', '(diskon' => 'Budi'] as $kata => $diharapkan) {
+        foreach ([
+            'C++' => 'Budi',
+            '(diskon' => 'Budi',
+            '100%' => 'Citra',
+            'Kode_A' => 'Citra',
+            'A!B' => 'Dedi',
+        ] as $kata => $diharapkan) {
             $nama = collect(
                 $this->actingAs($admin)
                     ->getJson(route('api.anggota.cari-keahlian', ['q' => $kata]))
@@ -212,6 +221,6 @@ class PencarianKeahlianTest extends TestCase
                 ->assertExactJson(['hasil' => []]);
         }
 
-        $this->assertSame(2, DB::table('anggota')->count());
+        $this->assertSame(4, DB::table('anggota')->count());
     }
 }

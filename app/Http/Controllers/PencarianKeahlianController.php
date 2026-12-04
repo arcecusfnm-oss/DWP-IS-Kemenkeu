@@ -13,14 +13,19 @@ class PencarianKeahlianController extends Controller
             'q' => ['required', 'string', 'min:2', 'max:100'],
         ]);
 
-        $kataKunci = trim($validated['q']);
+        // Jadikan %, _, dan ! sebagai karakter literal dalam pencarian LIKE.
+        $kataKunci = str_replace(
+            ['!', '%', '_'],
+            ['!!', '!%', '!_'],
+            trim($validated['q'])
+        );
 
         $anggota = DB::table('anggota')
             ->leftJoin('bidang', 'anggota.id_bidang', '=', 'bidang.id_bidang')
             ->leftJoin('unit_kerja', 'anggota.id_unit_kerja', '=', 'unit_kerja.id_unit_kerja')
             ->where('anggota.status', 'aktif')
             ->whereNull('anggota.dihapus_pada')
-            ->where('anggota.keahlian', 'like', '%' . $kataKunci . '%')
+            ->whereRaw("anggota.keahlian LIKE ? ESCAPE '!'", ['%' . $kataKunci . '%'])
             ->select(
                 'anggota.nama_lengkap',
                 'bidang.nama_bidang',
