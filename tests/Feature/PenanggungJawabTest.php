@@ -7,6 +7,7 @@ use App\Models\Pengguna;
 use App\Models\Peran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -215,5 +216,40 @@ class PenanggungJawabTest extends TestCase
         $this->delete(route('admin.akun.destroy', $this->pj1->id_pengguna));
 
         $this->assertNull($this->pjSistem($this->bidangA));
+    }
+
+    public function test_penanggung_jawab_yang_sama_ditetapkan_ulang_ditolak(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->tetapkan($this->bidangA, $this->pj1->id_pengguna)
+            ->assertSessionHas('sukses');
+
+        $this->tetapkan($this->bidangA, $this->pj1->id_pengguna)
+            ->assertSessionHasErrors('id_pengguna');
+
+        $this->assertSame($this->pj1->id_pengguna, $this->pjSistem($this->bidangA));
+    }
+
+    public function test_penetapan_penanggung_jawab_mencatat_audit_log(): void
+    {
+        Log::shouldReceive('info')
+            ->once()
+            ->withArgs(function ($pesan, $data) {
+                return $pesan === 'Admin menetapkan penanggung jawab sistem bidang'
+                    && $data['admin_id'] === $this->admin->id_pengguna
+                    && $data['admin_username'] === $this->admin->nama_pengguna
+                    && $data['bidang_id'] === $this->bidangA->id_bidang
+                    && $data['nama_bidang'] === $this->bidangA->nama_bidang
+                    && $data['pj_baru_id_akun'] === $this->pj1->id_pengguna
+                    && $data['pj_baru_nama'] === $this->pj1->nama_lengkap
+                    && $data['pj_lama_id_akun'] === null
+                    && ! empty($data['dicatat_pada']);
+            });
+
+        $this->actingAs($this->admin);
+
+        $this->tetapkan($this->bidangA, $this->pj1->id_pengguna)
+            ->assertSessionHas('sukses');
     }
 }
