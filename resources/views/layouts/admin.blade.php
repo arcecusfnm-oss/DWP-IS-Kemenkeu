@@ -15,6 +15,9 @@
         onerror="document.documentElement.classList.add('css-fallback')">
     @include('components.css-fallback')
     @stack('styles')
+    {{-- T-151: tema warna peach, harus paling akhir --}}
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ filemtime(public_path('css/tema.css')) }}"
+        onerror="document.documentElement.classList.add('css-fallback')">
 </head>
 @php
     $adminNama = $adminNama ?? auth()->user()->nama_lengkap;
@@ -63,7 +66,7 @@
     }
 @endphp
 
-<body>
+<body class="{{ $adminUnit === 'Admin' ? 'tema-admin' : '' }}">
 
     <header class="topbar">
         <div class="topbar-left">

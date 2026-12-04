@@ -43,7 +43,7 @@
             gap: 7px;
             height: 30px;
             padding: 0 16px;
-            background: #F5B58F;
+            background: #F4B99A;
         }
 
         .bar-jendela span {
@@ -112,7 +112,7 @@
             display: inline-block;
             padding: 12px 24px;
             border-radius: 8px;
-            background: #F5B58F;
+            background: #F4B99A;
             color: #493126;
             font-size: 14px;
             font-weight: 600;
@@ -121,7 +121,7 @@
         }
 
         .tombol:hover {
-            background: #EBA47D;
+            background: #EEAB88;
         }
 
         .catatan {
@@ -195,8 +195,8 @@
                   fill="#F2D5C3" stroke="#493126" stroke-width="2.5" stroke-linejoin="round"/>
             <circle cx="30" cy="46" r="2.8" fill="#493126"/>
             <circle cx="51" cy="44" r="2.8" fill="#493126"/>
-            <circle cx="24" cy="55" r="4" fill="#F5B58F" opacity=".6"/>
-            <circle cx="57" cy="53" r="4" fill="#F5B58F" opacity=".6"/>
+            <circle cx="24" cy="55" r="4" fill="#F4B99A" opacity=".6"/>
+            <circle cx="57" cy="53" r="4" fill="#F4B99A" opacity=".6"/>
             <path d="M32 62 Q41 54 50 60"
                   fill="none" stroke="#493126" stroke-width="2.5" stroke-linecap="round"/>
         </svg>

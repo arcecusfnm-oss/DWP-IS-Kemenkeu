@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="{{ asset('css/bidang.css') }}?v={{ filemtime(public_path('css/bidang.css')) }}" onerror="document.documentElement.classList.add('css-fallback')">
 
     @stack('styles')
+    {{-- T-151: tema warna peach, harus paling akhir --}}
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ filemtime(public_path('css/tema.css')) }}"
+        onerror="document.documentElement.classList.add('css-fallback')">
 </head>
 
 @php
