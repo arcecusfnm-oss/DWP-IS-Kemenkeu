@@ -78,9 +78,9 @@
         [
             'label' => 'Laporan Kegiatan',
             'icon' => 'file',
-            'href' => '#',
-            'route' => null,
-            'disabled' => true,
+            'href' => 'laporan-kegiatan.index',
+            'route' => 'laporan-kegiatan.index',
+            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
         ],
     ];
 @endphp
