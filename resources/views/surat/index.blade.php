@@ -509,10 +509,7 @@
                         <a class="nav" href="{{ $surat->previousPageUrl() }}">&lsaquo; Sebelumnya</a>
                     @endif
 
-                    @foreach ($surat->getUrlRange(1, $surat->lastPage()) as $halaman => $url)
-                        <a class="num {{ $halaman === $surat->currentPage() ? 'aktif' : '' }}" href="{{ $url }}"
-                           @if ($halaman === $surat->currentPage()) aria-current="page" @endif>{{ $halaman }}</a>
-                    @endforeach
+                    @include('partials.nomor-halaman', ['paginator' => $surat])
 
                     @if ($surat->hasMorePages())
                         <a class="nav" href="{{ $surat->nextPageUrl() }}">Selanjutnya &rsaquo;</a>

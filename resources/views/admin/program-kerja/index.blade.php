@@ -229,10 +229,7 @@
                             <a href="{{ $programKerja->previousPageUrl() }}" class="nav">‹ Sebelumnya</a>
                         @endif
 
-                        @foreach ($programKerja->getUrlRange(1, $programKerja->lastPage()) as $page => $url)
-                            <a href="{{ $url }}"
-                                class="num {{ $page == $programKerja->currentPage() ? 'aktif' : '' }}">{{ $page }}</a>
-                        @endforeach
+                        @include('partials.nomor-halaman', ['paginator' => $programKerja])
 
                         @if ($programKerja->hasMorePages())
                             <a href="{{ $programKerja->nextPageUrl() }}" class="nav">Selanjutnya ›</a>

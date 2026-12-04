@@ -98,9 +98,10 @@
                 <p class="impor-teks">
                     Gunakan kolom sesuai Template Database Pengurus. Baris pertama harus berisi judul kolom.
                     Kolom <b>Nama Asli</b> dan <b>Bidang di Kepengurusan</b> wajib diisi.
+                    Kolom <b>Nomor Telepon</b> boleh ditambahkan (opsional).
                 </p>
 
-                <a href="{{ asset('contoh/contoh-impor-anggota.csv') }}" download="contoh-impor-anggota.csv"
+                <a href="{{ asset('contoh/template-impor-anggota.xlsx') }}" download="template-impor-anggota.xlsx"
                     class="akun-btn-ghost impor-unduh">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -131,11 +132,10 @@
                     </dl>
                 </details>
 
-                {{-- Ganti teks ini setelah ImporAnggotaService mendukung "lengkapi data yang kosong". --}}
                 <p class="impor-catatan">
-                    Baris yang valid langsung disimpan. Baris yang tidak valid akan ditampilkan beserta nomor
-                    baris dan alasannya. Perbaiki lalu unggah ulang baris tersebut saja, supaya baris yang sudah
-                    tersimpan tidak tercatat dua kali.
+                    Baris yang valid langsung disimpan. Kalau anggota dengan Nama Asli dan Bidang yang sama sudah ada,
+                    hanya kolom yang masih kosong yang dilengkapi, data lama tidak ditimpa. Baris yang tidak valid
+                    ditampilkan beserta nomor baris dan alasannya.
                 </p>
             </div>
         </div>
@@ -288,6 +288,9 @@
                 .impor-aksi>* {
                     text-align: center;
                     justify-content: center;
+                }
+                .impor-grid {
+                    grid-template-columns: minmax(0, 1fr);
                 }
             }
         </style>

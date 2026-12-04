@@ -388,10 +388,7 @@
                             <a href="{{ $akun->previousPageUrl() }}" class="nav">‹ Sebelumnya</a>
                         @endif
 
-                        @foreach ($akun->getUrlRange(1, $akun->lastPage()) as $page => $url)
-                            <a href="{{ $url }}"
-                                class="num {{ $page == $akun->currentPage() ? 'aktif' : '' }}">{{ $page }}</a>
-                        @endforeach
+                        @include('partials.nomor-halaman', ['paginator' => $akun])
 
                         @if ($akun->hasMorePages())
                             <a href="{{ $akun->nextPageUrl() }}" class="nav">Selanjutnya ›</a>
