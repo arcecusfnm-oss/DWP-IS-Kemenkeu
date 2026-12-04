@@ -20,14 +20,17 @@
         // Kolom Surat (T-070) hanya untuk Admin; halaman ini juga dipakai Penasihat
         $adalahAdmin = auth()->user()->peran?->nama_peran === 'Admin';
 
+        // Mode antrean persetujuan (T-104): view yang sama, route admin.program-kerja.diajukan
+        $antrean = request()->routeIs('admin.program-kerja.diajukan');
+
         $namaRouteIndex = auth()->user()->peran?->nama_peran === 'Penasihat'
             ? 'penasihat.program-kerja.index'
-            : 'admin.program-kerja.index';
+            : ($antrean ? 'admin.program-kerja.diajukan' : 'admin.program-kerja.index');
 
         $namaBidangDipilih = $bidangDipilih
             ? optional($daftarBidang->firstWhere('id_bidang', $bidangDipilih))->nama_bidang
             : null;
-        $adaFilter = $namaBidangDipilih !== null || $statusDipilih !== null;
+        $adaFilter = $namaBidangDipilih !== null || (! $antrean && $statusDipilih !== null);
         $daftarStatus = ['Diajukan', 'Disetujui', 'Ditolak', 'Berjalan', 'Selesai'];
 
         $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -60,12 +63,18 @@
         <div class="bidang-header-card">
             <div class="bidang-header">
                 <div>
-                    <h1>Program Kerja Seluruh Bidang</h1>
-                    <p>Daftar program kerja dari semua bidang.</p>
+                    <h1>{{ $antrean ? 'Antrean Persetujuan' : 'Program Kerja Seluruh Bidang' }}</h1>
+                    <p>{{ $antrean ? 'Program kerja berstatus Diajukan yang menunggu persetujuan.' : 'Daftar program kerja dari semua bidang.' }}</p>
                 </div>
+                @if ($adalahAdmin)
+                    <a class="skb-pindah" href="{{ route($antrean ? 'admin.program-kerja.index' : 'admin.program-kerja.diajukan') }}">
+                        {{ $antrean ? 'Semua Program Kerja' : 'Antrean Persetujuan' }}
+                    </a>
+                @endif
             </div>
         </div>
 
+        @unless ($antrean)
         {{-- Akses khusus Program Kerja Sekretariat --}}
         <div class="skb-navigasi-sekretariat">
             <div>
@@ -77,6 +86,14 @@
                 <span aria-hidden="true">&rarr;</span>
             </a>
         </div>
+        @endunless
+
+        @if ($antrean && session('sukses'))
+            <div class="skb-pesan" role="status">{{ session('sukses') }}</div>
+        @endif
+        @error('persetujuan')
+            <div class="skb-pesan galat" role="alert">{{ $message }}</div>
+        @enderror
 
         {{-- Alert galat (filter bidang tidak valid) --}}
         @error('bidang')
@@ -111,6 +128,7 @@
                         @endforeach
                     </select>
                 </div>
+                @unless ($antrean)
                 <div class="akun-filter-grup">
                     <label for="fStatus">Status</label>
                     <select name="status" id="fStatus">
@@ -120,6 +138,7 @@
                         @endforeach
                     </select>
                 </div>
+                @endunless
 
                 <button type="submit" class="skb-terapkan">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -142,7 +161,7 @@
                     <div class="akun-filter-info">
                         Filter Aktif:
                         @if ($namaBidangDipilih) <span>{{ $namaBidangDipilih }}</span> @endif
-                        @if ($statusDipilih) <span>{{ $statusDipilih }}</span> @endif
+                        @if (! $antrean && $statusDipilih) <span>{{ $statusDipilih }}</span> @endif
                     </div>
                 @endif
             </form>
@@ -166,10 +185,10 @@
                             <th>Nama Program</th>
                             <th>Bidang</th>
                             <th>Deskripsi</th>
-                            <th>Tanggal Mulai</th>
-                            <th>Tanggal Selesai</th>
+                            <th>{{ $antrean ? 'Tanggal Pengajuan' : 'Tanggal Mulai' }}</th>
+                            <th>{{ $antrean ? 'Jadwal Pelaksanaan' : 'Tanggal Selesai' }}</th>
                             <th>Status</th>
-                            @if ($adalahAdmin) <th>Surat</th> @endif
+                            @if ($adalahAdmin) <th>{{ $antrean ? 'Aksi' : 'Surat' }}</th> @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -183,15 +202,27 @@
                                 <td>
                                     <span class="skb-deskripsi" title="{{ $p->tujuan }}">{{ $p->tujuan ?: '-' }}</span>
                                 </td>
-                                <td>{{ $tgl($p->tanggal_mulai) }}</td>
-                                <td>{{ $tgl($p->tanggal_selesai) }}</td>
+                                @if ($antrean)
+                                    <td>{{ $tgl($p->created_at ?? null) }}</td>
+                                    <td>{{ $tgl($p->tanggal_mulai) }} &ndash; {{ $tgl($p->tanggal_selesai) }}</td>
+                                @else
+                                    <td>{{ $tgl($p->tanggal_mulai) }}</td>
+                                    <td>{{ $tgl($p->tanggal_selesai) }}</td>
+                                @endif
                                 <td>{{ $p->status ?: '-' }}</td>
                                 @if ($adalahAdmin)
                                     <td>
-                                        <button type="button" class="st-buka" data-nama="{{ $p->nama_program }}"
-                                            data-url="{{ route('api.tautan-surat-program.terkait', $p->id_program_kerja) }}">
-                                            Surat terkait
-                                        </button>
+                                        @if ($antrean)
+                                            <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}"
+                                                data-url="{{ route('admin.program-kerja.setujui', $p->id_program_kerja) }}">
+                                                Setujui
+                                            </button>
+                                        @else
+                                            <button type="button" class="st-buka" data-nama="{{ $p->nama_program }}"
+                                                data-url="{{ route('api.tautan-surat-program.terkait', $p->id_program_kerja) }}">
+                                                Surat terkait
+                                            </button>
+                                        @endif
                                     </td>
                                 @endif
                             </tr>
@@ -209,9 +240,11 @@
                             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                         </svg>
                     </div>
-                    <h3 class="serif">Belum ada program kerja</h3>
+                    <h3 class="serif">{{ $antrean ? 'Tidak ada program yang menunggu persetujuan' : 'Belum ada program kerja' }}</h3>
                     <p>
-                        @if ($namaBidangDipilih)
+                        @if ($antrean)
+                            {{ $namaBidangDipilih ? 'Bidang ' . $namaBidangDipilih . ' tidak punya program berstatus Diajukan.' : 'Semua program yang diajukan sudah diproses.' }}
+                        @elseif ($namaBidangDipilih)
                             Tidak ada data program kerja untuk bidang <b>{{ $namaBidangDipilih }}</b>.
                             Pilih bidang lain atau atur ulang filter.
                         @elseif ($statusDipilih)
@@ -256,12 +289,38 @@
     </div>
 
     @if ($adalahAdmin)
-        @include('admin.program-kerja._surat-terkait')
+        @include($antrean ? 'admin.program-kerja._setujui' : 'admin.program-kerja._surat-terkait')
     @endif
+
+    @push('scripts')
+        <script>
+            // Terapkan filter: susun alamat dari isi dropdown lalu buka halamannya.
+            (() => {
+                const form = document.querySelector('form.akun-filter');
+                if (!form) return;
+
+                const terapkan = (e) => {
+                    if (e) e.preventDefault();
+                    const url = new URL(form.getAttribute('action'), window.location.href);
+                    form.querySelectorAll('select[name]').forEach((s) => {
+                        if (s.value) url.searchParams.set(s.name, s.value);
+                    });
+                    window.location.assign(url.toString());
+                };
+
+                form.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => terapkan()));
+                form.querySelector('.skb-terapkan')?.addEventListener('click', terapkan);
+            })();
+        </script>
+    @endpush
 
     @push('styles')
         <style>
             /* Hanya untuk elemen yang tidak ada di Kelola Akun */
+            .skb-pindah { padding: 10px 16px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none; background: #7d4328; border-radius: 8px; }
+            .skb-pesan { margin: 0 0 16px; padding: 12px 16px; color: #20491a; background: #e8f3e5; border: 1px solid #b9d9b2; border-radius: 8px; }
+            .skb-pesan.galat { color: #8d3812; background: #fdf1ea; border-color: #f1d5c7; }
+
             .skb-terapkan {
                 display: inline-flex;
                 align-items: center;
