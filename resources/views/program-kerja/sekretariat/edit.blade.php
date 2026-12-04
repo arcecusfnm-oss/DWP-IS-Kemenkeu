@@ -32,7 +32,7 @@
         @endif
 
         <div class="bidang-card">
-            <form action="{{ route('program-kerja.sekretariat.update', $program->id_program_kerja) }}" method="POST">
+            <form action="{{ route('program-kerja.sekretariat.update', $program->id_program_kerja) }}" method="POST" class="pk-form-sekretariat">
                 @csrf
                 @method('PUT')
 

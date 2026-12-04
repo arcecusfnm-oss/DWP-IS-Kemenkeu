@@ -63,6 +63,18 @@
             </div>
         </div>
 
+        {{-- Akses khusus Program Kerja Sekretariat --}}
+        <div class="skb-navigasi-sekretariat">
+            <div>
+                <strong>Program Kerja Sekretariat</strong>
+                <p>Kelola program kerja khusus bidang Sekretariat.</p>
+            </div>
+            <a href="{{ route('program-kerja.sekretariat.index') }}">
+                Buka Sekretariat
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
+
         {{-- Alert galat (filter bidang tidak valid) --}}
         @error('bidang')
             <div class="akun-alert akun-alert-galat" id="skbGalat" role="alert">
@@ -283,6 +295,61 @@
                 overflow: hidden;
                 line-height: 1.4;
             }
-        </style>
+
+/* Navigasi Program Kerja Sekretariat */
+.skb-navigasi-sekretariat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 18px 0;
+    padding: 20px 24px;
+    border: 1px solid #ead7c9;
+    border-radius: 12px;
+    background: #fffaf6;
+}
+
+.skb-navigasi-sekretariat strong {
+    display: block;
+    color: #63351f;
+    font-size: 15px;
+}
+
+.skb-navigasi-sekretariat p {
+    margin: 5px 0 0;
+    color: #78675e;
+    font-size: 13px;
+}
+
+.skb-navigasi-sekretariat a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px;
+    border-radius: 8px;
+    background: #7d4328;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.skb-navigasi-sekretariat a:hover {
+    background: #60321e;
+}
+
+@media (max-width: 600px) {
+    .skb-navigasi-sekretariat {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .skb-navigasi-sekretariat a {
+        justify-content: center;
+    }
+}
+
+</style>
     @endpush
 @endsection

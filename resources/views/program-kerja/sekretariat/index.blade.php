@@ -21,7 +21,7 @@
                     </span>
                 </div>
 
-                <a href="{{ route('program-kerja.sekretariat.create') }}" class="btn-primary">
+                <a href="{{ route('program-kerja.sekretariat.create') }}" class="bidang-btn-tambah">
                     + Tambah Program Kerja
                 </a>
             </div>
@@ -70,25 +70,25 @@
                                 <td>Rp {{ number_format((float) $program->anggaran, 0, ',', '.') }}</td>
                                 <td><span class="program-bidang-badge">{{ $program->status }}</span></td>
                                 <td>
-                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <div class="pk-aksi-sekretariat">
                                         <a href="{{ route('program-kerja.sekretariat.edit', $program->id_program_kerja) }}"
-                                           class="btn-secondary">
+                                           class="pk-btn-ubah">
                                             Ubah
                                         </a>
 
                                         @if (strcasecmp((string) $program->status, 'Disetujui') === 0)
                                             <button type="button" disabled
                                                     title="Program yang sudah disetujui tidak dapat dihapus"
-                                                    class="program-btn-edit program-btn-disabled"
-                                                    style="background: #7d3115; border-color: #7d3115; color: #fff;">
+                                                    class="pk-btn-hapus program-btn-disabled"
+                                                    >
                                                 Hapus
                                             </button>
                                         @else
                                             <button type="button" data-hapus-sekretariat
                                                     data-url="{{ route('program-kerja.sekretariat.destroy', $program->id_program_kerja) }}"
                                                     data-nama="{{ $program->nama_program }}"
-                                                    class="program-btn-edit"
-                                                    style="background: #7d3115; border-color: #7d3115; color: #fff;">
+                                                    class="pk-btn-hapus"
+                                                    >
                                                 Hapus
                                             </button>
                                         @endif

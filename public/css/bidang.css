@@ -522,3 +522,155 @@
 
 a.profile { text-decoration: none; color: inherit; cursor: pointer; }
 a.profile:hover { filter: brightness(0.97); }
+
+
+
+/* =========================================
+   PROGRAM KERJA SEKRETARIAT - ADMIN
+========================================= */
+.pk-form-sekretariat {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 24px;
+    margin: 0;
+}
+
+.pk-form-sekretariat .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+}
+
+.pk-form-sekretariat .form-group label {
+    color: var(--coklat-tua);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pk-form-sekretariat .form-group input,
+.pk-form-sekretariat .form-group textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid #e9d8d0;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: 400 14px "Inter", system-ui, sans-serif;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.pk-form-sekretariat .form-group textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.pk-form-sekretariat .form-group input:focus,
+.pk-form-sekretariat .form-group textarea:focus {
+    border-color: #c2653d;
+    box-shadow: 0 0 0 3px rgba(194, 101, 61, .16);
+}
+
+.pk-form-sekretariat .form-group small.text-danger {
+    color: #b42318;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pk-form-sekretariat > div:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px !important;
+    padding-top: 22px;
+    border-top: 1px solid #f0ded4;
+}
+
+.pk-form-sekretariat .btn-primary,
+.pk-form-sekretariat .btn-secondary,
+.pk-btn-ubah,
+.pk-btn-hapus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 9px 17px;
+    border-radius: 8px;
+    font: 600 13px "Inter", sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.pk-form-sekretariat .btn-primary {
+    border: 1px solid var(--coklat-tua);
+    background: var(--coklat-tua);
+    color: #fff;
+}
+
+.pk-form-sekretariat .btn-primary:hover {
+    background: var(--coklat);
+}
+
+.pk-form-sekretariat .btn-secondary,
+.pk-btn-ubah {
+    border: 1px solid #e2c9bb;
+    background: #fff;
+    color: var(--coklat-tua);
+}
+
+.pk-form-sekretariat .btn-secondary:hover,
+.pk-btn-ubah:hover {
+    background: #fff1ea;
+}
+
+.pk-aksi-sekretariat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pk-btn-hapus {
+    border: 1px solid #7d3115;
+    background: #7d3115;
+    color: #fff;
+}
+
+.pk-btn-hapus:hover:not(:disabled) {
+    background: #61240f;
+}
+
+.pk-btn-hapus:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .pk-form-sekretariat {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .pk-form-sekretariat > div:last-child {
+        grid-column: 1;
+        flex-direction: column-reverse;
+    }
+
+    .pk-form-sekretariat > div:last-child button,
+    .pk-form-sekretariat > div:last-child a {
+        width: 100%;
+    }
+
+    .pk-aksi-sekretariat {
+        justify-content: flex-start;
+    }
+}

@@ -26,7 +26,7 @@
         @endif
 
         <div class="bidang-card">
-            <form action="{{ route('program-kerja.sekretariat.store') }}" method="POST">
+            <form action="{{ route('program-kerja.sekretariat.store') }}" method="POST" class="pk-form-sekretariat">
                 @csrf
 
                 <div class="form-group">
