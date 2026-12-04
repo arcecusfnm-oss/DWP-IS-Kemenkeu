@@ -48,7 +48,7 @@
                 'href' => 'admin.anggota.index',
                 'route' => 'admin.anggota.*',
             ],
-            ['label' => 'Cari Keahlian', 'icon' => 'users', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
+            ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
             [
                 'label' => 'Kelola Bidang',
                 'icon' => 'shapes',

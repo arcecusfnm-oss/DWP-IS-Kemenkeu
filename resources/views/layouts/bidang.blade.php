@@ -48,6 +48,13 @@
             'disabled' => false,
         ],
         [
+            'label' => 'Cari Keahlian',
+            'icon' => 'search',
+            'href' => 'anggota.cari-keahlian',
+            'route' => 'anggota.cari-keahlian',
+            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
+        ],
+        [
             'label' => 'Program Kerja',
             'icon' => 'clipboard',
             'href' => 'program-kerja.bidang-saya',
