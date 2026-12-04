@@ -51,16 +51,8 @@
 
     $tahunStruktur = $tahunStruktur ?? '2026';
 
-    $struktur = $struktur ?? [
-        [
-            'jabatan' => 'Ketua',
-            'unit' => 'DWP Kemenkeu',
-            'nama' => 'Ny. Name Xxxxxx Yyyyy Zzzzz',
-            'nip' => 'XXXXX',
-            'masaBakti' => '2026-2027',
-            'href' => '#'
-        ],
-    ];
+    $ketuaDwp = $ketuaDwp ?? ['jabatan' => 'Ketua DWP', 'nama' => null];
+    $ketuaTerisi = !empty($ketuaDwp['nama']);
 @endphp
 
 <div class="content admin-dashboard">
@@ -121,65 +113,52 @@
         @endforeach
     </section>
 
+    <link rel="stylesheet" href="{{ asset('css/struktur-organisasi.css') }}?v={{ filemtime(public_path('css/struktur-organisasi.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/struktur-pohon.css') }}?v={{ filemtime(public_path('css/struktur-pohon.css')) }}">
+    <style>
+        /* Kartu struktur di dashboard saja (laman struktur tidak ikut berubah) */
+        .admin-dashboard .struktur .sp-card {
+            zoom: 1.7;
+            min-width: 0;
+            background: #fdd5c4;
+            border-color: #f3b9a0;
+        }
+    </style>
+
     <section class="struktur">
 
-        <h2 class="serif">
-            Struktur Organisasi
-        </h2>
+        <h2 class="serif">Struktur Organisasi</h2>
 
-        <p class="tahun serif">
-            DWP Kemenkeu {{ $tahunStruktur }}
-        </p>
+        <p class="tahun serif">DWP Kemenkeu {{ $tahunStruktur }}</p>
 
         <div class="struktur-scroll">
-            <div class="org-list">
-                @forelse ($struktur as $p)
+            <div class="sp-row-top">
+                <a href="{{ route('struktur-organisasi') }}" class="sp-card" style="text-decoration:none; color:inherit;">
 
-                    <article class="org-card">
+                    <span class="sp-pill-wrap">
+                        <span class="sp-pill sp-pill--rose">
+                            {{ $ketuaDwp['jabatan'] }}
+                            <small>DWP Kemenkeu</small>
+                        </span>
+                    </span>
 
-                        <div class="org-tag">
-                            <b>{{ $p['jabatan'] }}</b>
-                            <small>{{ $p['unit'] }}</small>
-                        </div>
+                    <span class="sp-person">
+                        <span class="sp-avatar sp-avatar--rose">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4 0-8 2-8 5v2h16v-2c0-3-4-5-8-5z"/></svg>
+                        </span>
+                        <strong class="sp-name {{ $ketuaTerisi ? '' : 'is-vacant' }}">
+                            {{ $ketuaDwp['nama'] ?? 'Belum ditetapkan' }}
+                        </strong>
+                    </span>
 
-                        <div class="org-body">
+                    <span class="sp-foot">
+                        @if ($ketuaTerisi)
+                            <span>Masa Bakti: 2026-2027</span>
+                        @endif
+                        <span class="sp-lihat">Lihat</span>
+                    </span>
 
-                            <span class="org-photo">
-                                <x-icon name="user" :size="40" />
-                            </span>
-
-                            <div>
-                                <div class="org-name">
-                                    {{ $p['nama'] }}
-                                </div>
-
-                                <div class="org-nip">
-                                    NIP: {{ $p['nip'] }}
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <div class="org-foot">
-                            <span>
-                                Masa Bakti: {{ $p['masaBakti'] }}
-                            </span>
-
-                            <a href="{{ $p['href'] }}">
-                                <span class="ikon">
-                                    <x-icon name="search" :size="12" />
-                                </span>
-                                <span>Lihat</span>
-                            </a>
-                        </div>
-
-                    </article>
-
-                @empty
-                    <p class="kosong">
-                        Struktur organisasi belum diisi.
-                    </p>
-                @endforelse
+                </a>
             </div>
         </div>
 
