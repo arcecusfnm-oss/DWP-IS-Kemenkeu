@@ -27,7 +27,7 @@
             </div>
         @endif
 
-        @if (session('galat'))
+        @if (session('galat') && ! old('ubah_id'))
             <div class="bidang-alert">
                 {{ session('galat') }}
             </div>
@@ -94,8 +94,14 @@
                                                 style="background: #1e2d4a; border-color: #1e2d4a; color: #fff;">
                                             Lihat
                                         </button>
-                                        <button type="button" disabled title="Fitur ubah kegiatan menyusul"
-                                                class="program-btn-edit program-btn-disabled"
+                                        <button type="button" data-ubah-kegiatan
+                                                data-url="{{ route('kegiatan.update', $item->id_kegiatan) }}"
+                                                data-id="{{ $item->id_kegiatan }}"
+                                                data-nama="{{ $item->nama_kegiatan }}"
+                                                data-mulai="{{ substr((string) $item->tanggal_mulai, 0, 10) }}"
+                                                data-selesai="{{ substr((string) $item->tanggal_selesai, 0, 10) }}"
+                                                data-deskripsi="{{ $item->deskripsi }}"
+                                                class="program-btn-edit"
                                                 style="background: #c2653d; border-color: #c2653d; color: #fff;">
                                             Edit
                                         </button>
@@ -225,4 +231,7 @@
                 form.addEventListener('submit', function () { tombolYa.disabled = true; });
             })();
         </script>
+
+        {{-- DIALOG UBAH KEGIATAN (T-091) --}}
+        @include('kegiatan._ubah')
 @endsection

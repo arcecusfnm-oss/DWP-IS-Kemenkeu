@@ -227,6 +227,9 @@
         .agl-posisi {
             max-width: 170px;
         }
+        .akun-page-nav {
+            flex-wrap: wrap;
+        }
     </style>
 @endpush
 
@@ -457,11 +460,7 @@
                             <a class="nav" href="{{ $anggota->previousPageUrl() }}">‹ Sebelumnya</a>
                         @endif
 
-                        @foreach ($anggota->getUrlRange(1, $anggota->lastPage()) as $halaman => $url)
-                            <a class="num {{ $halaman === $anggota->currentPage() ? 'aktif' : '' }}"
-                                href="{{ $url }}"
-                                @if ($halaman === $anggota->currentPage()) aria-current="page" @endif>{{ $halaman }}</a>
-                        @endforeach
+                        @include('partials.nomor-halaman', ['paginator' => $anggota])
 
                         @if ($anggota->hasMorePages())
                             <a class="nav" href="{{ $anggota->nextPageUrl() }}">Selanjutnya ›</a>

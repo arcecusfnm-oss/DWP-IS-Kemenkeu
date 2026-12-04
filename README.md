@@ -216,3 +216,13 @@ Dokumen teknis pendukung yang tersedia pada direktori `docs/`:
 1. Buat branch baru untuk setiap pengerjaan fitur/perbaikan (`feat/nama-fitur` atau `fix/nama-perbaikan`).
 2. Pastikan seluruh pengujian (`php artisan test`) berhasil sebelum membuat Pull Request.
 3. Ajukan Pull Request ke branch `main` untuk dilakukan peninjauan kode (*code review*).
+
+## Batas unggah berkas
+
+Impor data anggota menerima XLSX/CSV sampai 10 MB. Pastikan server mengizinkannya:
+
+- PHP: `upload_max_filesize = 12M`, `post_max_size = 13M`
+- Nginx (jika dipakai): `client_max_body_size 13M;`
+- Produksi: `APP_DEBUG=false`
+
+Restart PHP dan web server setelah mengubah setelan.

@@ -11,23 +11,34 @@
         .keahlian-page {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 28px;
+            padding: 28px;
+        }
+
+        .keahlian-kepala,
+        .keahlian-panel {
+            background: #fff;
+            border: 1px solid #f0e4dd;
+            border-radius: 18px;
+            box-shadow: 0 1px 3px rgba(60, 30, 15, .08);
+        }
+
+        .keahlian-kepala {
+            padding: 28px 34px;
         }
 
         .keahlian-kepala h1 {
-            margin: 0 0 4px;
+            margin: 0 0 8px;
+            color: #5b2c1c;
         }
 
         .keahlian-kepala p {
             margin: 0;
-            color: #5b4a42;
+            color: #7a6a62;
         }
 
         .keahlian-panel {
-            background: #fff;
-            border-radius: 16px;
             padding: 24px;
-            box-shadow: 0 1px 3px rgba(60, 30, 15, .08);
         }
 
         .keahlian-form {
@@ -155,6 +166,12 @@
                 flex-direction: column;
             }
 
+            .keahlian-page {
+                padding: 14px;
+                gap: 16px;
+            }
+
+            .keahlian-kepala,
             .keahlian-panel {
                 padding: 16px;
             }
@@ -362,6 +379,7 @@
 
                 if (kata.length < 2) {
                     setBantuan('Kata kunci minimal 2 karakter.', true);
+                    tampilStatus('Mulai pencarian', 'Ketik kata kunci keahlian lalu tekan Cari.');
                     input.focus();
                     return;
                 }

@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="{{ asset('css/bidang.css') }}?v={{ filemtime(public_path('css/bidang.css')) }}" onerror="document.documentElement.classList.add('css-fallback')">
 
     @stack('styles')
+    {{-- T-151: tema warna peach, harus paling akhir --}}
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ filemtime(public_path('css/tema.css')) }}"
+        onerror="document.documentElement.classList.add('css-fallback')">
 </head>
 
 @php
@@ -48,6 +51,13 @@
             'disabled' => false,
         ],
         [
+            'label' => 'Cari Keahlian',
+            'icon' => 'search',
+            'href' => 'anggota.cari-keahlian',
+            'route' => 'anggota.cari-keahlian',
+            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
+        ],
+        [
             'label' => 'Program Kerja',
             'icon' => 'clipboard',
             'href' => 'program-kerja.bidang-saya',
@@ -71,9 +81,9 @@
         [
             'label' => 'Laporan Kegiatan',
             'icon' => 'file',
-            'href' => '#',
-            'route' => null,
-            'disabled' => true,
+            'href' => 'laporan-kegiatan.index',
+            'route' => 'laporan-kegiatan.index',
+            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
         ],
     ];
 @endphp

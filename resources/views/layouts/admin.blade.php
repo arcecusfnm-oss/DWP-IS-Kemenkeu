@@ -15,6 +15,9 @@
         onerror="document.documentElement.classList.add('css-fallback')">
     @include('components.css-fallback')
     @stack('styles')
+    {{-- T-151: tema warna peach, harus paling akhir --}}
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ filemtime(public_path('css/tema.css')) }}"
+        onerror="document.documentElement.classList.add('css-fallback')">
 </head>
 @php
     $adminNama = $adminNama ?? auth()->user()->nama_lengkap;
@@ -48,7 +51,7 @@
                 'href' => 'admin.anggota.index',
                 'route' => 'admin.anggota.*',
             ],
-            ['label' => 'Cari Keahlian', 'icon' => 'users', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
+            ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
             [
                 'label' => 'Kelola Bidang',
                 'icon' => 'shapes',
@@ -57,13 +60,13 @@
             ],
             ['label' => 'Kelola Program Kerja', 'icon' => 'clipboard', 'href' => 'admin.program-kerja.index', 'route' => 'admin.program-kerja.*'],
             ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'admin.laporan.templat', 'route' => 'admin.laporan.*'],
-            ['label' => 'Surat Masuk/Keluar', 'icon' => 'mail', 'href' => 'surat.index', 'route' => 'surat.*'],
+            ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ];
         $profilUrl = route('admin.profil');
     }
 @endphp
 
-<body>
+<body class="{{ $adminUnit === 'Admin' ? 'tema-admin' : '' }}">
 
     <header class="topbar">
         <div class="topbar-left">

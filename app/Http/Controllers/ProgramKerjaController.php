@@ -487,6 +487,7 @@ class ProgramKerjaController extends Controller
                     'program_kerja.status',
                     'bidang.id_bidang',
                     'bidang.nama_bidang',
+                    'program_kerja.created_at',
                 ])
                 ->orderByDesc('program_kerja.tanggal_mulai')
                 ->orderByDesc('program_kerja.id_program_kerja')

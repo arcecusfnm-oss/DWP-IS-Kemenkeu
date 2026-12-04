@@ -59,9 +59,56 @@
 
         <div class="impor-grid">
 
+            {{-- Panduan + template --}}
+            <div class="akun-panel impor-kartu">
+                <h2 class="serif">1. Siapkan berkas</h2>
+                <p class="impor-teks">
+                    Gunakan kolom sesuai Template Database Pengurus. Baris pertama harus berisi judul kolom.
+                    Kolom <b>Nama Asli</b> dan <b>Bidang di Kepengurusan</b> wajib diisi.
+                    Kolom <b>Nomor Telepon</b> boleh ditambahkan (opsional).
+                </p>
+
+                <a href="{{ asset('contoh/template-impor-anggota.xlsx') }}" download="template-impor-anggota.xlsx"
+                    class="akun-btn-ghost impor-unduh">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M12 15V3" />
+                    </svg>
+                    Unduh Template
+                </a>
+
+                <details class="impor-nilai">
+                    <summary>Nilai yang diterima</summary>
+                    <dl>
+                        <dt>Bidang di Kepengurusan</dt>
+                        <dd>{{ $daftarBidang->isEmpty() ? 'Belum ada bidang.' : $daftarBidang->implode(', ') }}</dd>
+
+                        <dt>Posisi di Kepengurusan</dt>
+                        <dd>{{ implode(', ', $daftarPosisi) }} (boleh kosong)</dd>
+
+                        <dt>Unit Kerja Suami</dt>
+                        <dd>{{ $daftarUnit->isEmpty() ? '-' : $daftarUnit->implode(', ') }} (boleh kosong)</dd>
+
+                        <dt>Bekerja</dt>
+                        <dd>Ya atau Tidak (boleh kosong)</dd>
+
+                        <dt>Tempat, Tanggal Lahir</dt>
+                        <dd>Contoh: Jakarta, 12 Maret 1985</dd>
+                    </dl>
+                </details>
+
+                <p class="impor-catatan">
+                    Baris yang valid langsung disimpan. Kalau anggota dengan Nama Asli dan Bidang yang sama sudah ada,
+                    hanya kolom yang masih kosong yang dilengkapi, data lama tidak ditimpa. Baris yang tidak valid
+                    ditampilkan beserta nomor baris dan alasannya.
+                </p>
+            </div>
+
             {{-- Kartu unggah --}}
             <div class="akun-panel impor-kartu">
-                <h2 class="serif">1. Pilih berkas</h2>
+                <h2 class="serif">2. Unggah berkas</h2>
 
                 <form method="POST" action="{{ route('admin.anggota.impor') }}" enctype="multipart/form-data"
                     id="imporForm" novalidate>
@@ -91,53 +138,6 @@
                     </div>
                 </form>
             </div>
-
-            {{-- Panduan + contoh format --}}
-            <div class="akun-panel impor-kartu">
-                <h2 class="serif">2. Ikuti format</h2>
-                <p class="impor-teks">
-                    Gunakan kolom sesuai Template Database Pengurus. Baris pertama harus berisi judul kolom.
-                    Kolom <b>Nama Asli</b> dan <b>Bidang di Kepengurusan</b> wajib diisi.
-                </p>
-
-                <a href="{{ asset('contoh/contoh-impor-anggota.csv') }}" download="contoh-impor-anggota.csv"
-                    class="akun-btn-ghost impor-unduh">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <path d="m7 10 5 5 5-5" />
-                        <path d="M12 15V3" />
-                    </svg>
-                    Unduh Contoh Format
-                </a>
-
-                <details class="impor-nilai">
-                    <summary>Nilai yang diterima</summary>
-                    <dl>
-                        <dt>Bidang di Kepengurusan</dt>
-                        <dd>{{ $daftarBidang->isEmpty() ? 'Belum ada bidang.' : $daftarBidang->implode(', ') }}</dd>
-
-                        <dt>Posisi di Kepengurusan</dt>
-                        <dd>{{ implode(', ', $daftarPosisi) }} (boleh kosong)</dd>
-
-                        <dt>Unit Kerja Suami</dt>
-                        <dd>{{ $daftarUnit->isEmpty() ? '-' : $daftarUnit->implode(', ') }} (boleh kosong)</dd>
-
-                        <dt>Bekerja</dt>
-                        <dd>Ya atau Tidak (boleh kosong)</dd>
-
-                        <dt>Tempat, Tanggal Lahir</dt>
-                        <dd>Contoh: Jakarta, 12 Maret 1985</dd>
-                    </dl>
-                </details>
-
-                {{-- Ganti teks ini setelah ImporAnggotaService mendukung "lengkapi data yang kosong". --}}
-                <p class="impor-catatan">
-                    Baris yang valid langsung disimpan. Baris yang tidak valid akan ditampilkan beserta nomor
-                    baris dan alasannya. Perbaiki lalu unggah ulang baris tersebut saja, supaya baris yang sudah
-                    tersimpan tidak tercatat dua kali.
-                </p>
-            </div>
         </div>
     </div>
 
@@ -145,7 +145,7 @@
         <style>
             .impor-grid {
                 display: grid;
-                grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+                grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
                 gap: 20px;
                 margin-top: 20px;
             }
@@ -277,7 +277,7 @@
 
             @media (max-width: 900px) {
                 .impor-grid {
-                    grid-template-columns: 1fr;
+                    grid-template-columns: minmax(0, 1fr);
                 }
 
                 .impor-aksi {

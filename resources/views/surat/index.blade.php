@@ -334,7 +334,7 @@
     <label class="srt-cari">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="search" name="q" value="{{ $nilaiQ }}" maxlength="100"
-               placeholder="Cari perihal surat..." aria-label="Cari perihal surat"
+               placeholder="Cari nomor atau perihal..." aria-label="Cari nomor atau perihal surat"
                @if ($errors->has('q')) aria-invalid="true" aria-describedby="galat-q" @endif>
     </label>
 
@@ -368,6 +368,12 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Catat Surat Keluar
         </a>
+        @if (auth()->user()->peran?->nama_peran === 'Admin')
+            <a href="{{ route('admin.surat-keputusan.index') }}" class="srt-btn-catat">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Surat Keputusan
+            </a>
+        @endif
     </div>
 </form>
 
@@ -509,10 +515,7 @@
                         <a class="nav" href="{{ $surat->previousPageUrl() }}">&lsaquo; Sebelumnya</a>
                     @endif
 
-                    @foreach ($surat->getUrlRange(1, $surat->lastPage()) as $halaman => $url)
-                        <a class="num {{ $halaman === $surat->currentPage() ? 'aktif' : '' }}" href="{{ $url }}"
-                           @if ($halaman === $surat->currentPage()) aria-current="page" @endif>{{ $halaman }}</a>
-                    @endforeach
+                    @include('partials.nomor-halaman', ['paginator' => $surat])
 
                     @if ($surat->hasMorePages())
                         <a class="nav" href="{{ $surat->nextPageUrl() }}">Selanjutnya &rsaquo;</a>

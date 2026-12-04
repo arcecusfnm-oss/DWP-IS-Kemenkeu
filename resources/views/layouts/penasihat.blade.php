@@ -17,6 +17,9 @@
     @include('components.css-fallback')
     <link rel="stylesheet" href="{{ asset('css/penasihat.css') }}?v={{ filemtime(public_path('css/penasihat.css')) }}" onerror="document.documentElement.classList.add('css-fallback')">
     @stack('styles')
+    {{-- T-151: tema warna peach, harus paling akhir --}}
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}?v={{ filemtime(public_path('css/tema.css')) }}"
+        onerror="document.documentElement.classList.add('css-fallback')">
 </head>
 @php
     $penasihatNama = auth()->user()->nama_lengkap;

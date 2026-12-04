@@ -1,0 +1,102 @@
+/* T-151 (B-117): warna utama peach. Dimuat PALING AKHIR di setiap layout.
+   Ganti warna cukup di blok variabel ini. */
+:root {
+    /* Warna utama (Pimpinan, Anggota, Penasihat, halaman publik) */
+    --utama: #f4b99a;
+    --utama-hover: #eeab88;
+    --utama-teks: #3b2a25;
+
+    /* Warna pendamping: sorotan menu & ikon logo (menunggu konfirmasi prototipe) */
+    --pendamping: #fde8dc;
+    --pendamping-hover: #fdf1ea;
+    --pendamping-teks: #5a2d1c;
+
+    /* Tombol berbahaya */
+    --bahaya: #a8302a;
+    --bahaya-teks: #ffffff;
+}
+
+/* Admin: peach sedikit lebih gelap */
+body.tema-admin {
+    --utama: #eaa380;
+    --utama-hover: #e39570;
+}
+
+/* ===== Header ===== */
+body .topbar,
+body .lp-header {
+    background: var(--utama) !important;
+    color: var(--utama-teks) !important;
+}
+
+body .topbar .brand,
+body .topbar .brand-sub,
+body .topbar .menu-btn,
+body .topbar .icon-btn,
+body .lp-header .lp-brand,
+body .lp-header .lp-nav a {
+    color: var(--utama-teks) !important;
+}
+
+body .lp-nav a::after { background: var(--utama-teks); }
+
+body .topbar .menu-btn:hover,
+body .topbar .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.35) !important;
+}
+
+body .topbar .profile { background: #fdf1ea !important; }
+body .topbar .profile-text strong,
+body .topbar .profile-text span,
+body .topbar .avatar { color: var(--utama-teks) !important; }
+body .topbar .avatar { border-color: var(--utama-teks) !important; }
+body .topbar .logout-top { background: #fff7f3 !important; color: #b91c1c !important; }
+body .lp-header .lp-masuk,
+body .lp-header .lp-masuk i { color: var(--utama-teks) !important; }
+
+/* ===== Sidebar semua peran memakai peach ===== */
+body .sidebar .side-link.active,
+body .bidang-sidebar .side-link.active,
+body.tema-penasihat .side-link.active {
+    background: var(--pendamping) !important;
+    color: var(--pendamping-teks) !important;
+}
+
+body .bidang-sidebar .side-link.active svg,
+body.tema-penasihat .side-link.active svg {
+    color: var(--pendamping-teks) !important;
+}
+
+body .bidang-sidebar .side-link:hover:not(.active):not(.menu-disabled),
+body.tema-penasihat .side-link:hover:not(.active) {
+    background: var(--pendamping-hover) !important;
+}
+
+body .bidang-sidebar .side-brand-icon,
+body.tema-penasihat .side-brand-icon {
+    background: var(--pendamping) !important;
+    color: var(--pendamping-teks) !important;
+}
+
+/* ===== Tombol utama ===== */
+body :is(.bidang-btn-tambah, .bidang-btn-simpan, .akun-btn-simpan, .btn-simpan, .tombol-utama:not(:disabled),
+    .program-search button, .pk-form-sekretariat .btn-primary, .skb-terapkan, .skb-pindah, .sj-buka, .sj-ya,
+    .ubah-keg-btn.utama, .sp-d-done, .password-tutup, .reset-ya, [data-ubah-kegiatan], .akun-page-nav .aktif) {
+    background: var(--utama) !important;
+    border-color: var(--utama) !important;
+    color: var(--utama-teks) !important;
+}
+
+body :is(.bidang-btn-tambah, .bidang-btn-simpan, .akun-btn-simpan, .btn-simpan, .tombol-utama:not(:disabled),
+    .program-search button, .pk-form-sekretariat .btn-primary, .skb-terapkan, .skb-pindah, .sj-buka, .sj-ya,
+    .ubah-keg-btn.utama, .sp-d-done, .password-tutup, .reset-ya, [data-ubah-kegiatan]):hover:not(:disabled) {
+    background: var(--utama-hover) !important;
+    border-color: var(--utama-hover) !important;
+}
+
+/* ===== Tombol berbahaya tetap merah ===== */
+body :is(.pk-btn-hapus, .hapus-keg-ya, .btn-danger, .hapus-ya, .agl-modal-hapus, [data-hapus-kegiatan]) {
+    background: var(--bahaya) !important;
+    border-color: var(--bahaya) !important;
+    color: var(--bahaya-teks) !important;
+}

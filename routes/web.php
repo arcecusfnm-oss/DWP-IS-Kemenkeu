@@ -468,3 +468,13 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->whereNumber('id')
             ->name('buka');
     });
+
+// Halaman pencatatan dan daftar SK, hanya Admin (B-128, T-076)
+Route::view('/admin/surat-keputusan', 'admin.surat-keputusan.index')
+    ->middleware(['auth', 'role:Admin', NoCache::class])
+    ->name('admin.surat-keputusan.index');
+
+// Halaman isi laporan kegiatan (B-053, T-157): Pimpinan Bidang dan Anggota Bidang
+Route::view('/laporan-kegiatan', 'laporan-kegiatan.index')
+    ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('laporan-kegiatan.index');

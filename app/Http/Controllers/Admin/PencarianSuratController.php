@@ -133,7 +133,11 @@ class PencarianSuratController extends Controller
     private function terapkanFilter($query, string $kolomTanggal, ?string $kata, ?string $dari, ?string $sampai): void
     {
         if ($kata !== null && $kata !== '') {
-            $query->where('perihal', 'like', "%{$kata}%");
+            $kolomNomor = $query->from === 'surat_keputusan' ? 'nomor_sk' : 'nomor_surat';
+            $query->where(function ($w) use ($kata, $kolomNomor) {
+                $w->where('perihal', 'like', "%{$kata}%")
+                    ->orWhere($kolomNomor, 'like', "%{$kata}%");
+            });
         }
 
         if ($dari !== null) {
