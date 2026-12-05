@@ -47,7 +47,7 @@
         .rv-batal { padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #8d3812; background: #fff; border: 1px solid #e6c9ba; border-radius: 8px; cursor: pointer; }
         .rv-ya { padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #8d3812; border: 1px solid #8d3812; border-radius: 8px; cursor: pointer; }
         .rv-ya:disabled { opacity: .6; cursor: wait; }
-        .rv-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 12px 18px; color: #1f6b3a; background: #e3f3e6; border: 1px solid #b9dfc1; border-radius: 10px; font-size: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .15); }
+        .rv-sukses { margin: 0 0 16px; } .rv-sukses-tetap { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 9999; max-width: calc(100vw - 24px); box-sizing: border-box; }
         @media (max-width: 480px) { .rv-aksi .rv-batal, .rv-aksi .rv-ya { flex: 1; } }
     </style>
 @endpush
@@ -158,12 +158,19 @@
                 if (pesanSukses) sessionStorage.removeItem('rvSukses');
             } catch (_) {}
             if (pesanSukses) {
-                const toast = document.createElement('div');
-                toast.className = 'rv-toast';
-                toast.setAttribute('role', 'status');
-                toast.textContent = pesanSukses;
-                document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 6000);
+                const notif = document.createElement('div');
+                notif.className = 'skb-pesan rv-sukses';
+                notif.setAttribute('role', 'status');
+                notif.textContent = pesanSukses;
+                const panel = document.querySelector('.akun-panel');
+                if (panel && panel.parentNode) {
+                    panel.parentNode.insertBefore(notif, panel);
+                } else {
+                    notif.classList.add('rv-sukses-tetap');
+                    document.body.appendChild(notif);
+                }
+                window.scrollTo({ top: 0 });
+                setTimeout(() => notif.remove(), 6000);
             }
         })();
     </script>
