@@ -44,9 +44,9 @@ class IsiLaporanKegiatanTest extends TestCase
         ]);
     }
 
-    private function buatProgram(int $idBidang, int $dibuatOleh): int
+    private function buatProgram(int $idBidang, int $dibuatOleh, array $ubah = []): int
     {
-        return DB::table('program_kerja')->insertGetId([
+        return DB::table('program_kerja')->insertGetId(array_merge([
             'id_bidang'        => $idBidang,
             'nama_program'     => 'Program Pengujian',
             'tujuan'            => 'Tujuan program test',
@@ -61,7 +61,7 @@ class IsiLaporanKegiatanTest extends TestCase
             'dibuat_oleh'       => $dibuatOleh,
             'created_at'         => now(),
             'updated_at'         => now(),
-        ], 'id_program_kerja');
+        ], $ubah), 'id_program_kerja');
     }
 
     private function buatKegiatan(int $idProgram, int $dibuatOleh, array $ubah = []): int
@@ -243,5 +243,51 @@ class IsiLaporanKegiatanTest extends TestCase
             ->assertUnauthorized();
 
         $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    // 9. AC 10: kegiatan dari program yang belum Disetujui ditolak
+    public function test_kegiatan_dari_program_belum_disetujui_ditolak(): void
+    {
+        foreach (['Diajukan', 'Perlu Revisi'] as $i => $status) {
+            $bidang   = $this->buatBidang('Bidang AC10 ' . $i);
+            $anggota  = $this->buatPengguna('Anggota Bidang', $bidang, 'ac10_' . $i);
+            $program  = $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => $status]);
+            $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+            $this->simpan($anggota, $this->dataValid(['id_kegiatan' => $kegiatan]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['id_kegiatan']);
+        }
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    // 10. AC 10: pesan galat menyebut syarat Disetujui, tanpa data tersimpan
+    public function test_pesan_galat_program_belum_disetujui_jelas(): void
+    {
+        $bidang   = $this->buatBidang('Bidang AC10 Pesan');
+        $anggota  = $this->buatPengguna('Anggota Bidang', $bidang, 'ac10_pesan');
+        $program  = $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Diajukan']);
+        $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+        $this->simpan($anggota, $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id_kegiatan.0', 'Laporan hanya dapat diisi untuk kegiatan pada program kerja yang sudah Disetujui');
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    // 11. Kontrol: program Disetujui tetap bisa dilaporkan
+    public function test_kegiatan_dari_program_disetujui_tetap_tersimpan(): void
+    {
+        $bidang   = $this->buatBidang('Bidang AC10 Setuju');
+        $anggota  = $this->buatPengguna('Anggota Bidang', $bidang, 'ac10_setuju');
+        $program  = $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Disetujui']);
+        $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+        $this->simpan($anggota, $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertCreated();
+
+        $this->assertDatabaseCount('laporan_kegiatan', 1);
     }
 }
