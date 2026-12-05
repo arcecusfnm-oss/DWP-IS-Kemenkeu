@@ -99,6 +99,11 @@ Route::get('/profil-saya', [ProfilSayaController::class, 'index'])
     ->middleware(['auth', NoCache::class])
     ->name('profil-saya');
 
+// T-051 (B-032): halaman formulir ubah profil
+Route::get('/profil-saya/ubah', [ProfilSayaController::class, 'ubah'])
+    ->middleware(['auth', NoCache::class])
+    ->name('profil-saya.ubah');
+
 // Foto Profil Saya: upload dan tampil milik sendiri, tanpa parameter ID
 Route::post('/profil-saya/foto', [ProfilSayaController::class, 'simpanFoto'])
     ->middleware(['auth', NoCache::class])
