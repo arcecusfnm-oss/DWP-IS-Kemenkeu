@@ -274,8 +274,10 @@
         </div>
     </div>
 
-    <div id="pjData" hidden data-kandidat='@json($kandidatPjSistem)'
-        data-buka='@json(old('bidang_asal_pj'))' data-lama='@json(old('id_pengguna'))'></div>
+    <div id="pjData" hidden
+        data-kandidat="{{ json_encode($kandidatPjSistem) }}"
+        data-buka="{{ json_encode(old('bidang_asal_pj')) }}"
+        data-lama="{{ json_encode(old('id_pengguna')) }}"></div>
 @endsection
 
 @push('styles')
@@ -287,6 +289,14 @@
 
         .bidang-aksi .ketua-btn {
             color: var(--coklat-tua);
+        }
+        .bidang-table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .bidang-aksi { white-space: nowrap; }
+
+        @media (max-width: 480px) {
+            .ketua-dialog { padding: 20px; }
+            .ketua-aksi .ketua-batal,
+            .ketua-aksi .ketua-simpan { flex: 1; }
         }
 
         .ketua-overlay {
