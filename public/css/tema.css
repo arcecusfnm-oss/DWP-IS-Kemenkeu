@@ -1,7 +1,7 @@
 /* T-151 (B-117): warna utama peach. Dimuat PALING AKHIR di setiap layout.
    Ganti warna cukup di blok variabel ini. */
 :root {
-    /* Warna utama (Pimpinan, Anggota, Penasihat, halaman publik) */
+    /* Warna utama (Pimpinan, Anggota, Penasihat) */
     --utama: #f4b99a;
     --utama-hover: #eeab88;
     --utama-teks: #3b2a25;
@@ -22,9 +22,8 @@ body.tema-admin {
     --utama-hover: #e39570;
 }
 
-/* ===== Header ===== */
-body .topbar,
-body .lp-header {
+/* ===== Header dashboard (peach) ===== */
+body .topbar {
     background: var(--utama) !important;
     color: var(--utama-teks) !important;
 }
@@ -32,13 +31,9 @@ body .lp-header {
 body .topbar .brand,
 body .topbar .brand-sub,
 body .topbar .menu-btn,
-body .topbar .icon-btn,
-body .lp-header .lp-brand,
-body .lp-header .lp-nav a {
+body .topbar .icon-btn {
     color: var(--utama-teks) !important;
 }
-
-body .lp-nav a::after { background: var(--utama-teks); }
 
 body .topbar .menu-btn:hover,
 body .topbar .icon-btn:hover {
@@ -51,8 +46,6 @@ body .topbar .profile-text span,
 body .topbar .avatar { color: var(--utama-teks) !important; }
 body .topbar .avatar { border-color: var(--utama-teks) !important; }
 body .topbar .logout-top { background: #fff7f3 !important; color: #b91c1c !important; }
-body .lp-header .lp-masuk,
-body .lp-header .lp-masuk i { color: var(--utama-teks) !important; }
 
 /* ===== Sidebar semua peran memakai peach ===== */
 body .sidebar .side-link.active,

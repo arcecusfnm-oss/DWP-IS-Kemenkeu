@@ -131,6 +131,7 @@
         @yield('content')
     </main>
 
+    @include('components.konfirmasi-keluar')
     <script src="{{ asset('js/admin.js') }}"></script>
     @stack('scripts')
 </body>

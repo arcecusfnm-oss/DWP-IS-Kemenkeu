@@ -109,6 +109,39 @@
         </div>
         <div class="lp-hakcipta">© 2026 DWP Kemenkeu. Hak Cipta Dilindungi.</div>
     </footer>
+
+    {{-- KONFIRMASI KELUAR: muncul kalau user yang masih login membuka beranda (mis. lewat tombol Back) --}}
+    @auth
+        @php
+            $tujuanDasbor = match (auth()->user()->peran?->nama_peran) {
+                'Admin'            => route('admin.dashboard'),
+                'Penasihat'        => route('penasihat.program-kerja.index'),
+                'Pimpinan Bidang',
+                'Anggota Bidang'   => route('program-kerja.bidang-saya'),
+                default            => '',
+            };
+        @endphp
+
+        <div class="reset-overlay" id="modalKeluarBack" role="dialog" aria-modal="true"
+            aria-labelledby="judulKeluarBack" data-tujuan="{{ $tujuanDasbor }}">
+            <div class="reset-dialog">
+                <div class="reset-ikon">
+                    <i class="bi bi-box-arrow-right" style="font-size:26px"></i>
+                </div>
+                <h3 id="judulKeluarBack">Yakin ingin keluar?</h3>
+                <p>Anda masih masuk ke sistem. Kembali ke beranda berarti Anda akan keluar dari akun ini.</p>
+                <div class="reset-aksi">
+                    <button type="button" class="reset-batal" id="keluarBackBatal">Batal</button>
+                    <button type="button" class="reset-ya" id="keluarBackYa">Ya, keluar</button>
+                </div>
+            </div>
+        </div>
+
+        <form id="formKeluarBack" method="POST" action="{{ route('logout') }}" hidden>
+            @csrf
+            <input type="hidden" name="tujuan" value="beranda">
+        </form>
+    @endauth
 @endsection
 
 @push('scripts')
@@ -123,4 +156,21 @@
     }, { threshold: 0.15 });
     items.forEach(el => io.observe(el));
 </script>
+@auth
+<script>
+    (function () {
+        var modal = document.getElementById('modalKeluarBack');
+        var tujuan = modal.dataset.tujuan;
+
+        document.getElementById('keluarBackBatal').addEventListener('click', function () {
+            if (tujuan) { location.replace(tujuan); }
+            else { modal.hidden = true; }
+        });
+
+        document.getElementById('keluarBackYa').addEventListener('click', function () {
+            document.getElementById('formKeluarBack').submit();
+        });
+    })();
+</script>
+@endauth
 @endpush

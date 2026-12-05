@@ -13,3 +13,27 @@ document.addEventListener('click', (e) => {
     sidebar.classList.remove('open');
   }
 });
+
+// Tahan tombol back di halaman utama tiap peran
+const halamanUtama = ['/admin/dashboard', '/penasihat/program-kerja', '/program-kerja/bidang-saya'];
+
+if (halamanUtama.includes(location.pathname)) {
+  const pasangPenahan = () => {
+    if (!history.state?.penahan) history.pushState({ penahan: true }, '');
+  };
+
+  pasangPenahan();
+  // Chrome/Edge bisa mengabaikan penahan yang dibuat sebelum user berinteraksi
+  document.addEventListener('click', () => {
+    history.replaceState({ penahan: true }, '');
+    history.pushState({ penahan: true }, '');
+  }, { once: true });
+
+  window.addEventListener('popstate', () => {
+    if (confirm('Anda masih masuk. Keluar dari akun?')) {
+      document.querySelector('.logout-top').closest('form').submit();
+    } else {
+      history.pushState({ penahan: true }, '');
+    }
+  });
+}
