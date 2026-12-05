@@ -17,7 +17,7 @@
         </div>
         <p class="rv-galat" id="rvGalat" role="alert" hidden></p>
         <div class="rv-aksi">
-            <button type="button" class="rv-batal" id="rvBatal">&larr; Batal</button>
+            <button type="button" class="rv-batal" id="rvBatal">Batal</button>
             <button type="submit" class="rv-ya" id="rvYa">Kembalikan untuk Revisi</button>
         </div>
     </form>
