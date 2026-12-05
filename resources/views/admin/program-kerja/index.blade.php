@@ -188,7 +188,7 @@
                             <th>{{ $antrean ? 'Tanggal Pengajuan' : 'Tanggal Mulai' }}</th>
                             <th>{{ $antrean ? 'Jadwal Pelaksanaan' : 'Tanggal Selesai' }}</th>
                             <th>Status</th>
-                            @if ($adalahAdmin) <th>{{ $antrean ? 'Aksi' : 'Surat' }}</th> @endif
+                            @if ($adalahAdmin) <th @class(['kolom-aksi' => $antrean])>{{ $antrean ? 'Aksi' : 'Surat' }}</th> @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -213,10 +213,18 @@
                                 @if ($adalahAdmin)
                                     <td>
                                         @if ($antrean)
-                                            <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}"
-                                                data-url="{{ route('admin.program-kerja.setujui', $p->id_program_kerja) }}">
-                                                Setujui
-                                            </button>
+                                            <div class="aksi-baris">
+                                                <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}"
+                                                    data-url="{{ route('admin.program-kerja.setujui', $p->id_program_kerja) }}">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Setujui
+                                                </button>
+                                                @if (strcasecmp((string) $p->status, 'Diajukan') === 0)
+                                                    <button type="button" class="rv-buka" data-nama="{{ $p->nama_program }}"
+                                                        data-url="{{ route('admin.program-kerja.revisi', $p->id_program_kerja) }}">
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Revisi
+                                                    </button>
+                                                @endif
+                                            </div>
                                         @else
                                             <button type="button" class="st-buka" data-nama="{{ $p->nama_program }}"
                                                 data-url="{{ route('api.tautan-surat-program.terkait', $p->id_program_kerja) }}">
@@ -290,6 +298,9 @@
 
     @if ($adalahAdmin)
         @include($antrean ? 'admin.program-kerja._setujui' : 'admin.program-kerja._surat-terkait')
+    @if ($antrean)
+        @include('admin.program-kerja._revisi')
+    @endif
     @endif
 
     @push('scripts')
@@ -316,6 +327,17 @@
 
     @push('styles')
         <style>
+            /* T-109: tombol Setujui dan Terapkan hijau (menimpa tema.css), Aksi sejajar */
+            html body .akun-filter .skb-terapkan,
+            html body .skb-tabel .sj-buka,
+            html body .sj-dialog .sj-ya { background: #1b4a15 !important; border-color: #1b4a15 !important; color: #fff !important; }
+            html body .akun-filter .skb-terapkan:hover,
+            html body .skb-tabel .sj-buka:hover,
+            html body .sj-dialog .sj-ya:hover { background: #183a14 !important; border-color: #183a14 !important; }
+            .aksi-baris { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+            .aksi-baris .sj-buka, .aksi-baris .rv-buka { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; margin: 0; padding: 6px 10px; font-size: 12px; line-height: 1.2; white-space: nowrap; border-radius: 7px; } .aksi-baris svg { width: 14px; height: 14px; flex-shrink: 0; }
+            .skb-tabel:has(th.kolom-aksi) { table-layout: auto; } .skb-tabel th.kolom-aksi { width: 1%; white-space: nowrap; } .skb-tabel:has(th.kolom-aksi) th:last-child, .skb-tabel:has(th.kolom-aksi) td:last-child { padding-right: 28px; }
+
             /* Hanya untuk elemen yang tidak ada di Kelola Akun */
             .skb-pindah { padding: 10px 16px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none; background: #7d4328; border-radius: 8px; }
             .skb-pesan { margin: 0 0 16px; padding: 12px 16px; color: #20491a; background: #e8f3e5; border: 1px solid #b9d9b2; border-radius: 8px; }
