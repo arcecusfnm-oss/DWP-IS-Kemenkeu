@@ -36,6 +36,8 @@ class ImporAnggotaService
             throw new RuntimeException('File tidak memiliki data anggota.');
         }
 
+        unset($baris[0]['__nomor_baris']);
+
         $header = array_map(fn ($nilai) => $this->normalisasiHeader($nilai), $baris[0]);
         $kolom = $this->petakanKolom($header);
 
@@ -53,6 +55,8 @@ class ImporAnggotaService
             fn ($item) => Str::upper(trim($item->nama_unit_kerja))
         );
 
+        $kunciDalamFile = [];
+
         $hasil = [
             'total' => 0,
             'berhasil' => 0,
@@ -64,23 +68,42 @@ class ImporAnggotaService
         ];
 
         foreach (array_slice($baris, 1) as $indeks => $nilaiBaris) {
-            $nomorBaris = $indeks + 2;
+            $nomorBaris = $nilaiBaris['__nomor_baris'] ?? ($indeks + 2);
+            unset($nilaiBaris['__nomor_baris']);
 
             if ($this->barisKosong($nilaiBaris)) {
                 continue;
             }
-
-            $hasil['total']++;
 
             $data = $this->ambilData($nilaiBaris, $kolom);
             $error = [];
 
             $nama = trim($data['nama']);
             $namaBidang = trim($data['bidang']);
+
+            // Lewati baris placeholder dropdown "Pilihan", bukan data anggota.
+            $adaDataNyata = false;
+
+            foreach ($data as $nilai) {
+                $nilai = trim((string) $nilai);
+
+                if ($nilai !== '' && Str::lower($nilai) !== 'pilihan') {
+                    $adaDataNyata = true;
+                    break;
+                }
+            }
+
+            if (! $adaDataNyata) {
+                continue;
+            }
+
+            $hasil['total']++;
+
             $namaUnit = trim($data['unit_kerja']);
             $posisi = trim($data['posisi']);
             $bekerja = trim($data['bekerja']);
             $email = trim($data['email']);
+            $nomorTelepon = trim($data['nomor_telepon']);
 
             if ($nama === '') {
                 $error[] = 'Nama Asli wajib diisi.';
@@ -121,6 +144,19 @@ class ImporAnggotaService
                 $error[] = 'Format email tidak valid.';
             }
 
+            if ($nomorTelepon !== '') {
+                $digitTelepon = preg_replace('/\D/', '', $nomorTelepon);
+
+                if (
+                    mb_strlen($nomorTelepon) > 20
+                    || ! preg_match('/^[0-9+().\-\s]+$/u', $nomorTelepon)
+                    || strlen($digitTelepon) < 8
+                    || strlen($digitTelepon) > 15
+                ) {
+                    $error[] = 'Nomor Telepon harus berisi 8–15 digit dan maksimal 20 karakter.';
+                }
+            }
+
             $tempatTanggal = $this->pecahTempatTanggal($data['tempat_tanggal']);
 
             if ($error !== []) {
@@ -134,10 +170,27 @@ class ImporAnggotaService
                 continue;
             }
 
+            $kunciDuplikat = $this->normalisasiNama($nama).'|'.$recordBidang->id_bidang;
+
+            if (isset($kunciDalamFile[$kunciDuplikat])) {
+                $hasil['gagal']++;
+                $hasil['baris_gagal'][] = [
+                    'baris' => $nomorBaris,
+                    'nama' => $nama,
+                    'alasan' => [
+                        'Nama Asli dan Bidang yang sama ditemukan lebih dari satu kali dalam file impor.',
+                    ],
+                ];
+
+                continue;
+            }
+
+            $kunciDalamFile[$kunciDuplikat] = true;
+
             try {
                 $statusImpor = DB::transaction(function () use (
                     $data, $recordBidang, $recordUnit, $tempatTanggal,
-                    $nama, $posisi, $bekerja, $email, $adminId
+                    $nama, $posisi, $bekerja, $email, $nomorTelepon, $adminId
                 ) {
                     $dataAnggota = [
                         'nama_panggilan' => $this->rapikanPanggilan($data['nama_panggilan']),
@@ -145,6 +198,7 @@ class ImporAnggotaService
                         'tanggal_lahir' => $tempatTanggal['tanggal'],
                         'alamat_lengkap' => $this->batasi($data['alamat'], 1000),
                         'email' => $email !== '' ? $email : null,
+                        'nomor_telepon' => $nomorTelepon !== '' ? $nomorTelepon : null,
                         'nama_suami' => $this->batasi($data['nama_suami'], 255),
                         'id_unit_kerja' => $recordUnit?->id_unit_kerja,
                         'tingkat_pendidikan' => $this->batasi($data['pendidikan'], 255),
@@ -180,7 +234,6 @@ class ImporAnggotaService
                         DB::table('anggota')->insert(array_merge($dataAnggota, [
                             'id_pengguna' => null,
                             'nama_lengkap' => $nama,
-                            'nomor_telepon' => null,
                             'id_bidang' => $recordBidang->id_bidang,
                             'status' => 'aktif',
                             'dibuat_oleh' => $adminId,
@@ -202,6 +255,7 @@ class ImporAnggotaService
                         'tanggal_lahir' => 'Tanggal Lahir',
                         'alamat_lengkap' => 'Alamat Lengkap',
                         'email' => 'Email',
+                        'nomor_telepon' => 'Nomor Telepon',
                         'nama_suami' => 'Nama Suami',
                         'id_unit_kerja' => 'Unit Kerja Suami',
                         'tingkat_pendidikan' => 'Tingkat Pendidikan',
@@ -274,7 +328,7 @@ class ImporAnggotaService
                     ];
                 }
             } catch (\Throwable $e) {
-                report($e);
+                // Jangan mencatat exception mentah karena dapat memuat data pribadi.
 
                 $hasil['gagal']++;
                 $hasil['baris_gagal'][] = [
@@ -316,6 +370,19 @@ class ImporAnggotaService
         }
 
         try {
+            $sampel = file_get_contents($path, false, null, 0, 8192);
+
+            if (
+                $sampel === false
+                || str_contains($sampel, "\0")
+                || preg_match('/[\x01-\x08\x0B\x0C\x0E-\x1F]/', $sampel)
+                || ! mb_check_encoding($sampel, 'UTF-8')
+            ) {
+                throw new RuntimeException(
+                    'File CSV berisi data non-teks atau encoding tidak didukung. Gunakan CSV berformat UTF-8.'
+                );
+            }
+
             $awal = fgets($handle);
 
             if ($awal === false) {
@@ -447,6 +514,7 @@ class ImporAnggotaService
 
             foreach ($sheetXml->xpath('//*[local-name()="sheetData"]/*[local-name()="row"]') ?: [] as $row) {
                 $nilaiBaris = [];
+                $nomorBarisExcel = (int) ($row['r'] ?? 0);
 
                 foreach ($row->xpath('./*[local-name()="c"]') ?: [] as $cell) {
                     $referensi = (string) $cell['r'];
@@ -485,12 +553,19 @@ class ImporAnggotaService
 
                     $hasil[] = array_replace(
                         array_fill(0, max(array_keys($nilaiBaris)) + 1, ''),
-                        $nilaiBaris
+                        $nilaiBaris,
+                        ['__nomor_baris' => $nomorBarisExcel > 0 ? $nomorBarisExcel : count($hasil) + 1]
                     );
                 }
             }
 
             return $hasil;
+        } catch (RuntimeException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            throw new RuntimeException(
+                'File XLSX rusak atau strukturnya tidak dapat dibaca. Silakan gunakan kembali template impor yang tersedia.'
+            );
         } finally {
             $zip->close();
         }
@@ -522,6 +597,7 @@ class ImporAnggotaService
             'instansi' => ['instansitempatbekerja'],
             'posisi' => ['posisidikepengurusan'],
             'bidang' => ['bidangdikepengurusan'],
+            'nomor_telepon' => ['nomortelepon', 'notelp', 'nohp', 'nomorhp', 'telepon'],
         ];
 
         $hasil = [];
@@ -558,6 +634,7 @@ class ImporAnggotaService
             'instansi' => $ambil('instansi'),
             'posisi' => $ambil('posisi'),
             'bidang' => $ambil('bidang'),
+            'nomor_telepon' => $ambil('nomor_telepon'),
         ];
     }
 

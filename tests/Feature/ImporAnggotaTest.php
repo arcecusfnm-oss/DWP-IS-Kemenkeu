@@ -91,6 +91,7 @@ class ImporAnggotaTest extends TestCase
             'Foto Close Up',
             'Posisi di Kepengurusan',
             'Bidang di Kepengurusan',
+            'Nomor Telepon',
         ];
     }
 
@@ -114,6 +115,7 @@ class ImporAnggotaTest extends TestCase
             '',
             'Ketua Bidang',
             'Ekonomi',
+            '081234567890',
         ];
     }
 
@@ -226,7 +228,7 @@ class ImporAnggotaTest extends TestCase
                 'id_bidang' => $bidang,
                 'id_unit_kerja' => $unit,
                 'posisi_kepengurusan' => 'Ketua Bidang',
-                'nomor_telepon' => null,
+                'nomor_telepon' => '081234567890',
                 'dibuat_oleh' => $admin->id_pengguna,
             ]);
         } finally {
@@ -265,7 +267,7 @@ class ImporAnggotaTest extends TestCase
             'id_bidang' => $bidang,
             'id_unit_kerja' => $unit,
             'posisi_kepengurusan' => 'Ketua Bidang',
-            'nomor_telepon' => null,
+            'nomor_telepon' => '081234567890',
             'dibuat_oleh' => $admin->id_pengguna,
             'status' => 'aktif',
         ]);
@@ -501,6 +503,101 @@ class ImporAnggotaTest extends TestCase
         });
 
         $this->assertDatabaseCount('anggota', 2);
+    }
+
+
+    public function test_impor_menolak_duplikasi_nama_dan_bidang_dalam_satu_file(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_duplikat_file');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $barisDuplikat = $this->barisValid();
+        $barisDuplikat[0] = '2';
+        $barisDuplikat[2] = 'Unit Kerja Lain';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $this->barisValid(),
+                $barisDuplikat,
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 2
+                && $hasil['berhasil'] === 1
+                && $hasil['gagal'] === 1
+                && $hasil['baris_gagal'][0]['baris'] === 3;
+        });
+
+        $this->assertDatabaseCount('anggota', 1);
+    }
+
+    public function test_impor_melewati_placeholder_pilihan_tetapi_menolak_nama_kosong(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_placeholder');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $barisPlaceholder = array_fill(0, count($this->headerTemplate()), '');
+        $barisPlaceholder[1] = 'Pilihan';
+        $barisPlaceholder[2] = 'Pilihan';
+        $barisPlaceholder[16] = 'Pilihan';
+
+        $barisNamaKosong = $this->barisValid();
+        $barisNamaKosong[0] = '3';
+        $barisNamaKosong[1] = '';
+        $barisNamaKosong[2] = 'DJP';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $barisPlaceholder,
+                $barisNamaKosong,
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 0
+                && $hasil['gagal'] === 1
+                && $hasil['baris_gagal'][0]['baris'] === 3;
+        });
+
+        $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_impor_menolak_nomor_telepon_dengan_format_tidak_valid(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_telepon_invalid');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $baris = $this->barisValid();
+        $baris[17] = 'nomor-telepon-tidak-valid';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            ['file' => $this->fileCsv([
+                $this->headerTemplate(),
+                $baris,
+            ])]
+        );
+
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            return $hasil['total'] === 1
+                && $hasil['berhasil'] === 0
+                && $hasil['gagal'] === 1
+                && str_contains(
+                    implode(' ', $hasil['baris_gagal'][0]['alasan']),
+                    'Nomor Telepon'
+                );
+        });
+
+        $this->assertDatabaseCount('anggota', 0);
     }
 
 }

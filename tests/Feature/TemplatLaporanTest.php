@@ -67,10 +67,19 @@ class TemplatLaporanTest extends TestCase
         return $this->buatPengguna('Admin', $username, null);
     }
 
-    /** Baris templat default lewat seeder (idempoten, jadi aman walau sudah ada baris). */
+    /** Membuat templat langsung sebagai data fixture pengujian. */
     private function siapkanTemplat(): object
     {
-        $this->seed(TemplatLaporanSeeder::class);
+        if (! $this->barisTemplat()) {
+            DB::table('template_laporan')->insert([
+                'label_judul_kegiatan' => 'Judul Kegiatan',
+                'label_tanggal_kegiatan' => 'Tanggal Kegiatan',
+                'label_penjelasan_singkat' => 'Penjelasan Singkat',
+                'label_dokumentasi' => 'Dokumentasi',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         return $this->barisTemplat();
     }
@@ -163,18 +172,12 @@ class TemplatLaporanTest extends TestCase
 
     // ===== AC 1: empat kolom templat =====
 
-    public function test_seeder_mengisi_empat_label_default_dan_idempoten(): void
+    public function test_seeder_tidak_membuat_templat_otomatis(): void
     {
         $this->seed(TemplatLaporanSeeder::class);
         $this->seed(TemplatLaporanSeeder::class);
 
-        $this->assertSame(1, DB::table('template_laporan')->count());
-
-        $templat = $this->barisTemplat();
-        $this->assertSame('Judul Kegiatan', $templat->label_judul_kegiatan);
-        $this->assertSame('Tanggal Kegiatan', $templat->label_tanggal_kegiatan);
-        $this->assertSame('Penjelasan Singkat', $templat->label_penjelasan_singkat);
-        $this->assertSame('Dokumentasi', $templat->label_dokumentasi);
+        $this->assertSame(0, DB::table('template_laporan')->count());
     }
 
     #[DataProvider('semuaPeran')]
@@ -204,6 +207,102 @@ class TemplatLaporanTest extends TestCase
             ->assertOk()
             ->assertJsonPath('label_judul_kegiatan', 'Judul Kegiatan')
             ->assertJsonPath('label_dokumentasi', 'Dokumentasi');
+    }
+
+    public function test_admin_dapat_membuka_halaman_daftar_templat(): void
+    {
+        $templat = $this->siapkanTemplat();
+
+        $this->actingAs($this->buatAdmin())
+            ->get(self::URL_HALAMAN_ADMIN)
+            ->assertOk()
+            ->assertSee('Kelola Templat Laporan')
+            ->assertSee('Templat Laporan Global')
+            ->assertSee('Judul Kegiatan')
+            ->assertSee('Tanggal Kegiatan')
+            ->assertSee('Penjelasan Singkat')
+            ->assertSee('Dokumentasi')
+            ->assertSee(route('admin.template-laporan.edit'));
+    }
+
+    public function test_admin_dapat_membuka_halaman_edit_templat(): void
+    {
+        $this->siapkanTemplat();
+
+        $this->actingAs($this->buatAdmin())
+            ->get(route('admin.template-laporan.edit'))
+            ->assertOk()
+            ->assertSee('Ubah Templat Laporan')
+            ->assertSee('Konfigurasi Kolom Laporan');
+    }
+
+    public function test_admin_dapat_menambahkan_templat_pertama_kali(): void
+    {
+        $admin = $this->buatAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.template-laporan.store'), $this->payload())
+            ->assertRedirect(self::URL_HALAMAN_ADMIN)
+            ->assertSessionHas('sukses', 'Templat laporan berhasil ditambahkan.');
+
+        $templat = $this->barisTemplat();
+
+        $this->assertNotNull($templat);
+        $this->assertSame('Judul Kegiatan', $templat->label_judul_kegiatan);
+        $this->assertSame('Tanggal Kegiatan', $templat->label_tanggal_kegiatan);
+        $this->assertSame('Penjelasan Singkat', $templat->label_penjelasan_singkat);
+        $this->assertSame('Dokumentasi', $templat->label_dokumentasi);
+        $this->assertSame((int) $admin->id_pengguna, (int) $templat->diubah_oleh);
+        $this->assertSame(1, DB::table('template_laporan')->count());
+    }
+
+    public function test_tambah_templat_dengan_validasi_gagal_kembali_ke_daftar(): void
+    {
+        $admin = $this->buatAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.template-laporan.store'), $this->payload([
+                'label_tanggal_kegiatan' => '',
+            ]))
+            ->assertRedirect(self::URL_HALAMAN_ADMIN)
+            ->assertSessionHasErrors([
+                'label_tanggal_kegiatan' => 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan',
+            ])
+            ->assertSessionHas(
+                'galat',
+                'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan'
+            );
+
+        $this->assertSame(0, DB::table('template_laporan')->count());
+    }
+
+    public function test_tidak_dapat_menambahkan_templat_jika_sudah_tersedia(): void
+    {
+        $this->siapkanTemplat();
+
+        $this->actingAs($this->buatAdmin())
+            ->post(route('admin.template-laporan.store'), $this->payload())
+            ->assertRedirect(self::URL_HALAMAN_ADMIN)
+            ->assertSessionHas(
+                'galat',
+                'Templat laporan sudah tersedia. Silakan ubah templat yang ada.'
+            );
+
+        $this->assertSame(1, DB::table('template_laporan')->count());
+    }
+
+    public function test_non_admin_tidak_dapat_membuka_halaman_pengelolaan_templat(): void
+    {
+        $this->siapkanTemplat();
+        $bidang = $this->buatBidang('Bidang akses templat');
+        $akun = $this->buatPengguna('Sekretariat', 'sekretariat.akses.templat', $bidang->id_bidang);
+
+        $this->actingAs($akun)
+            ->get(self::URL_HALAMAN_ADMIN)
+            ->assertForbidden();
+
+        $this->get(route('admin.template-laporan.edit'))
+            ->assertForbidden();
     }
 
     public function test_templat_belum_ada_menghasilkan_404_dengan_pesan_jelas(): void
@@ -382,7 +481,8 @@ class TemplatLaporanTest extends TestCase
             ->assertRedirect(self::URL_HALAMAN_ADMIN)
             ->assertSessionHasErrors([
                 'label_tanggal_kegiatan' => 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan',
-            ]);
+            ])
+            ->assertSessionHas('galat', 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan');
 
         $this->assertEquals($sebelum, $this->barisTemplat());
     }

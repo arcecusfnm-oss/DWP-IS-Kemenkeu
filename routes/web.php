@@ -414,8 +414,8 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
         Route::post('/', [LaporanKegiatanController::class, 'store'])->name('store');
     });
 
-// Halaman pengelolaan templat laporan kegiatan Admin (T-135)
-Route::view('/admin/laporan-kegiatan', 'admin.template-laporan.index')
+// Halaman daftar templat laporan kegiatan Admin (T-135)
+Route::get('/admin/laporan-kegiatan', [TemplatLaporanController::class, 'index'])
     ->middleware(['auth', 'role:Admin', NoCache::class])
     ->name('admin.laporan.templat');
 
@@ -429,6 +429,8 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->name('admin.template-laporan.')
     ->group(function () {
         Route::get('/', [TemplatLaporanController::class, 'show'])->name('show');
+        Route::get('/edit', [TemplatLaporanController::class, 'edit'])->name('edit');
+        Route::post('/', [TemplatLaporanController::class, 'store'])->name('store');
         Route::put('/', [TemplatLaporanController::class, 'update'])->name('update');
     });
 
