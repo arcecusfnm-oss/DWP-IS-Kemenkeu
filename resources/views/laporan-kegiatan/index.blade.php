@@ -5,6 +5,8 @@
 @section('content')
 <div class="content bidang-page lk-page">
 
+    <div class="kartu-besar">
+    @include('partials.kartu-besar')
     <div class="bidang-header-card">
         <div class="bidang-header">
             <div>
@@ -73,6 +75,7 @@
             <button type="submit" class="akun-btn-simpan" id="lkSimpan" disabled>Simpan sebagai Draf</button>
         </div>
     </form>
+    </div>
 
     <div class="bidang-card program-daftar-card">
         <div class="program-card-heading">
