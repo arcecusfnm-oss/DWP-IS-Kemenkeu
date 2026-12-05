@@ -214,7 +214,7 @@
                                     <td>
                                         @if ($antrean)
                                             <div class="aksi-baris">
-                                                <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}"
+                                                <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}" data-bidang="{{ $p->nama_bidang }}" data-tanggal="{{ $tgl($p->created_at ?? null) }}"
                                                     data-url="{{ route('admin.program-kerja.setujui', $p->id_program_kerja) }}">
                                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Setujui
                                                 </button>
@@ -241,32 +241,83 @@
 
             @if ($programKerja->isEmpty())
                 {{-- Empty state, di bawah header kolom --}}
-                <div class="akun-kosong">
-                    <div class="akun-kosong-ikon">
+                <div class="akun-kosong pk-kosong" role="status">
+                    @php
+                        $pkInfo = null;
+                        if ($antrean) {
+                            $pkJudul = $namaBidangDipilih ? 'Tidak ada program Diajukan pada bidang ini' : 'Tidak ada program yang menunggu persetujuan';
+                            if ($namaBidangDipilih) { $pkInfo = 'Pilih bidang lain atau tekan Atur Ulang untuk melihat seluruh antrean.'; }
+                        } elseif ($namaBidangDipilih) {
+                            $pkJudul = 'Belum ada program kerja';
+                            $pkInfo = 'Silakan pilih bidang lain melalui menu filter untuk meninjau data.';
+                        } elseif ($statusDipilih) {
+                            $pkJudul = 'Belum ada program kerja';
+                            $pkInfo = 'Pilih status lain atau atur ulang filter untuk meninjau data.';
+                        } else {
+                            $pkJudul = 'Belum ada program kerja';
+                        }
+                    @endphp
+
+                    <div class="akun-kosong-ikon pk-kosong-ikon">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                         </svg>
+                        <span class="pk-kosong-lencana" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+                            </svg>
+                        </span>
                     </div>
-                    <h3 class="serif">{{ $antrean ? 'Tidak ada program yang menunggu persetujuan' : 'Belum ada program kerja' }}</h3>
+
+                    <h3 class="serif">{{ $pkJudul }}</h3>
+
                     <p>
                         @if ($antrean)
-                            {{ $namaBidangDipilih ? 'Bidang ' . $namaBidangDipilih . ' tidak punya program berstatus Diajukan.' : 'Semua program yang diajukan sudah diproses.' }}
+                            @if ($namaBidangDipilih)
+                                Tidak ada usulan program kerja berstatus Diajukan untuk bidang
+                                <b class="pk-chip pk-chip-hijau">{{ $namaBidangDipilih }}</b> saat ini.
+                            @else
+                                Semua usulan program kerja sudah diproses. Usulan baru dari bidang akan muncul di sini.
+                            @endif
                         @elseif ($namaBidangDipilih)
-                            Tidak ada data program kerja untuk bidang <b>{{ $namaBidangDipilih }}</b>.
-                            Pilih bidang lain atau atur ulang filter.
+                            Tidak ada data program kerja untuk bidang
+                            <b class="pk-chip pk-chip-hijau">{{ $namaBidangDipilih }}</b> saat ini.
                         @elseif ($statusDipilih)
-                            Tidak ada program kerja berstatus <b>{{ $statusDipilih }}</b>.
-                            Pilih status lain atau atur ulang filter.
+                            Tidak ada program kerja berstatus
+                            <b class="pk-chip pk-chip-peach">{{ $statusDipilih }}</b> saat ini.
                         @else
                             Belum ada program kerja yang tercatat di bidang mana pun.
                         @endif
                     </p>
+
+                    @if ($pkInfo)
+                        <div class="pk-kosong-info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" />
+                            </svg>
+                            <span>{{ $pkInfo }}</span>
+                        </div>
+                    @endif
+
                     @if ($adaFilter)
                         <div class="akun-kosong-aksi">
                             <a href="{{ route($namaRouteIndex) }}" class="akun-btn-ghost">Atur Ulang Filter</a>
                         </div>
                     @endif
+
+                    <style>
+                        .pk-kosong-ikon { position: relative; }
+                        .pk-kosong-lencana { position: absolute; right: -4px; bottom: 2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #c2623a; color: #fff; border: 3px solid #fff; box-sizing: border-box; }
+                        .pk-kosong p { max-width: 520px; }
+                        .pk-chip { display: inline-block; padding: 2px 12px; margin: 0 2px; border-radius: 8px; font-size: 13px; font-weight: 700; line-height: 1.5; }
+                        .pk-chip-hijau { background: #d9f2e3; color: #1d6b3d; }
+                        .pk-chip-peach { background: #fde3d6; color: #8d3812; }
+                        .pk-kosong-info { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 10px 18px; max-width: 100%; border: 1px solid #f1cdbd; border-radius: 999px; background: #fff; font-size: 13px; color: #6b3a24; text-align: left; }
+                        .pk-kosong-info svg { flex: 0 0 auto; color: #c2623a; }
+                    </style>
                 </div>
             @endif
 

@@ -4,6 +4,8 @@
 
 @section('content')
 <div class="content akun-page template-page">
+    <div class="kartu-besar">
+    @include('partials.kartu-besar')
     <div class="bidang-header-card">
         <div class="bidang-header">
             <div>
@@ -13,73 +15,72 @@
         </div>
     </div>
 
-    <div class="template-card">
-        <div class="template-card-heading">
-            <div>
-                <h2>Konfigurasi Kolom Laporan</h2>
-                <p>Perubahan templat berlaku secara global untuk formulir laporan kegiatan berikutnya.</p>
-            </div>
-        </div>
-
-        <form
-            action="{{ $templat ? route('admin.template-laporan.update') : route('admin.template-laporan.store') }}"
-            method="POST"
-        >
+    <form action="{{ $templat ? route('admin.template-laporan.update') : route('admin.template-laporan.store') }}"
+              method="POST"
+              class="akun-form pk-form {{ $errors->any() ? 'ada-error' : '' }}"
+              novalidate>
             @csrf
             @if ($templat)
                 @method('PUT')
             @endif
 
-            <div class="template-fields">
-                @php
-                    $fields = [
-                        'label_judul_kegiatan' => 'Judul Kegiatan',
-                        'label_tanggal_kegiatan' => 'Tanggal Kegiatan',
-                        'label_penjelasan_singkat' => 'Penjelasan Singkat',
-                        'label_dokumentasi' => 'Dokumentasi',
-                    ];
-
-                    $descriptions = [
-                        'label_judul_kegiatan' => 'Nama kolom judul kegiatan pada formulir laporan.',
-                        'label_tanggal_kegiatan' => 'Nama kolom tanggal pelaksanaan kegiatan.',
-                        'label_penjelasan_singkat' => 'Nama kolom penjelasan atau deskripsi kegiatan.',
-                        'label_dokumentasi' => 'Nama kolom dokumentasi kegiatan.',
-                    ];
-                @endphp
-
-                @foreach ($fields as $field => $label)
-                    <div class="template-field">
-                        <label for="{{ $field }}">{{ $label }}</label>
-                        <input
-                            type="text"
-                            id="{{ $field }}"
-                            name="{{ $field }}"
-                            maxlength="255"
-                            required
-                            value="{{ old($field, $templat->$field ?? '') }}"
-                            @error($field) aria-invalid="true" @enderror
-                        >
-
-                        @error($field)
-                            <p class="akun-error" role="alert">
-                                <x-icon name="x-circle" :size="14" />
-                                <span>{{ $message }}</span>
-                            </p>
-                        @enderror
-
-                        <small>{{ $descriptions[$field] }}</small>
-                    </div>
-                @endforeach
+            <div class="akun-form-judul">
+                <div class="pk-judul-wrap">
+                    <h2><i></i> Konfigurasi Kolom Laporan</h2>
+                    <p class="akun-hint">Perubahan templat berlaku secara global untuk formulir laporan kegiatan berikutnya.</p>
+                </div>
+                <span>* Kolom wajib diisi</span>
             </div>
 
-            <div class="template-actions">
-                <a href="{{ route('admin.laporan.templat') }}" class="akun-btn-batal">
-                    Batal
-                </a>
+            @if ($errors->any())
+                <div class="akun-alert-error" role="alert">
+                    <x-icon name="x-circle" :size="22" />
+                    <div>
+                        <strong>Periksa kembali isian Anda.</strong>
+                        <span>Terdapat beberapa kolom yang belum diisi dengan benar.</span>
+                    </div>
+                </div>
+            @endif
 
-                <button type="submit" class="akun-btn-simpan">
-                    {{ $templat ? 'Simpan Perubahan' : 'Simpan Templat' }}
-                </button>
+            @php
+                $fields = [
+                    'label_judul_kegiatan' => 'Judul Kegiatan',
+                    'label_tanggal_kegiatan' => 'Tanggal Kegiatan',
+                    'label_penjelasan_singkat' => 'Penjelasan Singkat',
+                    'label_dokumentasi' => 'Dokumentasi',
+                ];
+
+                $descriptions = [
+                    'label_judul_kegiatan' => 'Nama kolom judul kegiatan pada formulir laporan.',
+                    'label_tanggal_kegiatan' => 'Nama kolom tanggal pelaksanaan kegiatan.',
+                    'label_penjelasan_singkat' => 'Nama kolom penjelasan atau deskripsi kegiatan.',
+                    'label_dokumentasi' => 'Nama kolom dokumentasi kegiatan.',
+                ];
+            @endphp
+
+            @foreach (collect($fields)->chunk(2) as $baris)
+                <div class="akun-baris">
+                    @foreach ($baris as $field => $label)
+                        <div class="akun-field {{ $errors->has($field) ? 'has-error' : '' }}">
+                            <label for="{{ $field }}">{{ $label }} <em>*</em></label>
+                            <div class="akun-input">
+                                <input type="text" id="{{ $field }}" name="{{ $field }}" maxlength="255"
+                                       value="{{ old($field, $templat->$field ?? '') }}"
+                                       @error($field) aria-invalid="true" @enderror>
+                            </div>
+                            @error($field)
+                                <p class="akun-error" role="alert"><x-icon name="x-circle" :size="14" /> {{ $message }}</p>
+                            @else
+                                <p class="akun-hint">{{ $descriptions[$field] }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+            @endforeach
+
+            <div class="akun-form-aksi">
+                <a href="{{ route('admin.laporan.templat') }}" class="akun-btn-batal">&larr; Batal</a>
+                <button type="submit" class="akun-btn-simpan">{{ $templat ? 'Simpan Perubahan' : 'Simpan Templat' }}</button>
             </div>
         </form>
     </div>
@@ -187,5 +188,10 @@
             flex-direction: column-reverse;
         }
     }
+    .kartu-besar .template-card { padding: 18px 8px 8px; background: transparent; border: 0; box-shadow: none; }
+    /* pk-templat-rapi: jarak teks bantuan dan isi kolom tanpa ikon */
+    .kartu-besar .akun-form > .akun-hint { margin: 4px 0 22px; }
+    .kartu-besar .akun-form .akun-input input[type="text"] { padding-left: 16px; }
+    .kartu-besar .pk-judul-wrap .akun-hint { margin: 4px 0 0 24px; }
 </style>
 @endpush

@@ -41,9 +41,6 @@
 <style>
     .ubs { --ink:#3a2a22; --muted:#877368; --line:#f1d5c7; --fill:#fff1ea; --brand:#8d3812; --aksen:#c2653d; color:var(--ink); }
     .ubs *, .ubs *::before, .ubs *::after { box-sizing:border-box; }
-    .ubs-crumb { display:flex; align-items:center; gap:6px; margin:0 0 8px; font-size:13px; color:var(--muted); }
-    .ubs-crumb a { color:var(--muted); text-decoration:none; }
-    .ubs-crumb a:hover { color:var(--brand); }
     .ubs-head, .ubs-card { background:#fff; border:1px solid var(--line); border-radius:14px; }
     .ubs-head { overflow:hidden; margin-bottom:16px; }
     .ubs-garis { height:4px; background:linear-gradient(90deg,#a5471f 0 33.33%,#f58b5e 33.33% 66.66%,#2e5b2a 66.66% 100%); }
@@ -97,17 +94,13 @@
         .ubs-judul { font-size:22px; }
         .ubs-btn-batal, .ubs-btn-simpan { flex:1 1 100%; }
     }
+    .ubs-info ul { margin:6px 0 0; padding-left:18px; }
+    .ubs-info li + li { margin-top:4px; }
 </style>
 @endpush
 
 @section('content')
 <div class="content ubs">
-    <nav class="ubs-crumb" aria-label="Breadcrumb">
-        <a href="{{ route('surat.index', ['jenis' => 'keluar']) }}">Persuratan</a>
-        <span aria-hidden="true">/</span>
-        <span>Catat Surat Keluar</span>
-    </nav>
-
     <header class="ubs-head">
         <div class="ubs-garis" aria-hidden="true"></div>
         <div class="ubs-head-isi">
