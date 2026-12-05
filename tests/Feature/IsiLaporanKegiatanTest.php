@@ -290,4 +290,83 @@ class IsiLaporanKegiatanTest extends TestCase
 
         $this->assertDatabaseCount('laporan_kegiatan', 1);
     }
+
+    private function siapkanTemplat(): void
+    {
+        if (DB::table('template_laporan')->exists()) {
+            return;
+        }
+
+        $data = [
+            'label_judul_kegiatan'     => 'Judul Kegiatan',
+            'label_tanggal_kegiatan'   => 'Tanggal Kegiatan',
+            'label_penjelasan_singkat' => 'Penjelasan Singkat',
+            'label_dokumentasi'        => 'Dokumentasi',
+        ];
+
+        foreach (['created_at', 'updated_at'] as $kolom) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('template_laporan', $kolom)) {
+                $data[$kolom] = now();
+            }
+        }
+
+        DB::table('template_laporan')->insert($data);
+    }
+
+    private function idKegiatanPadaFormulir(Pengguna $pengguna): array
+    {
+        $res = $this->actingAs($pengguna)
+            ->getJson(route('api.laporan-kegiatan.formulir'));
+
+        $res->assertOk();
+
+        return collect($res->json('kegiatan'))
+            ->pluck('id_kegiatan')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    // 12. AC 10: pilihan kegiatan hanya dari program Disetujui
+    public function test_formulir_hanya_memuat_kegiatan_program_disetujui(): void
+    {
+        $this->siapkanTemplat();
+
+        $bidang  = $this->buatBidang('Bidang Formulir AC10');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'formulir_ac10');
+
+        $setuju   = (int) $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Disetujui']),
+            $anggota->id_pengguna
+        );
+        $diajukan = (int) $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Diajukan']),
+            $anggota->id_pengguna
+        );
+        $revisi   = (int) $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Perlu Revisi']),
+            $anggota->id_pengguna
+        );
+
+        $ids = $this->idKegiatanPadaFormulir($anggota);
+
+        $this->assertContains($setuju, $ids);
+        $this->assertNotContains($diajukan, $ids);
+        $this->assertNotContains($revisi, $ids);
+    }
+
+    // 13. AC 10: bidang tanpa program Disetujui mendapat pilihan kosong
+    public function test_formulir_kosong_bila_tidak_ada_program_disetujui(): void
+    {
+        $this->siapkanTemplat();
+
+        $bidang  = $this->buatBidang('Bidang Formulir Kosong AC10');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'formulir_kosong_ac10');
+
+        $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna, ['status' => 'Diajukan']),
+            $anggota->id_pengguna
+        );
+
+        $this->assertSame([], $this->idKegiatanPadaFormulir($anggota));
+    }
 }
