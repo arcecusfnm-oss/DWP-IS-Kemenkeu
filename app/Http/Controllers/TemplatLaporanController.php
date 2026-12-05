@@ -226,9 +226,9 @@ class TemplatLaporanController extends Controller
             ], 422);
         }
 
-        return redirect()->route('admin.laporan.templat')
+        return redirect()->route('admin.template-laporan.edit')
             ->withErrors($validator)
-            ->with('galat', $validator->errors()->first());
+            ->withInput();
     }
 
     private function templat(): ?object

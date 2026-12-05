@@ -264,14 +264,10 @@ class TemplatLaporanTest extends TestCase
             ->post(route('admin.template-laporan.store'), $this->payload([
                 'label_tanggal_kegiatan' => '',
             ]))
-            ->assertRedirect(self::URL_HALAMAN_ADMIN)
+            ->assertRedirect(route('admin.template-laporan.edit'))
             ->assertSessionHasErrors([
                 'label_tanggal_kegiatan' => 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan',
-            ])
-            ->assertSessionHas(
-                'galat',
-                'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan'
-            );
+            ]);
 
         $this->assertSame(0, DB::table('template_laporan')->count());
     }
@@ -478,11 +474,10 @@ class TemplatLaporanTest extends TestCase
         $this->actingAs($this->buatAdmin())
             ->from(self::URL_HALAMAN_ADMIN)
             ->put(self::URL_ADMIN, $this->payload(['label_tanggal_kegiatan' => '']))
-            ->assertRedirect(self::URL_HALAMAN_ADMIN)
+            ->assertRedirect(route('admin.template-laporan.edit'))
             ->assertSessionHasErrors([
                 'label_tanggal_kegiatan' => 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan',
-            ])
-            ->assertSessionHas('galat', 'Kolom Tanggal Kegiatan wajib ada, labelnya tidak boleh dikosongkan');
+            ]);
 
         $this->assertEquals($sebelum, $this->barisTemplat());
     }

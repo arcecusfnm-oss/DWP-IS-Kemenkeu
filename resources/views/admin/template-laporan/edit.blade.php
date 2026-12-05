@@ -32,16 +32,6 @@
                 <span>* Kolom wajib diisi</span>
             </div>
 
-            @if ($errors->any())
-                <div class="akun-alert-error" role="alert">
-                    <x-icon name="x-circle" :size="22" />
-                    <div>
-                        <strong>Periksa kembali isian Anda.</strong>
-                        <span>Terdapat beberapa kolom yang belum diisi dengan benar.</span>
-                    </div>
-                </div>
-            @endif
-
             @php
                 $fields = [
                     'label_judul_kegiatan' => 'Judul Kegiatan',
