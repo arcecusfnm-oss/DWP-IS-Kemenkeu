@@ -94,6 +94,12 @@ class ProfilSayaController extends Controller
         ]);
     }
 
+    // T-051 (B-032): halaman formulir ubah profil, memakai data yang sama dengan Profil Saya
+    public function ubah()
+    {
+        return view('profil-saya.ubah', $this->index()->getData());
+    }
+
     public function simpanFoto(Request $request)
     {
         $request->validate([

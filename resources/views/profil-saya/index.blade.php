@@ -42,6 +42,13 @@
         </div>
     </div>
 
+    @if (session('sukses'))
+        <div class="ps-alert ps-alert-ok" role="status">{{ session('sukses') }}</div>
+    @endif
+    @if (session('galat'))
+        <div class="ps-alert ps-alert-err" role="alert">{{ session('galat') }}</div>
+    @endif
+
     @if (! $anggota)
         <div class="ps-kartu ps-kosong" role="status">
             Data anggota belum tersedia, hubungi Admin
@@ -83,7 +90,9 @@
                 @endforeach
 
                 {{-- Slot tombol "Ubah Profil": diisi di T-051 (B-032), jangan dibuat di T-046 --}}
-                <div class="ps-aksi"></div>
+                <div class="ps-aksi">
+                    <a href="{{ route('profil-saya.ubah') }}" class="ps-btn ps-btn-utama" id="psUbah"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Ubah Profil</a>
+                </div>
             </div>
         </div>
     @endif
@@ -131,5 +140,61 @@
         .ps-tabel th { margin-bottom: 2px; font-size: .8rem; overflow-wrap: normal; }
         .ps-aksi { flex-wrap: wrap; padding: 0 12px 12px; }
     }
+
+    .ps-alert { margin-top: 12px; padding: 12px 16px; border-radius: 10px; font-size: .92rem; }
+    .ps-alert-ok { background: #E8F3E6; color: #2F5D2A; border: 1px solid #c9e0c4; }
+    .ps-alert-err { background: #FDEDE8; color: #8C3B22; border: 1px solid #f3c9bb; }
+    .ps-alert-form { margin: 16px 20px 0; }
+    #psBaca[hidden], .ps-form[hidden] { display: none; }
+    .ps-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 20px; border-radius: 8px; border: 1px solid transparent; font: 600 .9rem "Inter", sans-serif; cursor: pointer; }
+    .ps-btn-utama { background: #2F5D2A; color: #fff; }
+    .ps-btn-utama:disabled { opacity: .5; cursor: not-allowed; }
+    .ps-btn-batal { background: #fff; color: #5b4a42; border-color: #d9c9c0; }
+    .ps-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; padding: 20px; }
+    .ps-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .ps-lebar, .ps-kunci-judul { grid-column: 1 / -1; }
+    .ps-field label { font-size: .85rem; font-weight: 600; color: #65615c; }
+    .ps-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e9d8d0; border-radius: 8px; background: #fff; color: #2f2520; font: inherit; }
+    .ps-input:focus { outline: none; border-color: #C8643B; box-shadow: 0 0 0 3px rgba(200, 100, 59, .16); }
+    .ps-input:disabled { background: #f6f1ed; color: #65615c; cursor: not-allowed; }
+    .ps-invalid { border-color: #d4351c; background: #fff5f2; }
+    .ps-error { color: #b42318; font-size: .8rem; font-weight: 600; }
+    .ps-bantu { color: #8a7f78; font-size: .78rem; }
+    .ps-kunci-judul { margin-top: 8px; padding-top: 16px; border-top: 1px solid #f0ded5; color: #8C3B22; font-size: .82rem; font-weight: 600; }
+    .ps-form-aksi { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 20px; }
+    @media (max-width: 768px) {
+        .ps-form-grid { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+        .ps-form-aksi { padding: 0 14px 16px; }
+        .ps-form-aksi .ps-btn { flex: 1; }
+        .ps-alert-form { margin: 14px 14px 0; }
+    }
+    /* T-051 tema admin: warna dan font mengikuti halaman admin */
+    .ps-foto { border-color: var(--coklat-tua, #5c2a12); }
+    .ps-foto-kosong { color: var(--coklat-tua, #5c2a12); border-color: var(--coklat-tua, #5c2a12); }
+    .ps-nama { font-family: "Inter", sans-serif; font-size: 20px; font-weight: 600; color: var(--ink, #3b2a25); }
+    .ps-posisi { color: #78665d; font-size: 14px; }
+
+    .ps-panel { position: relative; background: #fff; border: 1px solid #f1e3dc; border-radius: 14px; overflow: hidden; }
+    .ps-panel::before { content: ""; display: block; height: 4px; background: linear-gradient(90deg, #f3d5c6, #c2653d, #f3d5c6); }
+    .ps-panel section + section { border-top: 1px solid #f1e3dc; }
+    .ps-judul { padding: 14px 24px; background: #fbf5f0; border-bottom: 1px solid #f1e3dc; color: var(--ink, #3b2a25); font-family: "Inter", sans-serif; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .ps-tabel-wrap { padding: 0 24px; }
+    .ps-tabel th { color: var(--ink, #3b2a25); font-size: 14px; font-weight: 600; }
+    .ps-tabel td { color: var(--ink, #2f2520); font-size: 14px; }
+    .ps-tabel th, .ps-tabel td { border-bottom-color: #f3e8e1; }
+
+    .ps-btn { gap: 8px; font-family: "Inter", sans-serif; }
+    .ps-btn-utama { background: #eaa380; border-color: #eaa380; color: #3b2a25; }
+    .ps-btn-utama:hover:not(:disabled) { background: #e39570; border-color: #e39570; }
+    .ps-btn-batal { background: #fff; border-color: #eadbd3; color: var(--coklat-tua, #5c2a12); }
+    .ps-field label { color: var(--coklat-tua, #5c2a12); font-size: 14px; }
+    .ps-input { border-color: #e9d8d0; color: var(--ink, #2f2520); }
+    .ps-input:disabled { background: #faf4ef; color: #78665d; }
+    .ps-kunci-judul { border-top-color: #f1e3dc; color: #78665d; }
+    @media (max-width: 768px) {
+        .ps-judul { padding: 12px 16px; }
+        .ps-tabel-wrap { padding: 0 12px; }
+    }
+    a.ps-btn { text-decoration: none; }
 </style>
 @endpush
