@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  * Akses    : Pimpinan Bidang dan Anggota Bidang (aturan sementara sama dengan program kerja),
  *            dijaga middleware role di routes/web.php.
  * Kegiatan : hanya kegiatan pada program kerja bidang akun yang masuk.
+ *            Hanya program kerja berstatus Disetujui yang kegiatannya dapat dilaporkan (AC 10).
  *            id_bidang dan dibuat_oleh dari request tidak pernah dibaca.
  * Status   : laporan baru selalu Draf.
  * Tanggal  : tidak boleh lebih dari hari ini (asumsi tim).
@@ -61,6 +62,7 @@ class LaporanKegiatanController extends Controller
             $kegiatan = DB::table('kegiatan')
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                 ->where('program_kerja.id_bidang', $idBidang)
+                ->where('program_kerja.status', 'Disetujui')
                 ->whereNull('kegiatan.dihapus_pada')
                 ->orderByDesc('kegiatan.tanggal_mulai')
                 ->orderByDesc('kegiatan.id_kegiatan')
@@ -182,7 +184,7 @@ class LaporanKegiatanController extends Controller
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                 ->where('kegiatan.id_kegiatan', $data['id_kegiatan'])
                 ->whereNull('kegiatan.dihapus_pada')
-                ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang']);
+                ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang', 'program_kerja.status']);
 
             if (! $kegiatan || (int) $kegiatan->id_bidang !== (int) $idBidang) {
                 if ($kegiatan) {
@@ -197,6 +199,13 @@ class LaporanKegiatanController extends Controller
                 // Pesan sama untuk "tidak ada" dan "bidang lain" agar tidak membocorkan data.
                 throw ValidationException::withMessages([
                     'id_kegiatan' => 'Kegiatan tidak valid',
+                ]);
+            }
+
+            // AC 10: hanya kegiatan dari program kerja yang sudah Disetujui.
+            if (strcasecmp((string) $kegiatan->status, 'Disetujui') !== 0) {
+                throw ValidationException::withMessages([
+                    'id_kegiatan' => 'Laporan hanya dapat diisi untuk kegiatan pada program kerja yang sudah Disetujui',
                 ]);
             }
 
