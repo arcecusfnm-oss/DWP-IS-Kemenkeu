@@ -21,6 +21,8 @@
 <div class="content bidang-page">
 
     {{-- HEADER --}}
+    <div class="kartu-besar">
+    @include('partials.kartu-besar')
     <div class="bidang-header-card">
         <div class="bidang-header">
             <div>
@@ -170,10 +172,11 @@
         </div>
 
         <div class="akun-form-aksi">
-            <a href="{{ $terkunci ? route('program-kerja.bidang-saya') : route('kegiatan.index') }}" class="akun-btn-batal">Batal</a>
+            <a href="{{ $terkunci ? route('program-kerja.bidang-saya') : route('kegiatan.index') }}" class="akun-btn-batal">&larr; Batal</a>
             <button type="submit" class="akun-btn-simpan">Simpan</button>
         </div>
     </form>
+    </div>
 </div>
 @endsection
 
