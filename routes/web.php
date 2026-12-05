@@ -37,17 +37,16 @@ use App\Http\Controllers\Admin\SetujuiProgramKerjaController;
 use App\Http\Controllers\ProgramKerjaSekretariatController;
 use App\Http\Controllers\PemasukanController;
 
-// Halaman utama (publik)
-Route::view('/', 'landing')
+// Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
+Route::get('/', [LoginController::class, 'beranda'])
     ->middleware(NoCache::class)
     ->name('beranda');
 
-// Halaman login
+// Halaman login (tanpa 'guest': akun yang sudah masuk ditangani di showLogin)
 Route::get('/login', [LoginController::class, 'showLogin'])
-    ->middleware('guest')
     ->name('login');
 
-// Proses login
+// Proses login (tetap pakai 'guest')
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('guest')
     ->name('login.process');

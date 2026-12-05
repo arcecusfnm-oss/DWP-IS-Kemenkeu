@@ -22,8 +22,28 @@ class LoginController extends Controller
         private readonly LogLoginRepository $logLoginRepository // T-13
     ) {}
 
+    public function beranda()
+    {
+        if (Auth::check()) {
+            $tujuan = $this->arahkanSetelahLogin(Auth::user());
+
+            // Peran tanpa dasbor tujuannya beranda, jadi jangan di-redirect (bisa loop)
+            if ($tujuan->getTargetUrl() !== route('beranda')) {
+                return $tujuan->with('konfirmasi_keluar', true);
+            }
+        }
+
+        return view('landing');
+    }
+
     public function showLogin(Request $request)
     {
+        // Sudah login tapi membuka /login (mis. tombol Back): kembali ke dasbor + konfirmasi keluar
+        if (Auth::check()) {
+            return $this->arahkanSetelahLogin(Auth::user())
+                ->with('konfirmasi_keluar', true);
+        }
+
         $username = $request->session()->get('login_throttle_username');
 
         if ($username) {
@@ -207,14 +227,7 @@ class LoginController extends Controller
             null
         );
 
-        return match ($pengguna->peran->nama_peran) {
-            'Admin'            => redirect()->route('admin.dashboard'),
-            
-            'Penasihat'        => redirect()->route('penasihat.program-kerja.index'),
-            'Pimpinan Bidang',
-            'Anggota Bidang'   => redirect()->route('program-kerja.bidang-saya'),
-            default            => redirect()->route('beranda'),
-        };
+        return $this->arahkanSetelahLogin($pengguna);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -235,7 +248,25 @@ class LoginController extends Controller
             Cookie::forget(config('session.cookie'))
         );
 
+        if ($request->input('tujuan') === 'beranda') {
+            return redirect()->route('beranda');
+        }
+
         return redirect()->route('login');
+    }
+
+    /**
+     * Halaman tujuan setelah login, sesuai peran.
+     */
+    private function arahkanSetelahLogin(Pengguna $pengguna): RedirectResponse
+    {
+        return match ($pengguna->peran->nama_peran) {
+            'Admin'            => redirect()->route('admin.dashboard'),
+            'Penasihat'        => redirect()->route('penasihat.program-kerja.index'),
+            'Pimpinan Bidang',
+            'Anggota Bidang'   => redirect()->route('program-kerja.bidang-saya'),
+            default            => redirect()->route('beranda'),
+        };
     }
 
     /**
@@ -261,7 +292,8 @@ class LoginController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-            LogKeamanan::catat(
+
+        LogKeamanan::catat(
             'login',
             $berhasil ? 'berhasil' : 'gagal',
             $request,
