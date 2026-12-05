@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -439,15 +439,23 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::put('/', [TemplatLaporanController::class, 'update'])->name('update');
     });
 
-// Tautan surat masuk ke program kerja (B-040, T-068): Admin dan Sekretariat
+// Tautan surat masuk ke program kerja (B-040, T-068)
+// Melihat surat terkait pada halaman program: Admin dan Sekretariat (AC 2)
 Route::middleware(['auth', AksesPersuratan::class, NoCache::class])
+    ->prefix('api')
+    ->name('api.tautan-surat-program.')
+    ->group(function () {
+        Route::get('/program-kerja/{idProgram}/surat-terkait', [TautanSuratProgramController::class, 'suratTerkait'])
+            ->whereNumber('idProgram')->name('terkait');
+    });
+
+// Menautkan dan melepas tautan: hanya Admin (AC 5)
+Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->prefix('api')
     ->name('api.tautan-surat-program.')
     ->group(function () {
         Route::get('/surat-masuk/program-kerja-pilihan', [TautanSuratProgramController::class, 'pilihan'])
             ->name('pilihan');
-        Route::get('/program-kerja/{idProgram}/surat-terkait', [TautanSuratProgramController::class, 'suratTerkait'])
-            ->whereNumber('idProgram')->name('terkait');
         Route::put('/surat-masuk/{id}/program-kerja', [TautanSuratProgramController::class, 'tautkan'])
             ->whereNumber('id')->name('tautkan');
         Route::delete('/surat-masuk/{id}/program-kerja', [TautanSuratProgramController::class, 'lepas'])

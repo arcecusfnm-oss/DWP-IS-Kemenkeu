@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * B-040 (T-068): tautkan dan lepas tautan surat masuk ke program kerja.
  *
- * - Akses : Admin dan bidang Sekretariat (middleware AksesPersuratan di routes/web.php),
- *           sama dengan fitur surat lainnya.
+ * - Akses : tautkan, lepas, dan pilihan program hanya Admin (role:Admin, AC 5 B-040);
+ *           melihat surat terkait pada halaman program: Admin dan Sekretariat (AksesPersuratan).
  * - Tautan: hanya surat masuk. Pilihan program kerja hanya dari program yang ada
  *           (nilai bebas ditolak). Melepas tautan tidak menghapus catatan surat.
  */
