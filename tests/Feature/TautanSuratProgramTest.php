@@ -321,4 +321,61 @@ class TautanSuratProgramTest extends TestCase
             ->getJson(route('api.tautan-surat-program.pilihan'))
             ->assertForbidden();
     }
+
+    public function test_sekretariat_tidak_dapat_melihat_pilihan_program_kerja(): void
+    {
+        $this->actingAs($this->sekretariat())
+            ->getJson(route('api.tautan-surat-program.pilihan'))
+            ->assertForbidden();
+    }
+
+    public function test_sekretariat_tidak_dapat_menautkan_surat_ke_program_kerja(): void
+    {
+        $admin = $this->admin();
+        $program = $this->program($admin);
+        $surat = $this->surat($admin);
+
+        $this->actingAs($this->sekretariat())
+            ->putJson(route('api.tautan-surat-program.tautkan', ['id' => $surat]), [
+                'id_program_kerja' => $program,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('surat_masuk', [
+            'id_surat_masuk'   => $surat,
+            'id_program_kerja' => null,
+        ]);
+    }
+
+    public function test_sekretariat_tidak_dapat_melepas_tautan_surat(): void
+    {
+        $admin = $this->admin();
+        $program = $this->program($admin);
+        $surat = $this->surat($admin, $program);
+
+        $this->actingAs($this->sekretariat())
+            ->deleteJson(route('api.tautan-surat-program.lepas', ['id' => $surat]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('surat_masuk', [
+            'id_surat_masuk'   => $surat,
+            'id_program_kerja' => $program,
+        ]);
+    }
+
+    public function test_tanpa_sesi_tidak_dapat_menautkan_surat(): void
+    {
+        $admin = $this->admin();
+        $program = $this->program($admin);
+        $surat = $this->surat($admin);
+
+        $this->putJson(route('api.tautan-surat-program.tautkan', ['id' => $surat]), [
+            'id_program_kerja' => $program,
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseHas('surat_masuk', [
+            'id_surat_masuk'   => $surat,
+            'id_program_kerja' => null,
+        ]);
+    }
 }
