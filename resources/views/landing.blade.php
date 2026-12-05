@@ -15,7 +15,7 @@
         <a href="#beranda" class="lp-brand">
             <img src="{{ asset('images/logo-dwp.png') }}" alt="Logo DWP">
             <span>
-                <strong>DWP Kemenkeu</strong>
+                <strong>{{ config('app.nama_sistem') }}</strong>
                 <small>Kementrian Keuangan</small>
             </span>
         </a>
