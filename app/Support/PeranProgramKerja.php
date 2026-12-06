@@ -38,7 +38,13 @@ class PeranProgramKerja
     /** Halaman baca-saja yang boleh dibuka semua peran: pilih layout sesuai peran. */
     public static function layoutHalaman($pengguna): string
     {
-        return in_array($pengguna?->peran?->nama_peran, self::LIHAT_BIDANG_SENDIRI, true)
+        $namaPeran = $pengguna?->peran?->nama_peran;
+
+        if (strtolower((string) $namaPeran) === 'penasihat') {
+            return 'layouts.penasihat';
+        }
+
+        return in_array($namaPeran, self::LIHAT_BIDANG_SENDIRI, true)
             ? 'layouts.bidang'
             : 'layouts.admin';
     }
