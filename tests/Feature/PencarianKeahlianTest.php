@@ -167,7 +167,9 @@ class PencarianKeahlianTest extends TestCase
         $this->actingAs($admin)
             ->getJson(route('api.anggota.cari-keahlian', ['q' => 'TidakAdaSkill']))
             ->assertOk()
-            ->assertExactJson(['hasil' => []]);
+            ->assertJsonPath('hasil', [])
+            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('pagination.current_page', 1);
     }
 
     public function test_pencarian_tidak_peka_huruf_besar_kecil(): void
@@ -185,6 +187,47 @@ class PencarianKeahlianTest extends TestCase
 
             $this->assertSame(['Ani'], $nama, "Kata kunci '$kata' harus menemukan Ani");
         }
+    }
+
+
+    public function test_pencarian_keahlian_mendukung_paginasi(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+
+        for ($i = 1; $i <= 25; $i++) {
+            $this->buatAnggota(
+                $admin->id_pengguna,
+                sprintf('Anggota %02d', $i),
+                'Desain Grafis'
+            );
+        }
+
+        $halamanPertama = $this->actingAs($admin)
+            ->getJson(route('api.anggota.cari-keahlian', [
+                'q' => 'Grafis',
+                'page' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('pagination.current_page', 1)
+            ->assertJsonPath('pagination.last_page', 3)
+            ->assertJsonPath('pagination.per_page', 10)
+            ->assertJsonPath('pagination.total', 25);
+
+        $this->assertCount(10, $halamanPertama->json('hasil'));
+
+        $halamanKedua = $this->getJson(route('api.anggota.cari-keahlian', [
+            'q' => 'Grafis',
+            'page' => 2,
+        ]))->assertOk();
+
+        $this->assertCount(10, $halamanKedua->json('hasil'));
+
+        $halamanKetiga = $this->getJson(route('api.anggota.cari-keahlian', [
+            'q' => 'Grafis',
+            'page' => 3,
+        ]))->assertOk();
+
+        $this->assertCount(5, $halamanKetiga->json('hasil'));
     }
 
     public function test_karakter_khusus_aman_dan_dicari_apa_adanya(): void
@@ -218,7 +261,9 @@ class PencarianKeahlianTest extends TestCase
             $this->actingAs($admin)
                 ->getJson(route('api.anggota.cari-keahlian', ['q' => $payload]))
                 ->assertOk()
-                ->assertExactJson(['hasil' => []]);
+                ->assertJsonPath('hasil', [])
+            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('pagination.current_page', 1);
         }
 
         $this->assertSame(4, DB::table('anggota')->count());

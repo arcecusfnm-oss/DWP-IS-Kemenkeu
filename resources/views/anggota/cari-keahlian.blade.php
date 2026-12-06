@@ -133,8 +133,20 @@
                 return td;
             }
 
-            function tampilHasil(hasil, kata) {
-                if (!hasil.length) {
+            const navigasi = document.createElement('div');
+            navigasi.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px';
+            navigasi.setAttribute('aria-label', 'Navigasi halaman hasil pencarian');
+            bungkus.append(navigasi);
+
+            function tampilHasil(hasil, kata, pagination = {}) {
+                const halaman = Number(pagination.current_page || 1);
+                const batas = Number(pagination.per_page || 10);
+                const total = Number(pagination.total || 0);
+                const terakhir = Number(pagination.last_page || 1);
+
+                if (!total) {
+                    bungkus.hidden = true;
+                    navigasi.replaceChildren();
                     tampilStatus('Data tidak ditemukan', `Tidak ada anggota dengan keahlian "${kata}".`);
                     return;
                 }
@@ -143,7 +155,7 @@
                 hasil.forEach((a, i) => {
                     const tr = document.createElement('tr');
                     tr.append(
-                        sel(i + 1, 'No'),
+                        sel((halaman - 1) * batas + i + 1, 'No'),
                         sel(a.nama_lengkap, 'Nama'),
                         sel(a.nama_bidang, 'Bidang'),
                         sel(a.nama_unit_kerja, 'Unit Kerja Asal')
@@ -151,24 +163,50 @@
                     tbody.append(tr);
                 });
 
-                ringkas.textContent = hasil.length >= BATAS_HASIL ?
-                    `Menampilkan ${BATAS_HASIL} hasil pertama untuk "${kata}". Perjelas kata kunci untuk mempersempit hasil.` :
-                    `Ditemukan ${hasil.length} anggota dengan keahlian "${kata}".`;
+                const awal = (halaman - 1) * batas + 1;
+                const akhir = Math.min(halaman * batas, total);
+                ringkas.textContent = `Menampilkan ${awal}–${akhir} dari ${total} anggota untuk "${kata}".`;
+
+                navigasi.replaceChildren();
+
+                function tombolHalaman(teks, tujuan, nonaktif) {
+                    const tombolHalaman = document.createElement('button');
+                    tombolHalaman.type = 'button';
+                    tombolHalaman.className = 'bidang-btn-tambah';
+                    tombolHalaman.textContent = teks;
+                    tombolHalaman.disabled = nonaktif;
+                    tombolHalaman.addEventListener('click', () => cari(kata, tujuan));
+                    navigasi.append(tombolHalaman);
+                }
+
+                tombolHalaman('Sebelumnya', halaman - 1, halaman <= 1);
+
+                const info = document.createElement('span');
+                info.textContent = `Halaman ${halaman} dari ${terakhir}`;
+                info.setAttribute('aria-live', 'polite');
+                navigasi.append(info);
+
+                tombolHalaman('Berikutnya', halaman + 1, halaman >= terakhir);
 
                 status.hidden = true;
                 bungkus.hidden = false;
             }
 
-            async function cari(kata) {
+            async function cari(kata, halaman = 1) {
                 if (pengendali) pengendali.abort();
                 pengendali = new AbortController();
 
                 tombol.disabled = true;
                 tombol.textContent = 'Mencari...';
                 tampilStatus('Mencari...', '');
+                bungkus.hidden = true;
 
                 try {
-                    const url = endpoint + '?' + new URLSearchParams({ q: kata });
+                    const url = endpoint + '?' + new URLSearchParams({
+                        q: kata,
+                        page: String(halaman)
+                    });
+
                     const res = await fetch(url, {
                         headers: { Accept: 'application/json' },
                         credentials: 'same-origin',
@@ -193,13 +231,19 @@
                     if (!res.ok) throw new Error('HTTP ' + res.status);
 
                     const data = await res.json();
-                    tampilHasil(Array.isArray(data.hasil) ? data.hasil : [], kata);
+                    tampilHasil(
+                        Array.isArray(data.hasil) ? data.hasil : [],
+                        kata,
+                        data.pagination || {}
+                    );
                 } catch (e) {
                     if (e.name === 'AbortError') return;
                     tampilStatus('Pencarian gagal', 'Terjadi kesalahan. Silakan coba lagi.', true);
                 } finally {
-                    tombol.disabled = false;
-                    tombol.textContent = 'Cari';
+                    if (!pengendali.signal.aborted) {
+                        tombol.disabled = false;
+                        tombol.textContent = 'Cari';
+                    }
                 }
             }
 

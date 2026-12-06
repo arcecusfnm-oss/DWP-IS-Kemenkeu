@@ -39,9 +39,9 @@
         [
             'label' => 'Struktur Organisasi',
             'icon' => 'org',
-            'href' => '#',
-            'route' => null,
-            'disabled' => true,
+            'href' => 'struktur-organisasi',
+            'route' => 'struktur-organisasi',
+            'disabled' => false,
         ],
         [
             'label' => 'Anggota Bidang',
