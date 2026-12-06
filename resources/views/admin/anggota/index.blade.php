@@ -518,6 +518,7 @@
             <form id="agl-form-hapus" method="POST">
                 @csrf
                 @method('DELETE')
+                <input type="hidden" name="konfirmasi_hapus" value="1">
                 <div class="agl-modal-aksi">
                     <button type="button" class="agl-modal-batal" id="agl-hapus-batal">Batal</button>
                     <button type="submit" class="agl-modal-simpan agl-modal-hapus" id="agl-hapus-konfirmasi">

@@ -551,8 +551,15 @@ class AnggotaController extends Controller
         return view('admin.anggota.riwayat', compact('riwayat'));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
+        $request->validate([
+            'konfirmasi_hapus' => ['required', 'accepted'],
+        ], [
+            'konfirmasi_hapus.required' => 'Konfirmasi penghapusan wajib diberikan.',
+            'konfirmasi_hapus.accepted' => 'Penghapusan anggota harus dikonfirmasi.',
+        ]);
+
         try {
             $hasil = DB::transaction(function () use ($id) {
                 $anggota = DB::table('anggota')
