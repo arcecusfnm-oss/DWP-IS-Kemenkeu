@@ -132,6 +132,52 @@ class ProgramKerjaSekretariatTest extends TestCase
             ->assertJsonPath('totalAnggaran', 1500000);
     }
 
+    /**
+     * T-119: Pengujian form tambah Program Kerja Sekretariat.
+     */
+    public function test_admin_dapat_membuka_form_tambah_program_kerja_sekretariat(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+
+        $this->actingAs($admin)
+            ->get(route('program-kerja.sekretariat.create'))
+            ->assertOk()
+            ->assertSee('Tambah Program Kerja Sekretariat')
+            ->assertSee('nama_program')
+            ->assertSee('tujuan')
+            ->assertSee('sasaran_peserta')
+            ->assertSee('metode')
+            ->assertSee('tanggal_mulai')
+            ->assertSee('tanggal_selesai')
+            ->assertSee('tempat')
+            ->assertSee('anggaran')
+            ->assertSee('keterangan')
+            ->assertSee(route('program-kerja.sekretariat.store'));
+    }
+
+    public function test_anggota_sekretariat_dapat_membuka_form_tambah(): void
+    {
+        $idSekretariat = $this->pastikanBidang('Sekretariat');
+        $sekretariat = $this->buatPengguna('Anggota Bidang', $idSekretariat);
+
+        $this->actingAs($sekretariat)
+            ->get(route('program-kerja.sekretariat.create'))
+            ->assertOk()
+            ->assertSee('Tambah Program Kerja Sekretariat');
+    }
+
+    public function test_pengguna_bidang_lain_tidak_dapat_membuka_form_tambah_sekretariat(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $idEkonomi = $this->buatBidangLain('Ekonomi');
+        $anggotaEkonomi = $this->buatPengguna('Anggota Bidang', $idEkonomi);
+
+        $this->actingAs($anggotaEkonomi)
+            ->get(route('program-kerja.sekretariat.create'))
+            ->assertForbidden();
+    }
+
     public function test_tambah_program_kerja_sekretariat_berhasil(): void
     {
         $idSekretariat = $this->pastikanBidang('Sekretariat');
