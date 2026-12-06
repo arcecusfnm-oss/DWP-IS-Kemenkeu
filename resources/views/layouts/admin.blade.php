@@ -38,6 +38,18 @@
                 'href' => 'penasihat.dashboard',
                 'route' => 'penasihat.dashboard',
             ],
+            [
+                'label' => 'Struktur Organisasi',
+                'icon' => 'org',
+                'href' => 'struktur-organisasi',
+                'route' => 'struktur-organisasi',
+            ],
+            [
+                'label' => 'Cari Keahlian',
+                'icon' => 'search',
+                'href' => 'anggota.cari-keahlian',
+                'route' => 'anggota.cari-keahlian',
+            ],
         ];
         // Halaman profil admin dikunci role:Admin, jadi Penasihat tidak diarahkan ke sana
         $profilUrl = '#';
