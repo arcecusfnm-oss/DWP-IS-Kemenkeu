@@ -207,8 +207,9 @@ class StatistikAnggotaTest extends TestCase
 
         $this->assertSame(3, $this->jumlahDariStatistik($bidang->id_bidang));
 
-        $this->delete(route('admin.anggota.destroy', $this->idAnggota('Akan Dihapus')))
-            ->assertRedirect(route('admin.anggota.index'));
+        $this->delete(route('admin.anggota.destroy', $this->idAnggota('Akan Dihapus')), [
+            'konfirmasi_hapus' => '1',
+        ])->assertRedirect(route('admin.anggota.index'));
 
         $this->assertSame(2, $this->jumlahDariStatistik($bidang->id_bidang));
     }
