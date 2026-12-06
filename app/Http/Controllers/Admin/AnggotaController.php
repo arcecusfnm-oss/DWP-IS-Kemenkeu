@@ -478,6 +478,15 @@ class AnggotaController extends Controller
                     'updated_at'     => $tanggalPindah,
                 ]);
 
+                // B-024 AC 5: kalau anggota ini PJ sistem di bidang lamanya, kosongkan.
+                DB::table('bidang')
+                    ->where('id_bidang', $anggota->id_bidang)          // bidang LAMA (sebelum diubah)
+                    ->where('id_penanggung_jawab_sistem', $id)
+                    ->update([
+                        'id_penanggung_jawab_sistem' => null,
+                        'updated_at'                 => now(),
+                    ]);
+
                 return [
                     'status'        => 'berhasil',
                     'nama_anggota'  => $anggota->nama_lengkap,
@@ -579,6 +588,14 @@ class AnggotaController extends Controller
                     ->update([
                         'dihapus_pada' => now(),
                         'updated_at'   => now(),
+                    ]);
+
+                // B-024 AC 5: kalau anggota ini PJ sistem di bidang mana pun, kosongkan.
+                DB::table('bidang')
+                    ->where('id_penanggung_jawab_sistem', $id)
+                    ->update([
+                        'id_penanggung_jawab_sistem' => null,
+                        'updated_at'                 => now(),
                     ]);
 
                 return ['nama_anggota' => $anggota->nama_lengkap];

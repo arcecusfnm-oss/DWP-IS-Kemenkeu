@@ -59,38 +59,36 @@ class BidangController extends Controller
             ])->values())
             ->all();
 
-        // T-011 (B-024): nama PJ Sistem dan kandidat akun per bidang.
+        // T-011 (B-024): nama PJ Sistem dan kandidat per bidang.
+        // PJ Sistem = ANGGOTA aktif di bidang itu (id anggota), tanpa syarat peran akun.
+        // Syarat kandidat sama dengan validasi di PenanggungJawabController.
+        $anggotaAktifPerBidang = DB::table('anggota')
+            ->where('status', 'aktif')
+            ->whereNull('dihapus_pada')
+            ->whereNotNull('id_bidang')
+            ->orderBy('nama_lengkap')
+            ->get(['id_anggota', 'id_bidang', 'nama_lengkap'])
+            ->groupBy('id_bidang');
+
+        $namaPj = DB::table('anggota')
+            ->whereIn('id_anggota', $bidangs->pluck('id_penanggung_jawab_sistem')->filter()->all())
+            ->whereNull('dihapus_pada')
+            ->pluck('nama_lengkap', 'id_anggota');
+
         $pjSistemBidang = [];
         $kandidatPjSistem = [];
 
         foreach ($bidangs as $bidang) {
-            $pjSistemBidang[$bidang->id_bidang] = DB::table('pengguna')
-                ->where('id_pengguna', $bidang->id_penanggung_jawab_sistem)
-                ->value('nama_lengkap');
+            $idPj = $bidang->id_penanggung_jawab_sistem;
 
-            $kandidat = DB::table('pengguna')
-                ->join('peran', 'peran.id_peran', '=', 'pengguna.id_peran')
-                ->whereIn('peran.nama_peran', config('dwp.peran_multi_bidang', []))
-                ->where('pengguna.status', 'aktif')
-                ->whereNull('pengguna.dihapus_pada')
-                ->where(function ($w) use ($bidang) {
-                    $w->where('pengguna.id_bidang', $bidang->id_bidang)
-                        ->orWhereExists(function ($s) use ($bidang) {
-                            $s->select(DB::raw(1))
-                                ->from('pengguna_bidang as pb')
-                                ->whereColumn('pb.id_pengguna', 'pengguna.id_pengguna')
-                                ->where('pb.id_bidang', $bidang->id_bidang);
-                        });
-                })
-                ->orderBy('pengguna.nama_lengkap')
-                ->distinct()
-                ->get(['pengguna.id_pengguna', 'pengguna.nama_lengkap']);
+            $pjSistemBidang[$bidang->id_bidang] = $idPj ? ($namaPj[$idPj] ?? null) : null;
 
-            $kandidatPjSistem[$bidang->id_bidang] = $kandidat->map(fn ($akun) => [
-                'id' => $akun->id_pengguna,
-                'nama' => $akun->nama_lengkap,
-                'pj' => (int) $akun->id_pengguna === (int) $bidang->id_penanggung_jawab_sistem,
-            ])->values()->all();
+            $kandidatPjSistem[$bidang->id_bidang] = ($anggotaAktifPerBidang[$bidang->id_bidang] ?? collect())
+                ->map(fn ($a) => [
+                    'id'   => $a->id_anggota,
+                    'nama' => $a->nama_lengkap,
+                    'pj'   => (int) $a->id_anggota === (int) $idPj,
+                ])->values()->all();
         }
 
         return view('admin.bidang.index', compact(

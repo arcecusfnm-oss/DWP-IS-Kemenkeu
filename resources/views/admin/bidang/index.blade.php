@@ -185,7 +185,7 @@
             <h3 id="ketuaJudul">Tetapkan Ketua Bidang</h3>
             <p>Bidang <b id="ketuaBidangNama"></b></p>
 
-            @if ($errors->has('id_anggota'))
+            @if ($errors->has('id_anggota') && old('bidang_asal'))
                 <div class="pesan pesan-error" role="alert">{{ $errors->first('id_anggota') }}</div>
             @endif
 
@@ -217,7 +217,7 @@
             <h3 id="wakilJudul">Tetapkan Wakil Ketua Bidang</h3>
             <p>Bidang <b id="wakilBidangNama"></b></p>
 
-            @if ($errors->has('id_anggota'))
+            @if ($errors->has('id_anggota') && old('bidang_asal_wakil'))
                 <div class="pesan pesan-error" role="alert">{{ $errors->first('id_anggota') }}</div>
             @endif
 
@@ -250,8 +250,8 @@
             <h3 id="pjJudul">Tetapkan Penanggung Jawab Sistem</h3>
             <p>Bidang <b id="pjBidangNama"></b></p>
 
-            @if ($errors->has('id_pengguna'))
-                <div class="pesan pesan-error" role="alert">{{ $errors->first('id_pengguna') }}</div>
+            @if ($errors->has('id_anggota') && old('bidang_asal_pj'))
+                <div class="pesan pesan-error" role="alert">{{ $errors->first('id_anggota') }}</div>
             @endif
 
             <form method="POST" id="pjForm" action="">
@@ -259,11 +259,11 @@
                 @method('PUT')
                 <input type="hidden" name="bidang_asal_pj" id="pjBidangAsal" value="">
 
-                <label for="pjSelect" class="ketua-label">Penanggung Jawab Sistem <span>*</span></label>
-                <select id="pjSelect" name="id_pengguna" class="ketua-select"></select>
+                <label for="pjSelect" class="ketua-label">Anggota <span>*</span></label>
+                <select id="pjSelect" name="id_anggota" class="ketua-select"></select>
 
                 <p class="ketua-kosong" id="pjKosong" hidden>
-                    Belum ada akun Penanggung Jawab aktif yang terhubung dengan bidang ini.
+                    Belum ada anggota aktif di bidang ini. Tambahkan dulu lewat Kelola Anggota.
                 </p>
 
                 <div class="ketua-aksi">
@@ -277,7 +277,7 @@
     <div id="pjData" hidden
         data-kandidat="{{ json_encode($kandidatPjSistem) }}"
         data-buka="{{ json_encode(old('bidang_asal_pj')) }}"
-        data-lama="{{ json_encode(old('id_pengguna')) }}"></div>
+        data-lama="{{ json_encode(old('id_anggota')) }}"></div>
 @endsection
 
 @push('styles')

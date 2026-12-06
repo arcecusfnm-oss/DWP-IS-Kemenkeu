@@ -7,10 +7,14 @@ use Illuminate\Support\Facades\Schema;
 /**
  * T-008 (B-024): penanggung jawab sistem pada tabel bidang.
  *
- * Satu kolom = satu penanggung jawab per bidang. Penggantian cukup menimpa
- * nilai lama (T-009). Kolom boleh kosong karena bidang yang sudah ada belum
- * punya penanggung jawab. Pembatasan "harus anggota bidang tersebut" ada di
- * endpoint, bukan di skema.
+ * Satu kolom = satu penanggung jawab per bidang. Nilainya id ANGGOTA
+ * (bukan akun). Penggantian cukup menimpa nilai lama (T-009).
+ * Kolom boleh kosong karena bidang yang ada belum punya penanggung jawab.
+ *
+ * Tidak dibuat unique: klien menyatakan satu orang boleh menjadi PJ dua
+ * bidang. Pembatasan "harus anggota bidang tersebut" ada di endpoint.
+ * Anggota dihapus lunak dan dipindah bidang, jadi pengosongan kolom
+ * ini dilakukan di kode B-015 dan B-027, bukan oleh FK.
  */
 return new class extends Migration
 {
@@ -21,9 +25,8 @@ return new class extends Migration
                 ->nullable()
                 ->after('nama_bidang');
 
-            // Kalau akun terhapus permanen, bidang kembali tanpa penanggung jawab
             $table->foreign('id_penanggung_jawab_sistem')
-                ->references('id_pengguna')->on('pengguna')
+                ->references('id_anggota')->on('anggota')   // sesuaikan nama tabel dan PK
                 ->nullOnDelete();
         });
     }
