@@ -188,6 +188,33 @@
     .srt-btn-ubah:hover { background: #fdf1ea; }
     .srt-btn-ubah:focus-visible { outline: 2px solid #c2653d; outline-offset: 2px; }
 
+    .srt-lampiran { min-width: 180px; }
+    .srt-lampiran-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .srt-btn-berkas {
+        min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center;
+        justify-content: center; gap: 5px; border: 0; border-radius: 7px;
+        font: inherit; font-size: 12px; font-weight: 600; text-decoration: none;
+        cursor: pointer; color: #fff; background: #245d26;
+    }
+    .srt-btn-berkas:hover { background: #20491a; }
+    .srt-btn-berkas.unggah { background: #a5471f; }
+    .srt-btn-berkas.unggah:hover { background: #873818; }
+    .srt-input-berkas {
+        width: 100%; max-width: 210px; font: inherit; font-size: 11px;
+        color: #5c4a40;
+    }
+    .srt-status-berkas { color: #877368; font-size: 12px; }
+    .srt-lampiran form { display: grid; gap: 6px; margin-top: 7px; }
+    .srt-lampiran button:focus-visible, .srt-lampiran a:focus-visible,
+    .srt-input-berkas:focus-visible {
+        outline: 2px solid #c2653d; outline-offset: 2px;
+    }
+    @media (max-width: 768px) {
+        .srt-lampiran { min-width: 0; }
+        .srt-lampiran-aksi { justify-content: flex-end; }
+        .srt-input-berkas { max-width: 100%; }
+    }
+
     /* Layar kecil: tab bisa digeser, baris tabel menjadi kartu per surat */
     @media (max-width: 768px) {
         .srt-tab { overflow-x: auto; }
@@ -477,6 +504,7 @@
                             <th>Tanggal</th>
                             <th>Asal / Tujuan</th>
                             <th>Perihal</th>
+                            <th>Lampiran</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -489,6 +517,45 @@
                                 <td data-label="Tanggal">{{ $s->tanggal ? \Carbon\Carbon::parse($s->tanggal)->format('d/m/Y') : '-' }}</td>
                                 <td data-label="Asal / Tujuan">{{ $s->pihak ?? '-' }}</td>
                                 <td data-label="Perihal">{{ $s->perihal ?? '-' }}</td>
+                                <td data-label="Lampiran" class="srt-lampiran">
+                                    @if (in_array($s->jenis, ['masuk', 'keluar'], true))
+                                        <div class="srt-lampiran-aksi">
+                                            @if (!empty($s->ada_berkas))
+                                                @if (auth()->user()->peran?->nama_peran === 'Admin')
+                                                    <a href="{{ route('surat.berkas.buka', [$s->jenis, $s->id]) }}"
+                                                       class="srt-btn-berkas"
+                                                       target="_blank" rel="noopener"
+                                                       aria-label="Lihat berkas surat {{ $s->nomor_surat }}">
+                                                        Lihat berkas
+                                                    </a>
+                                                @else
+                                                    <span class="srt-status-berkas">Berkas tersedia</span>
+                                                @endif
+                                            @else
+                                                <span class="srt-status-berkas">Belum ada berkas</span>
+                                            @endif
+                                        </div>
+
+                                        @if (auth()->user()->peran?->nama_peran === 'Admin')
+                                            <form method="POST"
+                                                  action="{{ route('surat.berkas.simpan', [$s->jenis, $s->id]) }}"
+                                                  enctype="multipart/form-data">
+                                                @csrf
+                                                <input class="srt-input-berkas" type="file" name="berkas"
+                                                       accept="application/pdf,.pdf" required
+                                                       aria-label="Pilih PDF untuk surat {{ $s->nomor_surat }}">
+                                                <button type="submit" class="srt-btn-berkas unggah">
+                                                    {{ !empty($s->ada_berkas) ? 'Ganti PDF' : 'Unggah PDF' }}
+                                                </button>
+                                                @error('berkas')
+                                                    <span class="srt-status-berkas" role="alert">{{ $message }}</span>
+                                                @enderror
+                                            </form>
+                                        @endif
+                                    @else
+                                        <span class="srt-status-berkas">Tidak tersedia</span>
+                                    @endif
+                                </td>
                                 <td data-label="Aksi">
                                     @if (in_array($s->jenis, ['masuk', 'keluar'], true))
                                         <a href="{{ route('surat.edit', [$s->jenis, $s->id]) }}" class="srt-btn-ubah"

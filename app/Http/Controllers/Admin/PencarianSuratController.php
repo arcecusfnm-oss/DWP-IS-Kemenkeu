@@ -48,7 +48,8 @@ class PencarianSuratController extends Controller
             'nomor_surat',
             'tanggal_surat as tanggal',
             'asal_surat as pihak',
-            'perihal'
+            'perihal',
+            DB::raw("CASE WHEN berkas_path IS NOT NULL AND berkas_path <> '' THEN 1 ELSE 0 END as ada_berkas")
         );
         $this->terapkanFilter($masuk, 'tanggal_surat', $kata, $dari, $sampai);
 
@@ -58,7 +59,8 @@ class PencarianSuratController extends Controller
             'nomor_surat',
             'tanggal',
             'tujuan as pihak',
-            'perihal'
+            'perihal',
+            DB::raw("CASE WHEN berkas_path IS NOT NULL AND berkas_path <> '' THEN 1 ELSE 0 END as ada_berkas")
         );
         $this->terapkanFilter($keluar, 'tanggal', $kata, $dari, $sampai);
 
@@ -68,7 +70,8 @@ class PencarianSuratController extends Controller
             'nomor_sk as nomor_surat',
             'tanggal',
             DB::raw('NULL as pihak'),
-            'perihal'
+            'perihal',
+            DB::raw('0 as ada_berkas')
         );
         $this->terapkanFilter($keputusan, 'tanggal', $kata, $dari, $sampai);
 
