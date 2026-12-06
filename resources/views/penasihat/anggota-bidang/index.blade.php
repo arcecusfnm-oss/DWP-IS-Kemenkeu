@@ -20,21 +20,21 @@
     <section class="ar-ringkas" aria-labelledby="ar-judul"
              data-url-anggota="{{ route('api.anggota.ringkas-seluruh-bidang') }}"
              data-url-bidang="{{ route('api.statistik.anggota-per-bidang') }}">
-        <div class="ar-kepala">
-            <div>
-                <h2 id="ar-judul">Daftar Anggota Seluruh Bidang</h2>
-                <p>Nama, bidang, dan unit kerja asal anggota aktif.</p>
+        <div class="ar-kartu">
+            <div class="ar-kepala">
+                <div>
+                    <h2 id="ar-judul">Daftar Anggota Seluruh Bidang</h2>
+                    <p>Nama, bidang, dan unit kerja asal anggota aktif.</p>
+                </div>
+
+                <label class="ar-filter">
+                    <span>Filter Bidang</span>
+                    <select id="ar-filter-bidang" disabled>
+                        <option value="">Semua Bidang</option>
+                    </select>
+                </label>
             </div>
 
-            <label class="ar-filter">
-                <span>Bidang</span>
-                <select id="ar-filter-bidang" disabled>
-                    <option value="">Semua bidang</option>
-                </select>
-            </label>
-        </div>
-
-        <div class="ar-kartu">
             <div class="ar-tabel-wrap" id="ar-tabel-wrap">
                 <table class="ar-tabel">
                     <thead>
@@ -46,12 +46,12 @@
                         </tr>
                     </thead>
                     <tbody id="ar-tbody"></tbody>
-                        </table>
-                    </div>
+                </table>
+            </div>
 
-                    <div id="ar-status" role="status" aria-live="polite">Memuat data anggota...</div>
+            <div id="ar-status" role="status" aria-live="polite">Memuat data anggota...</div>
 
-                    <div class="ar-kaki" id="ar-kaki" hidden>
+            <div class="ar-kaki" id="ar-kaki" hidden>
                 <span id="ar-info"></span>
                 <nav class="ar-halaman" id="ar-halaman" aria-label="Halaman daftar anggota"></nav>
             </div>
@@ -63,11 +63,15 @@
 @push('styles')
 <style>
     .pa-statistik { margin-top: 22px; }
-    .pa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px; }
-    .pa-card { background: #fff; border: 1px solid #e8e5e1; border-radius: 16px; padding: 22px; box-shadow: 0 4px 14px rgba(30,35,30,.04); }
-    .pa-card h3 { margin: 0; font-size: 1rem; font-weight: 600; }
-    .pa-count { margin-top: 14px; font-size: 2rem; line-height: 1.15; font-weight: 700; color: #a45b36; }
-    .pa-label { margin-top: 5px; color: #777; font-size: .9rem; }
+    .pa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 12px; }
+    .pa-card { background: #fff; border: 1px solid #f0e8e2; border-radius: 16px; padding: 16px; box-shadow: 0 4px 14px rgba(80, 50, 30, .05); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .pa-card h3 { margin: 0; font-size: .85rem; font-weight: 500; color: #7c675b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pa-tengah { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pa-angka-wrap { display: flex; align-items: baseline; gap: 5px; font-family: Georgia, 'Times New Roman', serif; color: #111; min-width: 0; }
+    .pa-count { font-size: 1.75rem; line-height: 1; font-weight: 700; }
+    .pa-satuan { font-size: .85rem; font-weight: 700; }
+    .pa-ikon { width: 34px; height: 34px; border-radius: 9px; background: #FBE8DA; color: #4a2c1d; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pa-ikon svg { width: 17px; height: 17px; }
     #pa-status { padding: 20px; border-radius: 12px; background: #f8f6f3; color: #65615c; }
     #pa-status.error { background: #fff0ef; color: #9b2c2c; }
 </style>
@@ -98,15 +102,29 @@
             const nama = document.createElement('h3');
             nama.textContent = item.nama_bidang ?? 'Bidang tanpa nama';
 
-            const jumlah = document.createElement('div');
+            const tengah = document.createElement('div');
+            tengah.className = 'pa-tengah';
+
+            const angkaWrap = document.createElement('div');
+            angkaWrap.className = 'pa-angka-wrap';
+
+            const jumlah = document.createElement('span');
             jumlah.className = 'pa-count';
             jumlah.textContent = Number(item.jumlah_anggota ?? 0).toLocaleString('id-ID');
 
-            const label = document.createElement('div');
-            label.className = 'pa-label';
-            label.textContent = 'Anggota aktif';
+            const satuan = document.createElement('span');
+            satuan.className = 'pa-satuan';
+            satuan.textContent = 'Anggota';
 
-            card.append(nama, jumlah, label);
+            angkaWrap.append(jumlah, satuan);
+
+            const ikon = document.createElement('div');
+            ikon.className = 'pa-ikon';
+            ikon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+
+            tengah.append(angkaWrap, ikon);
+
+            card.append(nama, tengah);
             daftar.append(card);
         });
 
@@ -125,12 +143,12 @@
 @push('styles')
 <style>
     .ar-ringkas { margin-top: 28px; }
-    .ar-kepala { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 20px 24px; background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(80, 50, 30, .08); }
+    .ar-kepala { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 20px 24px; }
     .ar-kepala h2 { margin: 0; font-size: 1.15rem; }
     .ar-kepala p { margin: 4px 0 0; color: #777; font-size: .9rem; }
-    .ar-filter { display: flex; flex-direction: column; gap: 4px; color: #65615c; font-size: .85rem; }
-    .ar-filter select { min-width: 200px; max-width: 100%; padding: 9px 12px; border: 1px solid #e8e5e1; border-radius: 8px; background: #fff; font-size: .95rem; outline-offset: 2px; }
-    
+    .ar-filter { display: flex; flex-direction: column; gap: 6px; color: #6e5a4f; font-size: .85rem; font-weight: 600; }
+    .ar-filter select { min-width: 200px; max-width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: #F7DEC8; color: #2f2520; font-size: .92rem; font-weight: 500; outline-offset: 2px; cursor: pointer; }
+
     .ar-kartu { background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(80, 50, 30, .08); overflow: hidden; }
     .ar-tabel-wrap { overflow-x: auto; }
     .ar-tabel { width: 100%; min-width: 520px; border-collapse: collapse; }
