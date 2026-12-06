@@ -29,6 +29,7 @@ class PenggunaSeeder extends Seeder
         // [nama_lengkap, nama_pengguna, kata sandi, peran, bidang, status]
         $akun = [
             ['Admin Uji', 'admin', $passAdmin, 'Admin', 'Sekretariat', 'aktif'],
+            ['Penasihat Uji', 'penasihat', $passUser, 'Penasihat', null, 'aktif'],
             ['Penanggung Jawab Uji', 'penanggungjawab', $passUser, 'Penanggung Jawab', 'Sekretariat', 'aktif'],
             ['Pimpinan Ekonomi', 'pimpinan', $passUser, 'Pimpinan Bidang', 'Ekonomi', 'aktif'],
             ['Anggota Pendidikan', 'anggota', $passUser, 'Anggota Bidang', 'Pendidikan', 'aktif'],
@@ -46,7 +47,7 @@ class PenggunaSeeder extends Seeder
                     'status' => $status,
                     'perlu_ganti_kata_sandi' => false,
                     'id_peran' => $peran[$namaPeran],
-                    'id_bidang' => $bidang[$namaBidang],
+                    'id_bidang' => $namaBidang ? $bidang[$namaBidang] : null,
                 ]
             );
 
