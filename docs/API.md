@@ -256,3 +256,7 @@ Pengujian aplikasi dapat dijalankan menggunakan perintah:
 
 ```bash
 php artisan test
+
+## Dokumentasi Sprint Berikutnya
+
+- [Dokumentasi HTTP API Sprint 3](API-Sprint3.md)
