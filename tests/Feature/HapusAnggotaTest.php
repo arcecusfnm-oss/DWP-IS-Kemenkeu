@@ -78,6 +78,24 @@ class HapusAnggotaTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_tidak_dapat_menghapus_tanpa_konfirmasi_server(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $idAnggota = $this->buatAnggota();
+
+        $this->actingAs($admin)
+            ->from(route('admin.anggota.index'))
+            ->delete(route('admin.anggota.destroy', $idAnggota))
+            ->assertRedirect(route('admin.anggota.index'))
+            ->assertSessionHasErrors('konfirmasi_hapus');
+
+        $this->assertNull(
+            DB::table('anggota')
+                ->where('id_anggota', $idAnggota)
+                ->value('dihapus_pada')
+        );
+    }
+
     public function test_admin_dapat_menghapus_lunak_anggota_tanpa_menghapus_akun(): void
     {
         $admin = $this->buatPengguna('Admin');
@@ -86,7 +104,9 @@ class HapusAnggotaTest extends TestCase
         $idAnggota = $this->buatAnggota($akunAnggota->id_pengguna, $idBidang);
 
         $this->actingAs($admin)
-            ->delete(route('admin.anggota.destroy', $idAnggota))
+            ->delete(route('admin.anggota.destroy', $idAnggota), [
+                'konfirmasi_hapus' => '1',
+            ])
             ->assertRedirect(route('admin.anggota.index'))
             ->assertSessionHas('sukses', 'Data anggota berhasil dihapus.');
 
@@ -107,13 +127,17 @@ class HapusAnggotaTest extends TestCase
 
         // Hapus pertama
         $this->actingAs($admin)
-            ->delete(route('admin.anggota.destroy', $idAnggota))
+            ->delete(route('admin.anggota.destroy', $idAnggota), [
+                'konfirmasi_hapus' => '1',
+            ])
             ->assertRedirect(route('admin.anggota.index'));
 
         // Hapus kedua pada ID yang sama
         $this->actingAs($admin)
             ->from(route('admin.anggota.index'))
-            ->delete(route('admin.anggota.destroy', $idAnggota))
+            ->delete(route('admin.anggota.destroy', $idAnggota), [
+                'konfirmasi_hapus' => '1',
+            ])
             ->assertRedirect(route('admin.anggota.index'))
             ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
     }
