@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
+use Illuminate\Database\QueryException;
 
 class HapusProgramKerjaTest extends TestCase
 {
@@ -338,5 +339,127 @@ class HapusProgramKerjaTest extends TestCase
                     && (int) $konteks['id_bidang'] === $bidang;
             })
             ->once();
+    }
+
+        public function test_program_berstatus_perlu_revisi_dapat_dihapus(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna, [
+            'status' => 'Perlu Revisi',
+        ]);
+
+        $this->hapus($pimpinan, $id)->assertOk();
+
+        $this->assertNotNull(
+            DB::table('program_kerja')->where('id_program_kerja', $id)->value('dihapus_pada')
+        );
+    }
+
+    public function test_program_terhapus_tidak_tampil_di_daftar_bidang_seluruh_bidang_dan_riwayat(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $admin = $this->buatPengguna('Admin', null, 'admin_hapus087');
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna, [
+            'nama_program' => 'Program Khusus Uji Hilang',
+        ]);
+
+        $this->actingAs($pimpinan)->get(route('program-kerja.bidang-saya'))
+            ->assertOk()->assertSee('Program Khusus Uji Hilang');
+        $this->actingAs($admin)->get(route('admin.program-kerja.index'))
+            ->assertOk()->assertSee('Program Khusus Uji Hilang');
+        $this->actingAs($pimpinan)->get(route('program-kerja.riwayat', ['tahun' => 2026]))
+            ->assertOk()->assertSee('Program Khusus Uji Hilang');
+
+        $this->hapus($pimpinan, $id)->assertOk();
+
+        $this->actingAs($pimpinan)->get(route('program-kerja.bidang-saya'))
+            ->assertOk()->assertDontSee('Program Khusus Uji Hilang');
+        $this->actingAs($admin)->get(route('admin.program-kerja.index'))
+            ->assertOk()->assertDontSee('Program Khusus Uji Hilang');
+        $this->actingAs($pimpinan)->get(route('program-kerja.riwayat', ['tahun' => 2026]))
+            ->assertOk()->assertDontSee('Program Khusus Uji Hilang');
+    }
+
+    public function test_galat_server_menampilkan_pesan_dan_program_tidak_terhapus(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $this->buatKegiatan($id, $pimpinan->id_pengguna);
+
+        DB::listen(function ($query) {
+            if (str_contains($query->sql, 'update `kegiatan`')) {
+                throw new QueryException('mysql', $query->sql, [], new \Exception('Simulasi galat server.'));
+            }
+        });
+
+        $isi = $this->hapus($pimpinan, $id)
+            ->assertStatus(500)
+            ->assertJson(['pesan' => 'Program kerja belum bisa dihapus. Silakan coba lagi.'])
+            ->getContent();
+
+        $this->assertStringNotContainsString('SQL', $isi);
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_program_kerja' => $id,
+            'dihapus_pada' => null,
+        ]);
+    }
+
+    // ===== CSRF (AC 7) =====
+
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_hapus_tanpa_token_csrf_ditolak(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->delete(route('program-kerja.destroy', ['id' => $id]), ['konfirmasi' => true])
+            ->assertStatus(419);
+
+        $this->assertDatabaseHas('program_kerja', ['id_program_kerja' => $id, 'dihapus_pada' => null]);
+    }
+
+    public function test_hapus_dengan_token_csrf_salah_ditolak(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->delete(route('program-kerja.destroy', ['id' => $id]), ['konfirmasi' => true])
+            ->assertStatus(419);
+
+        $this->assertDatabaseHas('program_kerja', ['id_program_kerja' => $id, 'dihapus_pada' => null]);
+    }
+
+    public function test_hapus_dengan_token_csrf_benar_diterima(): void
+    {
+        $bidang = $this->buatBidang('Sosial Budaya');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $id = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->delete(route('program-kerja.destroy', ['id' => $id]), ['konfirmasi' => true])
+            ->assertRedirect(route('program-kerja.bidang-saya'));
+
+        $this->assertNotNull(
+            DB::table('program_kerja')->where('id_program_kerja', $id)->value('dihapus_pada')
+        );
     }
 }
