@@ -143,7 +143,7 @@ class PemasukanController extends Controller
                 'integer',
                 Rule::exists('rekening', 'id_rekening')->where('aktif', true),
             ],
-            'nominal' => ['bail', 'required', 'numeric', 'gt:0', 'max:9999999999999999.99'],
+            'nominal' => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999999.99'],
             'keterangan' => ['required', 'string', 'max:2000'],
             'id_bidang' => [
                 'bail',
@@ -168,6 +168,7 @@ class PemasukanController extends Controller
             'id_rekening.exists'            => 'Rekening tidak tersedia.',
             'nominal.required'              => 'Nominal wajib diisi.',
             'nominal.numeric'               => 'Nominal harus berupa angka.',
+            'nominal.decimal'               => 'Nominal maksimal 2 angka di belakang koma.',
             'nominal.gt'                    => 'Nominal harus lebih dari 0.',
             'nominal.max'                   => 'Nominal terlalu besar.',
             'keterangan.required'           => 'Keterangan wajib diisi.',

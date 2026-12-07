@@ -614,4 +614,26 @@ class CatatPemasukanTest extends TestCase
 
         $this->assertDatabaseCount('transaksi_keuangan', 1);
     }
+
+        public function test_nominal_lebih_dari_dua_desimal_atau_notasi_ilmiah_ditolak(): void
+    {
+        foreach (['0.001', '1250000.555', '1e3'] as $nominal) {
+            $this->simpan($this->dataValid(['nominal' => $nominal]))
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['nominal' => 'Nominal maksimal 2 angka di belakang koma.']);
+        }
+
+        $this->assertDatabaseCount('transaksi_keuangan', 0);
+    }
+
+    public function test_nominal_dengan_dua_desimal_diterima_dan_tersimpan_persis(): void
+    {
+        $this->simpan($this->dataValid(['nominal' => '0.01']))->assertStatus(201);
+        $this->simpan($this->dataValid(['nominal' => '1250000.55']))->assertStatus(201);
+
+        $daftar = DB::table('transaksi_keuangan')->orderBy('id_transaksi_keuangan')->pluck('nominal')->all();
+
+        $this->assertSame('0.01', (string) $daftar[0]);
+        $this->assertSame('1250000.55', (string) $daftar[1]);
+    }   
 }
