@@ -141,4 +141,67 @@ class HapusAnggotaTest extends TestCase
             ->assertRedirect(route('admin.anggota.index'))
             ->assertSessionHas('galat', 'Data anggota tidak ditemukan.');
     }
+
+    public function test_anggota_yang_sudah_dihapus_tidak_muncul_di_daftar_anggota(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $idBidang = $this->buatBidang();
+        $namaUnik = 'Anggota Hapus ' . Str::random(8);
+
+        $idAnggota = DB::table('anggota')->insertGetId([
+            'id_pengguna'  => null,
+            'id_bidang'    => $idBidang,
+            'nama_lengkap' => $namaUnik,
+            'dibuat_oleh'  => $admin->id_pengguna,
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ], 'id_anggota');
+
+        $this->actingAs($admin)
+            ->get(route('admin.anggota.index'))
+            ->assertOk()
+            ->assertSee($namaUnik);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.anggota.destroy', $idAnggota), [
+                'konfirmasi_hapus' => '1',
+            ])
+            ->assertRedirect(route('admin.anggota.index'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.anggota.index'))
+            ->assertOk()
+            ->assertDontSee($namaUnik);
+    }
+
+    public function test_riwayat_perpindahan_bidang_tetap_ada_setelah_anggota_dihapus(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $idBidangLama = $this->buatBidang();
+        $idBidangBaru = $this->buatBidang();
+        $idAnggota = $this->buatAnggota(null, $idBidangBaru);
+
+        $idRiwayat = DB::table('riwayat_perpindahan_bidang')->insertGetId([
+            'id_anggota'     => $idAnggota,
+            'id_bidang_lama' => $idBidangLama,
+            'id_bidang_baru' => $idBidangBaru,
+            'tanggal_pindah' => now(),
+            'dilakukan_oleh' => $admin->id_pengguna,
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ], 'id_riwayat_perpindahan');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.anggota.destroy', $idAnggota), [
+                'konfirmasi_hapus' => '1',
+            ])
+            ->assertRedirect(route('admin.anggota.index'));
+
+        $this->assertDatabaseHas('riwayat_perpindahan_bidang', [
+            'id_riwayat_perpindahan' => $idRiwayat,
+            'id_anggota'             => $idAnggota,
+            'id_bidang_lama'         => $idBidangLama,
+            'id_bidang_baru'         => $idBidangBaru,
+        ]);
+    }
 }
