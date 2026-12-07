@@ -214,6 +214,8 @@ class LoginController extends Controller
         $request->session()->forget([
             'login_throttle_until',
             'login_throttle_username',
+            'sukses',
+            'galat',
         ]);
 
         Auth::login($pengguna);
