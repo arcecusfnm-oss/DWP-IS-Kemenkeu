@@ -148,11 +148,16 @@
             let daftar = [];
             let gagalMuat = false;
 
-            function tampilPesan(teks, galat = false) {
+                        function tampilPesan(teks, galat = false) {
                 pesan.textContent = teks;
                 pesan.classList.toggle('galat', galat);
+                pesan.setAttribute('role', galat ? 'alert' : 'status');
                 pesan.hidden = false;
                 pesan.scrollIntoView({ block: 'nearest' });
+                clearTimeout(pesan._timer);
+                if (!galat) {
+                    pesan._timer = setTimeout(() => { pesan.hidden = true; }, 8000);
+                }
             }
 
             function setGalat(nama, teks) {
