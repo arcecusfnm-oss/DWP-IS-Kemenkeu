@@ -25,7 +25,7 @@ class ProgramKerjaSekretariatController extends Controller
      */
     public function index(Request $request)
     {
-        $akses = $this->otorisasiSekretariat();
+        $akses = $this->otorisasiLihatSekretariat();
         $idSekretariat = $akses['id_bidang'];
 
         $request->validate([
@@ -104,6 +104,7 @@ class ProgramKerjaSekretariatController extends Controller
             'totalAnggaran' => $totalAnggaran,
             'tahunAnggaran' => $tahunAnggaran,
             'pesan'         => $pesan,
+            'bacaSaja'      => PeranProgramKerja::hanyaBacaSekretariat(Auth::user()),
         ]);
     }
 
@@ -509,6 +510,30 @@ class ProgramKerjaSekretariatController extends Controller
         return redirect()
             ->route('program-kerja.sekretariat.index')
             ->with('sukses', 'Program kerja Sekretariat berhasil dihapus.');
+    }
+
+    /**
+     * Akses LIHAT daftar Sekretariat: Penasihat boleh (baca saja),
+     * selain itu mengikuti aturan tulis (Admin atau pengisi proker Sekretariat).
+     */
+    private function otorisasiLihatSekretariat(): array
+    {
+        if (PeranProgramKerja::hanyaBacaSekretariat(Auth::user())) {
+            $idSekretariat = DB::table('bidang')
+                ->where('nama_bidang', self::BIDANG_SEKRETARIAT)
+                ->value('id_bidang');
+
+            if (! $idSekretariat) {
+                abort(500, 'Konfigurasi bidang Sekretariat belum tersedia.');
+            }
+
+            return [
+                'id_bidang'     => (int) $idSekretariat,
+                'peran_dipakai' => 'Penasihat (baca saja)',
+            ];
+        }
+
+        return $this->otorisasiSekretariat();
     }
 
     /**

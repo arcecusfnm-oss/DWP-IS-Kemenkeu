@@ -5,6 +5,7 @@
 @section('content')
     @php
         $tahunAktif = (int) ($tahunAnggaran ?? now()->year);
+        $bacaSaja   = (bool) ($bacaSaja ?? false);
     @endphp
 
     @unless (\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()) === 'layouts.bidang')
@@ -19,11 +20,16 @@
                 <div class="program-header-info">
                     <h1>Program Kerja</h1>
                     <span class="program-bidang-badge">{{ $namaBidang ?? 'Sekretariat' }}</span>
+                    @if ($bacaSaja)
+                        <span class="program-bidang-badge">Hanya baca</span>
+                    @endif
                 </div>
 
-                <a href="{{ route('program-kerja.sekretariat.create') }}" class="bidang-btn-tambah">
-                    <span>+</span> Tambah Program Kerja
-                </a>
+                @unless ($bacaSaja)
+                    <a href="{{ route('program-kerja.sekretariat.create') }}" class="bidang-btn-tambah">
+                        <span>+</span> Tambah Program Kerja
+                    </a>
+                @endunless
             </div>
         </div>
 
@@ -72,7 +78,9 @@
                             <th>Tempat</th>
                             <th>Anggaran</th>
                             <th>Status</th>
-                            <th>Aksi</th>
+                            @unless ($bacaSaja)
+                                <th>Aksi</th>
+                            @endunless
                         </tr>
                     </thead>
 
@@ -119,6 +127,7 @@
                                     </span>
                                 </td>
 
+                                @unless ($bacaSaja)
                                 <td>
                                     <div class="pk-aksi-sekretariat">
                                         <a href="{{ route('program-kerja.sekretariat.edit', $program->id_program_kerja) }}"
@@ -146,10 +155,11 @@
                                         @endif
                                     </div>
                                 </td>
+                                @endunless
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="bidang-kosong">
+                                <td colspan="{{ $bacaSaja ? 6 : 7 }}" class="bidang-kosong">
                                     @if (request('cari'))
                                         Program kerja tidak ditemukan.
                                     @else
@@ -168,7 +178,7 @@
                             <td>
                                 <strong>Rp {{ number_format($totalAnggaran ?? 0, 0, ',', '.') }}</strong>
                             </td>
-                            <td colspan="2"></td>
+                            <td colspan="{{ $bacaSaja ? 1 : 2 }}"></td>
                         </tr>
                     </tfoot>
                 </table>
