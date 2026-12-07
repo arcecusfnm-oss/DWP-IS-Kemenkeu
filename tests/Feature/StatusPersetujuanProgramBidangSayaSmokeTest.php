@@ -34,6 +34,65 @@ class StatusPersetujuanProgramBidangSayaSmokeTest extends TestCase
         return $p;
     }
 
+        public function test_halaman_menampilkan_tiga_status_dan_catatan_hanya_pada_perlu_revisi(): void
+    {
+        $bidang = $this->bidang('Bidang Uji T115');
+        $akun = $this->akun('Anggota Bidang', $bidang);
+
+        $this->buatProgram($bidang, $akun, 'Prog Diajukan HTML', 'Diajukan', 'CATATAN_LAMA_A');
+        $this->buatProgram($bidang, $akun, 'Prog Disetujui HTML', 'Disetujui', 'CATATAN_LAMA_B');
+        $this->buatProgram($bidang, $akun, 'Prog Revisi HTML', 'Perlu Revisi', 'Mohon lengkapi anggaran');
+
+        $this->actingAs($akun)->get(route('program-kerja.bidang-saya'))
+            ->assertOk()
+            ->assertSee('Prog Diajukan HTML')
+            ->assertSee('Prog Disetujui HTML')
+            ->assertSee('Prog Revisi HTML')
+            ->assertSee('status-proker-diajukan', false)
+            ->assertSee('status-proker-disetujui', false)
+            ->assertSee('status-proker-revisi', false)
+            ->assertSee('Mohon lengkapi anggaran')
+            ->assertDontSee('CATATAN_LAMA_A')
+            ->assertDontSee('CATATAN_LAMA_B');
+    }
+
+    public function test_status_bidang_sama_dengan_antrean_admin_setelah_disetujui(): void
+    {
+        $bidang = $this->bidang('Bidang Uji T115');
+        $pimpinan = $this->akun('Pimpinan Bidang', $bidang);
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($bidang, $pimpinan, 'Prog Konsisten Setuju', 'Diajukan');
+
+        $this->actingAs($admin)->postJson(route('admin.program-kerja.setujui', $id))->assertOk();
+
+        $bidangJson = $this->actingAs($pimpinan)->getJson(route('program-kerja.bidang-saya'))->assertOk()->json();
+        $adminJson = $this->actingAs($admin)
+            ->getJson(route('admin.program-kerja.index', ['bidang' => $bidang->id_bidang]))->assertOk()->json();
+
+        $this->assertSame('Disetujui', $this->cari($bidangJson, 'Prog Konsisten Setuju')['status']);
+        $this->assertSame('Disetujui', $this->cari($adminJson, 'Prog Konsisten Setuju')['status']);
+    }
+
+    public function test_status_bidang_sama_dengan_antrean_admin_setelah_dikembalikan_untuk_revisi(): void
+    {
+        $bidang = $this->bidang('Bidang Uji T115');
+        $pimpinan = $this->akun('Pimpinan Bidang', $bidang);
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($bidang, $pimpinan, 'Prog Konsisten Revisi', 'Diajukan');
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.revisi', $id), ['catatan_revisi' => 'Mohon lengkapi anggaran'])
+            ->assertOk();
+
+        $bidangJson = $this->actingAs($pimpinan)->getJson(route('program-kerja.bidang-saya'))->assertOk()->json();
+        $adminJson = $this->actingAs($admin)
+            ->getJson(route('admin.program-kerja.index', ['bidang' => $bidang->id_bidang]))->assertOk()->json();
+
+        $this->assertSame('Perlu Revisi', $this->cari($bidangJson, 'Prog Konsisten Revisi')['status']);
+        $this->assertSame('Perlu Revisi', $this->cari($adminJson, 'Prog Konsisten Revisi')['status']);
+        $this->assertSame('Mohon lengkapi anggaran', $this->cari($bidangJson, 'Prog Konsisten Revisi')['catatan_revisi']);
+    }
+
     private function bidang(string $nama): Bidang
     {
         return Bidang::firstOrCreate(['nama_bidang' => $nama]);
