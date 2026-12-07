@@ -74,7 +74,7 @@
             </div>
         </div>
 
-        @unless ($antrean)
+        @if ($adalahAdmin && ! $antrean)
         {{-- Akses khusus Program Kerja Sekretariat --}}
         <div class="skb-navigasi-sekretariat">
             <div>
@@ -86,7 +86,7 @@
                 <span aria-hidden="true">&rarr;</span>
             </a>
         </div>
-        @endunless
+        @endif
 
         <x-pesan-konfirmasi :sukses="$antrean ? session('sukses') : false" :galat="false" />
         @error('persetujuan')
