@@ -7,10 +7,178 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 
 class UbahKegiatanTest extends TestCase
 {
     use RefreshDatabase;
+
+        public function test_perubahan_tampil_di_daftar_kegiatan(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+
+        $this->ubah($pimpinan, $id, $this->dataValid())->assertRedirect(route('kegiatan.index'));
+
+        $this->actingAs($pimpinan)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee('Workshop Keuangan Digital yang Diperbarui');
+    }
+
+    public function test_kegiatan_bidang_lain_tidak_tampil_di_daftar(): void
+    {
+        $bidangSaya = $this->buatBidang('Pendidikan');
+        $bidangLain = $this->buatBidang('Kesehatan');
+        $pimpinan   = $this->buatPimpinan($bidangSaya);
+        $pemilik    = $this->buatPimpinan($bidangLain, 'pimpinan_lain_uji092');
+        $programLain = $this->buatProgram($bidangLain, $pemilik->id_pengguna);
+        $this->buatKegiatan($programLain, $pemilik->id_pengguna, ['nama_kegiatan' => 'Kegiatan Milik Bidang Lain']);
+
+        $this->actingAs($pimpinan)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertDontSee('Kegiatan Milik Bidang Lain');
+    }
+
+    public function test_nama_kegiatan_di_daftar_di_escape(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $this->buatKegiatan($program, $pimpinan->id_pengguna, [
+            'nama_kegiatan' => '<script>alert(1)</script>',
+        ]);
+
+        $this->actingAs($pimpinan)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+    }
+
+    public function test_perubahan_tercatat_di_log_tanpa_data_sensitif(): void
+    {
+        Log::spy();
+
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+
+        $this->ubah($pimpinan, $id, $this->dataValid())->assertRedirect(route('kegiatan.index'));
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function ($pesan, $konteks = []) use ($pimpinan, $program, $id) {
+                return $pesan === 'Kegiatan program kerja diubah'
+                    && $konteks['pelaku_id'] === $pimpinan->id_pengguna
+                    && (int) $konteks['id_program_kerja'] === $program
+                    && (int) $konteks['id_kegiatan'] === $id
+                    && isset($konteks['dicatat_pada'])
+                    && ! array_key_exists('deskripsi', $konteks)
+                    && ! array_key_exists('nama_kegiatan', $konteks);
+            })
+            ->once();
+    }
+
+    public function test_mengubah_satu_kegiatan_tidak_mengubah_kegiatan_lain_dan_program_induk(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+        $idLain   = $this->buatKegiatan($program, $pimpinan->id_pengguna, ['nama_kegiatan' => 'Kegiatan Lain Tetap']);
+
+        $programSebelum = (array) DB::table('program_kerja')->where('id_program_kerja', $program)->first();
+        $lainSebelum    = (array) DB::table('kegiatan')->where('id_kegiatan', $idLain)->first();
+
+        $this->ubah($pimpinan, $id, $this->dataValid())->assertRedirect(route('kegiatan.index'));
+
+        $this->assertSame($lainSebelum, (array) DB::table('kegiatan')->where('id_kegiatan', $idLain)->first());
+        $this->assertSame($programSebelum, (array) DB::table('program_kerja')->where('id_program_kerja', $program)->first());
+    }
+
+    public function test_galat_server_menampilkan_pesan_dan_isian_tidak_hilang(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+        $namaAsli = $this->namaKegiatan($id);
+
+        DB::beforeExecuting(function ($sql) {
+            if (str_contains($sql, 'update `kegiatan`')) {
+                throw new QueryException('mysql', $sql, [], new \Exception('Simulasi galat server.'));
+            }
+        });
+
+        $this->actingAs($pimpinan)
+            ->from(route('kegiatan.index'))
+            ->put(route('kegiatan.update', ['id' => $id]), $this->dataValid())
+            ->assertRedirect(route('kegiatan.index'))
+            ->assertSessionHas('galat', \App\Support\PesanHasilSimpan::GAGAL)
+            ->assertSessionHasInput('nama_kegiatan', 'Workshop Keuangan Digital yang Diperbarui');
+
+        $this->assertSame($namaAsli, $this->namaKegiatan($id));
+    }
+
+    // ===== CSRF (AC 7) =====
+
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_ubah_tanpa_token_csrf_ditolak(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+        $namaAsli = $this->namaKegiatan($id);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->put(route('kegiatan.update', ['id' => $id]), $this->dataValid())
+            ->assertStatus(419);
+
+        $this->assertSame($namaAsli, $this->namaKegiatan($id));
+    }
+
+    public function test_ubah_dengan_token_csrf_salah_ditolak(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+        $namaAsli = $this->namaKegiatan($id);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->put(route('kegiatan.update', ['id' => $id]), $this->dataValid())
+            ->assertStatus(419);
+
+        $this->assertSame($namaAsli, $this->namaKegiatan($id));
+    }
+
+    public function test_ubah_dengan_token_csrf_benar_diterima(): void
+    {
+        $bidang   = $this->buatBidang('Pendidikan');
+        $pimpinan = $this->buatPimpinan($bidang);
+        $program  = $this->buatProgram($bidang, $pimpinan->id_pengguna);
+        $id       = $this->buatKegiatan($program, $pimpinan->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($pimpinan)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->put(route('kegiatan.update', ['id' => $id]), $this->dataValid())
+            ->assertRedirect(route('kegiatan.index'));
+
+        $this->assertSame('Workshop Keuangan Digital yang Diperbarui', $this->namaKegiatan($id));
+    }
 
     // ---------- Helper ----------
 
