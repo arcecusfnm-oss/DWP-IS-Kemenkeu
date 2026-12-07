@@ -143,7 +143,6 @@
     }
 }
 
-
 /* SIDEBAR PUTIH - TAMPILAN MENU TETAP SEPERTI ADMIN */
 .bidang-sidebar {
     background: #fff !important;
@@ -221,7 +220,7 @@
 }
 
 .program-btn-disabled {
-    opacity: .75;
+    opacity: 0.75;
     cursor: not-allowed;
 }
 
@@ -270,7 +269,9 @@
     border-radius: 8px;
     outline: none;
     background: #fff9f5;
-    font: 400 13px "Inter", sans-serif;
+    font:
+        400 13px "Inter",
+        sans-serif;
 }
 
 .program-search input:focus {
@@ -454,7 +455,9 @@
     border: 1px solid #eadbd3;
     border-radius: 8px;
     background: #fff9f5;
-    font: 400 13px "Inter", sans-serif;
+    font:
+        400 13px "Inter",
+        sans-serif;
     color: var(--ink);
     cursor: pointer;
     text-overflow: ellipsis;
@@ -520,10 +523,14 @@
     }
 }
 
-a.profile { text-decoration: none; color: inherit; cursor: pointer; }
-a.profile:hover { filter: brightness(0.97); }
-
-
+a.profile {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+a.profile:hover {
+    filter: brightness(0.97);
+}
 
 /* =========================================
    PROGRAM KERJA SEKRETARIAT - ADMIN
@@ -559,9 +566,14 @@ a.profile:hover { filter: brightness(0.97); }
     border-radius: 8px;
     background: #fff;
     color: var(--ink);
-    font: 400 14px "Inter", system-ui, sans-serif;
+    font:
+        400 14px "Inter",
+        system-ui,
+        sans-serif;
     outline: none;
-    transition: border-color .15s, box-shadow .15s;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
 }
 
 .pk-form-sekretariat .form-group textarea {
@@ -573,7 +585,7 @@ a.profile:hover { filter: brightness(0.97); }
 .pk-form-sekretariat .form-group input:focus,
 .pk-form-sekretariat .form-group textarea:focus {
     border-color: #c2653d;
-    box-shadow: 0 0 0 3px rgba(194, 101, 61, .16);
+    box-shadow: 0 0 0 3px rgba(194, 101, 61, 0.16);
 }
 
 .pk-form-sekretariat .form-group small.text-danger {
@@ -603,10 +615,14 @@ a.profile:hover { filter: brightness(0.97); }
     min-height: 40px;
     padding: 9px 17px;
     border-radius: 8px;
-    font: 600 13px "Inter", sans-serif;
+    font:
+        600 13px "Inter",
+        sans-serif;
     text-decoration: none;
     cursor: pointer;
-    transition: background .15s, border-color .15s;
+    transition:
+        background 0.15s,
+        border-color 0.15s;
 }
 
 .pk-form-sekretariat .btn-primary {
@@ -650,7 +666,7 @@ a.profile:hover { filter: brightness(0.97); }
 }
 
 .pk-btn-hapus:disabled {
-    opacity: .55;
+    opacity: 0.55;
     cursor: not-allowed;
 }
 
@@ -673,4 +689,99 @@ a.profile:hover { filter: brightness(0.97); }
     .pk-aksi-sekretariat {
         justify-content: flex-start;
     }
+}
+
+/* ===== Riwayat Program Kerja: filter tahun ===== */
+.program-card-heading--riwayat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.program-search.program-search--tahun {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    margin: 0 0 0 auto; /* dorong ke tepi kanan, sejajar tepi tabel */
+    padding: 0;
+}
+
+.program-search--tahun .program-search__label {
+    font-weight: 500;
+    color: #6b2d14; /* ganti dengan warna teks tema lu */
+    white-space: nowrap;
+}
+
+.program-search--tahun .program-search__select select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 44px;
+    min-width: 112px;
+    padding: 0 40px 0 16px;
+    border: 1.5px solid #f4b79b; /* ganti dengan warna peach tema */
+    border-radius: 12px;
+    background: #fff
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b2d14' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+        no-repeat right 14px center / 16px;
+    color: #6b2d14;
+    font: inherit;
+    cursor: pointer;
+}
+
+.program-search--tahun .program-search__select select:focus-visible {
+    outline: 3px solid rgba(244, 183, 155, 0.5);
+    outline-offset: 2px;
+}
+
+.program-search--tahun button {
+    height: 44px; /* sama tinggi dengan dropdown */
+    padding: 0 22px;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+    .program-search.program-search--tahun {
+        width: 100%;
+        margin-left: 0;
+    }
+    .program-search--tahun .program-search__select {
+        flex: 1;
+    }
+    .program-search--tahun .program-search__select select {
+        width: 100%;
+    }
+}
+
+.program-header-aksi {
+    display: flex;
+    align-items: stretch; /* tinggi Riwayat otomatis sama dengan tombol Tambah */
+    gap: 12px;
+    margin-left: auto; /* rata kanan, sejajar tepi kartu */
+    flex-wrap: wrap;
+}
+
+.btn-riwayat-program {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1.5px solid #c8643b;
+    border-radius: 10px;
+    background: #fff;
+    color: #8d3812;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.btn-riwayat-program:hover {
+    background: #fff9f4;
+}
+.btn-riwayat-program:focus-visible {
+    outline: 3px solid rgba(200, 100, 59, 0.35);
+    outline-offset: 2px;
 }

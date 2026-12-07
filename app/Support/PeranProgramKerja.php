@@ -19,6 +19,9 @@ class PeranProgramKerja
     /** Boleh melihat daftar program bidangnya sendiri; juga yang memakai layout bidang. */
     public const LIHAT_BIDANG_SENDIRI = ['Pimpinan Bidang', 'Anggota Bidang'];
 
+    /** Boleh MELIHAT program kerja Sekretariat, hanya baca (AC B-042 dan B-044). */
+    public const LIHAT_SEKRETARIAT_BACA_SAJA = ['Penasihat'];
+
     /** Untuk dipakai di route: ->middleware(['auth', PeranProgramKerja::middleware(...)]) */
     public static function middleware(array $peran): string
     {
@@ -35,6 +38,11 @@ class PeranProgramKerja
         return in_array($pengguna?->peran?->nama_peran, self::KELOLA_KEGIATAN, true);
     }
 
+    public static function hanyaBacaSekretariat($pengguna): bool
+    {
+        return in_array($pengguna?->peran?->nama_peran, self::LIHAT_SEKRETARIAT_BACA_SAJA, true);
+    }
+    
     /** Halaman baca-saja yang boleh dibuka semua peran: pilih layout sesuai peran. */
     public static function layoutHalaman($pengguna): string
     {
