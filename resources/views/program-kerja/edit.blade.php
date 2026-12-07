@@ -40,7 +40,7 @@
         </div>
     </div>
 
-    <x-pesan-konfirmasi :sukses="null" />
+    <x-pesan-konfirmasi :sukses="false" />
 
     @if ($perluRevisi)
         <div class="akun-info-box kecil">

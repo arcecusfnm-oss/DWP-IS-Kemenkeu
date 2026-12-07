@@ -120,7 +120,7 @@
                 </div>
             @endif
 
-            <x-pesan-konfirmasi :sukses="null" judul-galat="Surat belum dapat dicatat" />
+            <x-pesan-konfirmasi :sukses="false" judul-galat="Surat belum dapat dicatat" />
 
             <form action="{{ route('surat.keluar.store') }}" method="POST">
                 @csrf

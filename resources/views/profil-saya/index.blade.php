@@ -42,8 +42,8 @@
         </div>
     </div>
 
-    <x-pesan-konfirmasi :galat="null" />
-    <x-pesan-konfirmasi :sukses="null" />
+    <x-pesan-konfirmasi :galat="false" />
+    <x-pesan-konfirmasi :sukses="false" />
 
     @if (! $anggota)
         <div class="ps-kartu ps-kosong" role="status">

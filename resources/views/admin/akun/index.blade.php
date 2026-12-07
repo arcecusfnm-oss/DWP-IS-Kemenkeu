@@ -28,9 +28,9 @@
         </div>
 
         {{-- Notifikasi bersama --}}
-        <x-pesan-konfirmasi :galat="null" tutup />
+        <x-pesan-konfirmasi :galat="false" tutup />
 
-        <x-pesan-konfirmasi :sukses="null" tutup />
+        <x-pesan-konfirmasi :sukses="false" tutup />
 
         {{-- Kartu statistik --}}
         <div class="akun-stats">

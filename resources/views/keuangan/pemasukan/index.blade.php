@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        <x-pesan-konfirmasi :galat="null" />
+        <x-pesan-konfirmasi :galat="false" />
 
         <div class="bidang-card program-daftar-card">
             <div class="program-card-heading">

@@ -88,7 +88,7 @@
         </div>
         @endunless
 
-        <x-pesan-konfirmasi :sukses="$antrean ? session('sukses') : null" :galat="null" />
+        <x-pesan-konfirmasi :sukses="$antrean ? session('sukses') : false" :galat="false" />
         @error('persetujuan')
             <div class="skb-pesan galat" role="alert">{{ $message }}</div>
         @enderror

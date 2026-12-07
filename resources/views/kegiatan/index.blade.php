@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <x-pesan-konfirmasi :galat="! old('ubah_id') ? session('galat') : null" />
+        <x-pesan-konfirmasi :galat="! old('ubah_id') ? session('galat') : false" />
 
 
 

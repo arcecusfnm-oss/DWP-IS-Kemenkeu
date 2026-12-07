@@ -20,7 +20,7 @@
             </div>
         </div>
 
-        <x-pesan-konfirmasi :galat="null" tutup />
+        <x-pesan-konfirmasi :galat="false" tutup />
 
         {{-- Card Tabel Bidang --}}
         <div class="bidang-card">

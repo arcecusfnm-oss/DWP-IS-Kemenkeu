@@ -259,10 +259,10 @@
         </div>
 
         {{-- Notifikasi sukses bersama --}}
-        <x-pesan-konfirmasi :galat="null" tutup />
+        <x-pesan-konfirmasi :galat="false" tutup />
 
         @if (session('galat'))
-            <x-pesan-konfirmasi :sukses="null" tutup />
+            <x-pesan-konfirmasi :sukses="false" tutup />
         @elseif ($errors->any())
             <div class="akun-alert akun-alert-galat" role="alert" id="agl-validasi">
                 <strong>{{ $errors->first() }}</strong>

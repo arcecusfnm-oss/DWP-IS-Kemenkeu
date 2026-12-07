@@ -25,9 +25,9 @@
         </div>
     </div>
 
-    <x-pesan-konfirmasi :galat="null" />
+    <x-pesan-konfirmasi :galat="false" />
 
-    <x-pesan-konfirmasi :sukses="null" />
+    <x-pesan-konfirmasi :sukses="false" />
 
     <div class="bidang-card">
         <div class="akun-tabel-wrap">
