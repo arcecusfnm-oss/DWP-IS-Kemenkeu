@@ -25,17 +25,9 @@
         </div>
     </div>
 
-    @if (session('sukses'))
-        <div class="akun-alert" role="status">
-            <strong>{{ session('sukses') }}</strong>
-        </div>
-    @endif
+    <x-pesan-konfirmasi :galat="null" />
 
-    @if (session('galat'))
-        <div class="bidang-alert" role="alert">
-            {{ session('galat') }}
-        </div>
-    @endif
+    <x-pesan-konfirmasi :sukses="null" />
 
     <div class="bidang-card">
         <div class="akun-tabel-wrap">

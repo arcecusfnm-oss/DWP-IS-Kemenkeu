@@ -24,9 +24,7 @@
             </div>
         </div>
 
-        @if (session('sukses'))
-            <div class="akun-info-box kecil" role="status">{{ session('sukses') }}</div>
-        @endif
+        <x-pesan-konfirmasi :galat="null" />
 
         <div class="bidang-card program-daftar-card">
             <div class="program-card-heading">

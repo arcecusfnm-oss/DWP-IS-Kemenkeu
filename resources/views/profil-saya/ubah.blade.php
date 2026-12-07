@@ -12,9 +12,7 @@
         <span class="ps-badge">Formulir Profil</span>
     </div>
 
-    @if (session('galat'))
-        <div class="ps-alert ps-alert-err" role="alert">{{ session('galat') }}</div>
-    @endif
+    <x-pesan-konfirmasi :sukses="null" />
 
     @if (! $anggota)
         <div class="ps-kartu ps-kosong" role="status">

@@ -38,17 +38,9 @@
             </div>
         </div>
 
-        @if (session('sukses'))
-            <div class="bidang-alert bidang-alert-sukses">
-                {{ session('sukses') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :galat="null" />
 
-        @if (session('galat'))
-            <div class="bidang-alert">
-                {{ session('galat') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :sukses="null" />
 
         {{-- REKAP ANGGARAN TAHUN BERJALAN --}}
         <div class="bidang-card" style="margin-bottom: 20px; padding: 20px;">

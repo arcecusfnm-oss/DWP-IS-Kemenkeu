@@ -21,17 +21,9 @@
             </div>
         </div>
 
-        @if (session('sukses'))
-            <div class="bidang-alert bidang-alert-sukses">
-                {{ session('sukses') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :galat="! old('ubah_id') ? session('galat') : null" />
 
-        @if (session('galat') && ! old('ubah_id'))
-            <div class="bidang-alert">
-                {{ session('galat') }}
-            </div>
-        @endif
+
 
         {{-- DAFTAR KEGIATAN --}}
         <div class="bidang-card program-daftar-card">

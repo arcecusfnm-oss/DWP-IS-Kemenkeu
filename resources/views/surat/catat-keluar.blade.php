@@ -120,12 +120,7 @@
                 </div>
             @endif
 
-            @if (session('galat'))
-                <div class="ubs-alert" role="alert">
-                    <strong>Surat belum dapat dicatat</strong>
-                    <span>{{ session('galat') }}</span>
-                </div>
-            @endif
+            <x-pesan-konfirmasi :sukses="null" judul-galat="Surat belum dapat dicatat" />
 
             <form action="{{ route('surat.keluar.store') }}" method="POST">
                 @csrf

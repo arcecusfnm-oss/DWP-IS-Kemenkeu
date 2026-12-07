@@ -47,9 +47,7 @@
         </div>
     </div>
 
-    @if (session('galat'))
-        <div class="bidang-alert">{{ session('galat') }}</div>
-    @endif
+    <x-pesan-konfirmasi :sukses="null" />
 
     <form action="{{ $actionForm }}" method="POST"
           class="akun-form pk-form {{ $err ? 'ada-error' : '' }}" novalidate>

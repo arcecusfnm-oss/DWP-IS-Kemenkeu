@@ -7,7 +7,6 @@
     // ===== DATA SEMENTARA, nanti diganti dari controller / auth()->user() =====
     $adminNama = auth()->user()->nama_lengkap;
 
-    $pesanSukses = session('sukses');
     $errLama = $errors->first('kata_sandi_lama');
     $errBaru = $errors->first('kata_sandi_baru');
 @endphp
@@ -31,20 +30,14 @@
         {{-- Kanan: form ganti kata sandi --}}
         <div class="profil-form-wrap">
 
-            @if ($pesanSukses)
-                <div class="alert-sukses" role="status" id="alertSukses">
-                    <svg class="alert-ikon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9.5" /><path d="m7.5 12.5 3 3 6-6.5" />
-                    </svg>
-                    <div class="alert-teks">
-                        <strong>{{ $pesanSukses }}</strong>
-                        <span>Gunakan kata sandi baru saat masuk berikutnya.</span>
-                    </div>
-                    <button type="button" class="alert-tutup" id="alertTutup" aria-label="Tutup pesan">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                    </button>
-                </div>
-            @endif
+            <x-pesan-konfirmasi
+                :sukses="session('sukses')"
+                :galat="null"
+                keterangan-sukses="Gunakan kata sandi baru saat masuk berikutnya."
+                id-sukses="alertSukses"
+                id-tutup="alertTutup"
+                :tutup="true"
+            />
 
             <form method="POST" action="{{ route('password.update') }}"
                   class="profil-form {{ ($errLama || $errBaru) ? 'ada-error' : '' }}" id="formSandi" novalidate>

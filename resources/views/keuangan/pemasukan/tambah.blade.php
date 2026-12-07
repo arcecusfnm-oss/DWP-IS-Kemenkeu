@@ -20,11 +20,7 @@
             </div>
         </div>
 
-        @if (session('galat'))
-            <div class="pemasukan-alert pemasukan-alert-error" role="alert">
-                {{ session('galat') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :sukses="null" />
 
         <form action="{{ route('keuangan.pemasukan.store') }}"
               method="POST"

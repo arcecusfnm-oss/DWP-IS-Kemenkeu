@@ -42,9 +42,7 @@
                 </div>
             @endif
 
-            @if (session('galat'))
-                <div class="bidang-alert" role="alert">{{ session('galat') }}</div>
-            @endif
+            <x-pesan-konfirmasi :sukses="null" />
 
             <form action="{{ route('program-kerja.sekretariat.update', $program->id_program_kerja) }}"
                   method="POST"

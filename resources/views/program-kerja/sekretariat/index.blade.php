@@ -28,17 +28,9 @@
         </div>
 
         {{-- NOTIFIKASI --}}
-        @if (session('sukses'))
-            <div class="bidang-alert bidang-alert-sukses" role="status">
-                {{ session('sukses') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :galat="null" />
 
-        @if (session('galat'))
-            <div class="bidang-alert" role="alert">
-                {{ session('galat') }}
-            </div>
-        @endif
+        <x-pesan-konfirmasi :sukses="null" />
 
         {{-- REKAP ANGGARAN --}}
         <div class="bidang-card" style="margin-bottom: 20px; padding: 20px;">

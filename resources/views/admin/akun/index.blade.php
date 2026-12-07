@@ -27,43 +27,10 @@
             </div>
         </div>
 
-        {{-- Alert sukses --}}
-        @if (session('sukses'))
-            <div class="akun-alert" id="akunAlert">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="m8 12 3 3 5-6" />
-                </svg>
-                <strong>{{ session('sukses', 'Data berhasil disimpan.') }}</strong>
-                <button type="button" class="akun-alert-tutup" onclick="document.getElementById('akunAlert').remove()"
-                    aria-label="Tutup">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        @endif
+        {{-- Notifikasi bersama --}}
+        <x-pesan-konfirmasi :galat="null" tutup />
 
-        {{-- Alert galat --}}
-        @if (session('galat'))
-            <div class="akun-alert akun-alert-galat" id="akunGalat" role="alert">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 8v4M12 16h.01" />
-                </svg>
-                <strong>{{ session('galat') }}</strong>
-                <button type="button" class="akun-alert-tutup" onclick="document.getElementById('akunGalat').remove()"
-                    aria-label="Tutup">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        @endif
+        <x-pesan-konfirmasi :sukses="null" tutup />
 
         {{-- Kartu statistik --}}
         <div class="akun-stats">
