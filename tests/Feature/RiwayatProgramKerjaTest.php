@@ -112,11 +112,11 @@ class RiwayatProgramKerjaTest extends TestCase
             ->assertSee('Proker Lintas Tahun');
     }
 
-        public function test_riwayat_tidak_memuat_program_bidang_lain(): void
+    public function test_riwayat_memuat_program_bidang_lain_dalam_mode_baca(): void
     {
-        $bidangSaya  = $this->buatBidang('Pendidikan');
-        $bidangLain  = $this->buatBidang('Kesehatan');
-        $pengguna    = $this->buatPengguna('Anggota Bidang', $bidangSaya);
+        $bidangSaya = $this->buatBidang('Pendidikan');
+        $bidangLain = $this->buatBidang('Kesehatan');
+        $pengguna   = $this->buatPengguna('Anggota Bidang', $bidangSaya);
 
         $this->buatProgram($bidangSaya, $pengguna->id_pengguna, 'Proker Bidang Saya 2025', '2025-03-03', '2025-11-28');
         $this->buatProgram($bidangLain, $pengguna->id_pengguna, 'Proker Bidang Lain 2025', '2025-03-10', '2025-03-14');
@@ -125,24 +125,44 @@ class RiwayatProgramKerjaTest extends TestCase
             ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
             ->assertOk()
             ->assertSee('Proker Bidang Saya 2025')
-            ->assertDontSee('Proker Bidang Lain 2025');
+            ->assertSee('Proker Bidang Lain 2025');
     }
 
     /**
      * @dataProvider perananTanpaBidang
      */
-    public function test_peran_tanpa_bidang_mendapat_daftar_kosong_bukan_403(string $peran): void
+    public function test_peran_tanpa_bidang_melihat_program_semua_bidang(string $peran): void
+    {
+        $bidangA  = $this->buatBidang('Pendidikan');
+        $bidangB  = $this->buatBidang('Kesehatan');
+        $pengguna = $this->buatPengguna($peran);
+
+        $this->buatProgram($bidangA, $pengguna->id_pengguna, 'Proker Bidang A 2025', '2025-03-03', '2025-11-28');
+        $this->buatProgram($bidangB, $pengguna->id_pengguna, 'Proker Bidang B 2025', '2025-04-01', '2025-04-05');
+
+        $this->actingAs($pengguna)
+            ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertSee('Proker Bidang A 2025')
+            ->assertSee('Proker Bidang B 2025')
+            ->assertDontSee('Data tidak ditemukan');
+    }
+
+    /**
+     * @dataProvider perananTanpaBidang
+     */
+    public function test_peran_tanpa_bidang_tidak_melihat_program_terhapus(string $peran): void
     {
         $idBidang = $this->buatBidang('Pendidikan');
         $pengguna = $this->buatPengguna($peran);
 
-        $this->buatProgram($idBidang, $pengguna->id_pengguna, 'Proker Tidak Boleh Bocor', '2025-03-03', '2025-11-28');
+        $this->buatProgram($idBidang, $pengguna->id_pengguna, 'Proker Dihapus 2025', '2025-03-03', '2025-11-28', now());
 
         $this->actingAs($pengguna)
             ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
             ->assertOk()
             ->assertSee('Data tidak ditemukan')
-            ->assertDontSee('Proker Tidak Boleh Bocor');
+            ->assertDontSee('Proker Dihapus 2025');
     }
 
     public static function perananTanpaBidang(): array

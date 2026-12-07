@@ -50,6 +50,12 @@
                 'href' => 'anggota.cari-keahlian',
                 'route' => 'anggota.cari-keahlian',
             ],
+            [
+                'label' => 'Riwayat Program Kerja',
+                'icon' => 'clipboard',
+                'href' => 'program-kerja.riwayat',
+                'route' => 'program-kerja.riwayat',
+            ],
         ];
         // Halaman profil admin dikunci role:Admin, jadi Penasihat tidak diarahkan ke sana
         $profilUrl = '#';
@@ -57,7 +63,8 @@
         $menu = [
             ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'admin.dashboard', 'route' => 'admin.dashboard'],
             ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
-            ['label' => 'Kelola Akun', 'icon' => 'user-cog', 'href' => 'admin.akun.index', 'route' => 'admin.akun.*'],            [
+            ['label' => 'Kelola Akun', 'icon' => 'user-cog', 'href' => 'admin.akun.index', 'route' => 'admin.akun.*'],
+            [
                 'label' => 'Kelola Anggota',
                 'icon' => 'users',
                 'href' => 'admin.anggota.index',
@@ -71,6 +78,7 @@
                 'route' => 'admin.bidang.*',
             ],
             ['label' => 'Kelola Program Kerja', 'icon' => 'clipboard', 'href' => 'admin.program-kerja.index', 'route' => 'admin.program-kerja.*'],
+            ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
             ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'admin.laporan.templat', 'route' => 'admin.laporan.*'],
             ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ];

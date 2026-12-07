@@ -526,7 +526,7 @@ class ProgramKerjaController extends Controller
         ]);
     }
 
-    /**
+        /**
      * T-080 (B-043): riwayat program kerja berdasarkan tahun jadwal program (hanya baca).
      */
     public function riwayat(Request $request)
@@ -540,25 +540,19 @@ class ProgramKerjaController extends Controller
             'tahun.max'     => 'Tahun di luar rentang yang diperbolehkan.',
         ]);
 
-        $tahunDipilih =$request->filled('tahun')
+        $tahunDipilih = $request->filled('tahun')
             ? $request->integer('tahun')
             : (now()->year - 1);
 
-        // Riwayat hanya untuk bidang milik pengguna yang login ("bidang saya").
-        // Peran tanpa bidang (Admin, Penasihat, Bendahara) mendapat daftar kosong.
-        $idBidangSaya = (int) (Auth::user()?->id_bidang ?? 0);
+        // Riwayat bersifat baca-saja dan terbuka untuk semua peran yang sudah masuk,
+        // mencakup program dari seluruh bidang.
 
         try {
             $program = DB::table('program_kerja')
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
-                ->when(
-                    $idBidangSaya > 0,
-                    fn ($q) => $q->where('program_kerja.id_bidang', $idBidangSaya),
-                    fn ($q) => $q->whereRaw('1 = 0')
-                )
                 ->where(function ($q) use ($tahunDipilih) {
-                    $q->whereYear('program_kerja.tanggal_mulai',$tahunDipilih)
+                    $q->whereYear('program_kerja.tanggal_mulai', $tahunDipilih)
                         ->orWhereYear('program_kerja.tanggal_selesai', $tahunDipilih);
                 })
                 ->select([
@@ -577,17 +571,12 @@ class ProgramKerjaController extends Controller
 
             $tahunTersedia = DB::table('program_kerja')
                 ->whereNull('dihapus_pada')
-                ->when(
-                    $idBidangSaya > 0,
-                    fn ($q) => $q->where('id_bidang', $idBidangSaya),
-                    fn ($q) => $q->whereRaw('1 = 0')
-                )
                 ->selectRaw('DISTINCT YEAR(tanggal_mulai) AS tahun')
                 ->pluck('tahun')
-                ->map(fn ($t) => (int)$t)
+                ->map(fn ($t) => (int) $t)
                 ->all();
 
-            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1,$tahunDipilih]))
+            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1, $tahunDipilih]))
                 ->unique()
                 ->sortDesc()
                 ->values()
@@ -602,7 +591,7 @@ class ProgramKerjaController extends Controller
             abort(500, 'Terjadi kesalahan. Silakan coba lagi.');
         }
 
-        $pesan =$program->total() === 0 ? 'Data tidak ditemukan' : null;
+        $pesan = $program->total() === 0 ? 'Data tidak ditemukan' : null;
 
         if ($request->expectsJson()) {
             return response()->json([
