@@ -40,9 +40,7 @@
         </div>
     </div>
 
-    @if (session('galat'))
-        <div class="bidang-alert">{{ session('galat') }}</div>
-    @endif
+    <x-pesan-konfirmasi :sukses="null" />
 
     @if ($perluRevisi)
         <div class="akun-info-box kecil">

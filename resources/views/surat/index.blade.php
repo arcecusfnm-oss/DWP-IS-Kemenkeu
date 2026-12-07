@@ -268,12 +268,8 @@
         <div class="srt-garis" aria-hidden="true"></div>
 
         <div class="srt-area">
-                    @if (session('sukses'))
-                        <div class="srt-flash" role="status">{{ session('sukses') }}</div>
-                    @endif
-                    @if (session('galat'))
-                        <div class="srt-flash srt-flash-galat" role="alert">{{ session('galat') }}</div>
-                    @endif
+                    <x-pesan-konfirmasi :galat="null" />
+                    <x-pesan-konfirmasi :sukses="null" />
 
             {{-- Tab jenis surat (mengisi parameter jenis; filter lain ikut terbawa).
                  Angka jumlah tampil bila controller mengirim $jumlahJenis, mis. ['masuk' => 24, 'keluar' => 18, 'keputusan' => 6]. --}}

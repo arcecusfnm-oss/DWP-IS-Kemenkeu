@@ -144,12 +144,7 @@
             </div>
 
             @if (session('galat'))
-                <div class="akun-alert-error ang-lebar" role="alert">
-                    <div>
-                        <strong>Data belum bisa diperbarui</strong>
-                        <span>{{ session('galat') }}</span>
-                    </div>
-                </div>
+                <x-pesan-konfirmasi :sukses="null" judul-galat="Data belum bisa diperbarui" />
             @elseif ($errors->any())
                 <div class="akun-alert-error ang-lebar" role="alert" id="ang-summary">
                     <div>

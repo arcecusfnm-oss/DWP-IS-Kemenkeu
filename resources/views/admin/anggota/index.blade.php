@@ -258,37 +258,11 @@
             </div>
         </div>
 
-        {{-- Pesan sukses (Figma: "Berhasil Ditambahkan"). Menerima kunci 'success' maupun 'sukses'. --}}
-        @php $pesanSukses = session('sukses'); @endphp
-        @if ($pesanSukses)
-            <div class="akun-alert" id="agl-sukses" role="status">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="m8 12 3 3 5-6" />
-                </svg>
-                <strong>{{ $pesanSukses }}</strong>
-                <button type="button" class="akun-alert-tutup" id="agl-sukses-tutup" aria-label="Tutup pesan">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        @endif
+        {{-- Notifikasi sukses bersama --}}
+        <x-pesan-konfirmasi :galat="null" tutup />
 
-        {{-- Pesan gagal (pindah bidang, hapus, dll.) --}}
         @if (session('galat'))
-            <div class="akun-alert akun-alert-galat" role="alert" id="agl-galat">
-                <strong>{{ session('galat') }}</strong>
-                <button type="button" class="akun-alert-tutup"
-                    onclick="document.getElementById('agl-galat').remove()" aria-label="Tutup pesan">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
+            <x-pesan-konfirmasi :sukses="null" tutup />
         @elseif ($errors->any())
             <div class="akun-alert akun-alert-galat" role="alert" id="agl-validasi">
                 <strong>{{ $errors->first() }}</strong>

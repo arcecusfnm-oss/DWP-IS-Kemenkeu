@@ -237,7 +237,7 @@
         {{-- Kolom utama: form --}}
         <section class="ubs-card">
             @if (session('galat'))
-                <div class="ubs-alert" role="alert"><div><strong>{{ session('galat') }}</strong></div></div>
+                <x-pesan-konfirmasi :sukses="null" />
             @elseif ($jumlahGalat)
                 <div class="ubs-alert" role="alert">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>

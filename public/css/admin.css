@@ -2649,3 +2649,79 @@ body::before {
     align-items: center;
     justify-content: center;
 }
+
+
+/* T-168: Komponen pesan konfirmasi bersama */
+.pesan-konfirmasi {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
+    margin: 14px 0;
+    padding: 14px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-family: "Inter", system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+.pesan-konfirmasi-sukses {
+    color: #17643b;
+    background: #edf8f0;
+    border-color: #b9e3c6;
+}
+
+.pesan-konfirmasi-galat {
+    color: #982d2d;
+    background: #fff0ef;
+    border-color: #f0c2be;
+}
+
+.pesan-konfirmasi-ikon {
+    display: inline-flex;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.pesan-konfirmasi-konten {
+    min-width: 0;
+}
+
+.pesan-konfirmasi-konten strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pesan-konfirmasi-konten p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .pesan-konfirmasi {
+        padding: 12px 14px;
+        gap: 10px;
+    }
+}
+
+.pesan-konfirmasi-tutup {
+    margin-left: auto;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}

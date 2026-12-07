@@ -42,12 +42,8 @@
         </div>
     </div>
 
-    @if (session('sukses'))
-        <div class="ps-alert ps-alert-ok" role="status">{{ session('sukses') }}</div>
-    @endif
-    @if (session('galat'))
-        <div class="ps-alert ps-alert-err" role="alert">{{ session('galat') }}</div>
-    @endif
+    <x-pesan-konfirmasi :galat="null" />
+    <x-pesan-konfirmasi :sukses="null" />
 
     @if (! $anggota)
         <div class="ps-kartu ps-kosong" role="status">
