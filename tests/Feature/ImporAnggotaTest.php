@@ -1,7 +1,7 @@
 <?php
 
 namespace Tests\Feature;
-
+use Illuminate\Support\Facades\Log;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -598,6 +598,147 @@ class ImporAnggotaTest extends TestCase
         });
 
         $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_file_melebihi_10_mb_ditolak(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_file_besar');
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => UploadedFile::fake()->create('anggota.csv', 10241, 'text/csv'),
+            ]
+        );
+
+        $response->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_baris_dengan_unit_kerja_posisi_bekerja_dan_email_tidak_valid_dilaporkan_di_baris_gagal(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_validasi_kolom');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $barisUnitSalah = $this->barisValid();
+        $barisUnitSalah[0] = '1';
+        $barisUnitSalah[2] = 'Unit Tidak Ada';
+
+        $barisPosisiSalah = $this->barisValid();
+        $barisPosisiSalah[0] = '2';
+        $barisPosisiSalah[1] = 'Budi Santoso';
+        $barisPosisiSalah[15] = 'Posisi Ngawur';
+
+        $barisBekerjaSalah = $this->barisValid();
+        $barisBekerjaSalah[0] = '3';
+        $barisBekerjaSalah[1] = 'Citra Dewi';
+        $barisBekerjaSalah[12] = 'Mungkin';
+
+        $barisEmailSalah = $this->barisValid();
+        $barisEmailSalah[0] = '4';
+        $barisEmailSalah[1] = 'Dina Lestari';
+        $barisEmailSalah[7] = 'bukan-email-valid';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $barisUnitSalah,
+                    $barisPosisiSalah,
+                    $barisBekerjaSalah,
+                    $barisEmailSalah,
+                ]),
+            ]
+        );
+
+        $response->assertRedirect(route('admin.anggota.index'));
+        $response->assertSessionHas('hasil_impor', function (array $hasil) {
+            if ($hasil['total'] !== 4 || $hasil['berhasil'] !== 0 || $hasil['gagal'] !== 4) {
+                return false;
+            }
+
+            $gagal = $hasil['baris_gagal'];
+
+            return $gagal[0]['baris'] === 2
+                && str_contains(implode(' ', $gagal[0]['alasan']), 'Unit Kerja Suami')
+                && $gagal[1]['baris'] === 3
+                && str_contains(implode(' ', $gagal[1]['alasan']), 'Posisi')
+                && $gagal[2]['baris'] === 4
+                && str_contains(implode(' ', $gagal[2]['alasan']), 'Bekerja')
+                && $gagal[3]['baris'] === 5
+                && str_contains(implode(' ', $gagal[3]['alasan']), 'email');
+        });
+
+        $this->assertDatabaseCount('anggota', 0);
+    }
+
+    public function test_sel_berawalan_sama_dengan_atau_at_tersimpan_sebagai_teks(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_impor_teks_formula');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $baris = $this->barisValid();
+        $baris[6] = '=SUM(A1:A2)';
+        $baris[10] = '@keahlian_khusus';
+
+        $response = $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $baris,
+                ]),
+            ]
+        );
+
+        $response->assertRedirect(route('admin.anggota.index'));
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('anggota', [
+            'nama_lengkap' => 'Ani Puspita',
+            'alamat_lengkap' => '=SUM(A1:A2)',
+            'keahlian' => '@keahlian_khusus',
+        ]);
+    }
+
+    public function test_log_impor_berisi_jumlah_berhasil_dan_gagal_tanpa_data_pribadi(): void
+    {
+        Log::spy();
+
+        $admin = $this->buatPengguna('Admin', 'admin_impor_log');
+        $this->buatBidang();
+        $this->buatUnitKerja();
+
+        $barisGagal = $this->barisValid();
+        $barisGagal[0] = '2';
+        $barisGagal[1] = '';
+
+        $this->actingAs($admin)->post(
+            route('admin.anggota.impor'),
+            [
+                'file' => $this->fileCsv([
+                    $this->headerTemplate(),
+                    $this->barisValid(),
+                    $barisGagal,
+                ]),
+            ]
+        )->assertRedirect(route('admin.anggota.index'));
+
+        Log::shouldHaveReceived('info')
+            ->once()
+            ->withArgs(function (string $pesan, array $konteks) {
+                $teksKonteks = json_encode($konteks);
+
+                return $pesan === 'Impor anggota berhasil diproses.'
+                    && ($konteks['jumlah_berhasil'] ?? null) === 1
+                    && ($konteks['jumlah_gagal'] ?? null) === 1
+                    && ! str_contains($teksKonteks, 'Ani Puspita')
+                    && ! str_contains($teksKonteks, 'ani@example.com')
+                    && ! str_contains($teksKonteks, '081234567890');
+            });
     }
 
 }
