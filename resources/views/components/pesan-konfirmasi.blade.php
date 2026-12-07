@@ -9,6 +9,19 @@
     'idTutup' => null,
 ])
 
+@php
+    // Notifikasi hanya boleh menampilkan pesan berupa teks yang tidak kosong.
+    // Nilai boolean, array, null, dan tipe selain string tidak boleh
+    // membuat judul notifikasi tampil sendirian.
+    $sukses = is_string($sukses) && trim($sukses) !== ''
+        ? trim($sukses)
+        : null;
+
+    $galat = is_string($galat) && trim($galat) !== ''
+        ? trim($galat)
+        : null;
+@endphp
+
 @if (filled($sukses))
     <div
         class="pesan-konfirmasi pesan-konfirmasi-sukses"

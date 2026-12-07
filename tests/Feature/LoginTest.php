@@ -98,6 +98,81 @@ class LoginTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_notifikasi_lama_dibersihkan_setelah_login_berhasil(): void
+    {
+        $this->buatPengguna();
+
+        // Simulasikan session yang masih menyimpan notifikasi lama.
+        $this->withSession([
+            'sukses' => 'Pesan sukses lama',
+            'galat' => 'Pesan gagal lama',
+        ]);
+
+        $response = $this->post('/login', [
+            'username' => 'fahira',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $response->assertSessionMissing('sukses');
+        $response->assertSessionMissing('galat');
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_login_anggota_bidang_tidak_menampilkan_notifikasi_lama(): void
+    {
+        $peran = Peran::firstOrCreate([
+            'nama_peran' => 'Anggota Bidang',
+        ]);
+
+        $bidang = Bidang::firstOrCreate([
+            'nama_bidang' => 'Pendidikan',
+        ]);
+
+        $idPengguna = DB::table('pengguna')->insertGetId([
+            'nama_lengkap'           => 'Anggota Uji',
+            'nama_pengguna'          => 'anggota.uji',
+            'kata_sandi_hash'        => Hash::make('password123'),
+            'status'                 => 'aktif',
+            'perlu_ganti_kata_sandi' => 0,
+            'id_peran'               => $peran->id_peran,
+            'id_bidang'              => $bidang->id_bidang,
+            'created_at'             => now(),
+            'updated_at'             => now(),
+        ], 'id_pengguna');
+
+        $this->assertDatabaseHas('pengguna', [
+            'id_pengguna' => $idPengguna,
+            'nama_pengguna' => 'anggota.uji',
+            'id_bidang' => $bidang->id_bidang,
+        ]);
+
+        // Simulasikan notifikasi sisa dari aktivitas sebelumnya.
+        $this->withSession([
+            'sukses' => 'Pesan sukses lama',
+            'galat' => 'Pesan gagal lama',
+        ]);
+
+        // Login sebagai Anggota Bidang, bukan Admin.
+        $this->post('/login', [
+            'username' => 'anggota.uji',
+            'password' => 'password123',
+        ])->assertRedirect(route('program-kerja.bidang-saya'));
+
+        $this->assertAuthenticated();
+
+        // Ikuti halaman tujuan setelah login.
+        $response = $this->get(route('program-kerja.bidang-saya'));
+
+        $response->assertOk()
+            ->assertDontSee('Pesan sukses lama')
+            ->assertDontSee('Pesan gagal lama');
+
+        $response->assertSessionMissing('sukses');
+        $response->assertSessionMissing('galat');
+    }
+
     public function test_id_sesi_berubah_setelah_login_berhasil(): void
     {
         $this->buatPengguna();

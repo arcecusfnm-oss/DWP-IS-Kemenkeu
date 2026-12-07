@@ -45,9 +45,7 @@
             </div>
         </div>
 
-        <x-pesan-konfirmasi :galat="false" />
-
-        <x-pesan-konfirmasi :sukses="false" />
+        <x-pesan-konfirmasi />
 
         {{-- REKAP ANGGARAN TAHUN BERJALAN --}}
         <div class="bidang-card" style="margin-bottom: 20px; padding: 20px;">
