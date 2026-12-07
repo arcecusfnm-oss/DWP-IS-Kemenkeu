@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Log;
 
 /**
  * T-120 (B-125): Pengujian fitur Program Kerja Sekretariat.
@@ -72,6 +73,203 @@ class ProgramKerjaSekretariatTest extends TestCase
             'anggaran'        => 2500000,
             'keterangan'      => 'Catatan opsional',
         ], $override);
+    }
+
+        public function test_admin_dapat_menambah_program_dan_total_anggaran_bertambah(): void
+    {
+        $idSekretariat = $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+        $tahun = (int) now()->format('Y');
+
+        $sebelum = (float) DB::table('program_kerja')
+            ->where('id_bidang', $idSekretariat)->whereNull('dihapus_pada')
+            ->whereYear('tanggal_mulai', $tahun)->sum('anggaran');
+
+        $this->actingAs($admin)
+            ->postJson(route('program-kerja.sekretariat.store'), $this->payloadValid([
+                'nama_program' => 'Program Admin Sekretariat',
+                'anggaran'     => 2500000,
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('peran', 'Admin')
+            ->assertJsonPath('bidang', 'Sekretariat')
+            ->assertJsonPath('tahunAnggaran', $tahun);
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_bidang'    => $idSekretariat,
+            'nama_program' => 'Program Admin Sekretariat',
+            'status'       => 'Diajukan',
+        ]);
+
+        $sesudah = (float) DB::table('program_kerja')
+            ->where('id_bidang', $idSekretariat)->whereNull('dihapus_pada')
+            ->whereYear('tanggal_mulai', $tahun)->sum('anggaran');
+
+        $this->assertEquals($sebelum + 2500000, $sesudah);
+    }
+
+    public function test_form_tambah_memuat_delapan_kolom_dan_keterangan(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+
+        $respons = $this->actingAs($admin)->get(route('program-kerja.sekretariat.create'))->assertOk();
+
+        foreach (['nama_program', 'tujuan', 'sasaran_peserta', 'metode', 'tanggal_mulai',
+                  'tanggal_selesai', 'tempat', 'anggaran', 'keterangan'] as $kolom) {
+            $respons->assertSee('name="' . $kolom . '"', false);
+        }
+    }
+
+    public static function kolomWajib(): array
+    {
+        return [
+            'nama program'    => ['nama_program', 'Nama program wajib diisi'],
+            'tujuan'          => ['tujuan', 'Tujuan wajib diisi'],
+            'sasaran peserta' => ['sasaran_peserta', 'Sasaran peserta wajib diisi'],
+            'metode'          => ['metode', 'Metode wajib diisi'],
+            'tanggal mulai'   => ['tanggal_mulai', 'Tanggal mulai wajib diisi'],
+            'tanggal selesai' => ['tanggal_selesai', 'Tanggal selesai wajib diisi'],
+            'tempat'          => ['tempat', 'Tempat wajib diisi'],
+            'anggaran'        => ['anggaran', 'Anggaran wajib diisi'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('kolomWajib')]
+    public function test_kolom_wajib_kosong_ditolak_dengan_pesan_per_kolom(string $kolom, string $pesan): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+
+        $this->actingAs($admin)
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid([$kolom => '']))
+            ->assertSessionHasErrors([$kolom => $pesan]);
+    }
+
+    public function test_anggaran_bukan_angka_ditolak_dan_nol_diterima(): void
+    {
+        $idSekretariat = $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+
+        $this->actingAs($admin)
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid(['anggaran' => 'abc']))
+            ->assertSessionHasErrors(['anggaran' => 'Anggaran harus berupa angka']);
+
+        $this->actingAs($admin)
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid([
+                'nama_program' => 'Program Anggaran Nol',
+                'anggaran'     => 0,
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_bidang'    => $idSekretariat,
+            'nama_program' => 'Program Anggaran Nol',
+        ]);
+    }
+
+    public function test_keterangan_boleh_kosong(): void
+    {
+        $idSekretariat = $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+
+        $this->actingAs($admin)
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid([
+                'nama_program' => 'Program Tanpa Keterangan',
+                'keterangan'   => '',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('program_kerja', [
+            'id_bidang'    => $idSekretariat,
+            'nama_program' => 'Program Tanpa Keterangan',
+            'keterangan'   => null,
+        ]);
+    }
+
+    public static function peranPelakuLog(): array
+    {
+        return [
+            'admin'                      => ['Admin', 'Admin'],
+            'anggota bidang sekretariat' => ['Anggota Bidang', 'Anggota Bidang Sekretariat'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('peranPelakuLog')]
+    public function test_penambahan_tercatat_di_log_dengan_peran_yang_dipakai(string $peranAkun, string $peranLog): void
+    {
+        $idSekretariat = $this->pastikanBidang('Sekretariat');
+        $pelaku = $this->buatPengguna($peranAkun, $peranAkun === 'Admin' ? null : $idSekretariat);
+        Log::spy();
+
+        $id = $this->actingAs($pelaku)
+            ->postJson(route('program-kerja.sekretariat.store'), $this->payloadValid())
+            ->assertCreated()
+            ->json('id_program_kerja');
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function ($pesan, $konteks = []) use ($pelaku, $peranLog, $idSekretariat, $id) {
+                return $pesan === 'Program kerja Sekretariat ditambahkan'
+                    && $konteks['pelaku_id'] === $pelaku->id_pengguna
+                    && $konteks['peran'] === $peranLog
+                    && $konteks['bidang'] === 'Sekretariat'
+                    && (int) $konteks['id_bidang'] === $idSekretariat
+                    && (int) $konteks['id_program_kerja'] === $id
+                    && isset($konteks['dicatat_pada'])
+                    && ! array_key_exists('tujuan', $konteks)
+                    && ! array_key_exists('anggaran', $konteks);
+            })
+            ->once();
+    }
+
+    // ===== CSRF (AC 8) =====
+
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_tambah_tanpa_token_csrf_ditolak(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid(['nama_program' => 'Tanpa Token']))
+            ->assertStatus(419);
+
+        $this->assertDatabaseMissing('program_kerja', ['nama_program' => 'Tanpa Token']);
+    }
+
+    public function test_tambah_dengan_token_csrf_salah_ditolak(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid(['nama_program' => 'Token Salah']))
+            ->assertStatus(419);
+
+        $this->assertDatabaseMissing('program_kerja', ['nama_program' => 'Token Salah']);
+    }
+
+    public function test_tambah_dengan_token_csrf_benar_diterima(): void
+    {
+        $this->pastikanBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin');
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->post(route('program-kerja.sekretariat.store'), $this->payloadValid(['nama_program' => 'Token Benar']))
+            ->assertRedirect(route('program-kerja.sekretariat.index'));
+
+        $this->assertDatabaseHas('program_kerja', ['nama_program' => 'Token Benar']);
     }
 
     public function test_tamu_tanpa_sesi_diarahkan_ke_login(): void
