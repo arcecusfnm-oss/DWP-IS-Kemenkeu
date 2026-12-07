@@ -2347,7 +2347,20 @@ body::before {
 }
 
 @media (max-width: 340px) {
-    .topbar-left>div {
+    .topbar-left {
+        gap: 4px;
+    }
+
+    .logo {
+        width: 32px;
+        height: 32px;
+    }
+
+    .brand {
+        font-size: 12px;
+    }
+
+    .brand-sub {
         display: none;
     }
 }
