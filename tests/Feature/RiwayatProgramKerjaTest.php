@@ -102,7 +102,7 @@ class RiwayatProgramKerjaTest extends TestCase
     public function test_program_lintas_tahun_muncul_di_tahun_selesai(): void
     {
         $idBidang = $this->buatBidang('Pendidikan');
-        $pengguna = $this->buatPengguna('Admin');
+        $pengguna = $this->buatPengguna('Anggota Bidang', $idBidang);
 
         $this->buatProgram($idBidang, $pengguna->id_pengguna, 'Proker Lintas Tahun', '2024-12-15', '2025-01-20');
 
@@ -110,6 +110,48 @@ class RiwayatProgramKerjaTest extends TestCase
             ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
             ->assertOk()
             ->assertSee('Proker Lintas Tahun');
+    }
+
+        public function test_riwayat_tidak_memuat_program_bidang_lain(): void
+    {
+        $bidangSaya  = $this->buatBidang('Pendidikan');
+        $bidangLain  = $this->buatBidang('Kesehatan');
+        $pengguna    = $this->buatPengguna('Anggota Bidang', $bidangSaya);
+
+        $this->buatProgram($bidangSaya, $pengguna->id_pengguna, 'Proker Bidang Saya 2025', '2025-03-03', '2025-11-28');
+        $this->buatProgram($bidangLain, $pengguna->id_pengguna, 'Proker Bidang Lain 2025', '2025-03-10', '2025-03-14');
+
+        $this->actingAs($pengguna)
+            ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertSee('Proker Bidang Saya 2025')
+            ->assertDontSee('Proker Bidang Lain 2025');
+    }
+
+    /**
+     * @dataProvider perananTanpaBidang
+     */
+    public function test_peran_tanpa_bidang_mendapat_daftar_kosong_bukan_403(string $peran): void
+    {
+        $idBidang = $this->buatBidang('Pendidikan');
+        $pengguna = $this->buatPengguna($peran);
+
+        $this->buatProgram($idBidang, $pengguna->id_pengguna, 'Proker Tidak Boleh Bocor', '2025-03-03', '2025-11-28');
+
+        $this->actingAs($pengguna)
+            ->get(route('program-kerja.riwayat', ['tahun' => 2025]))
+            ->assertOk()
+            ->assertSee('Data tidak ditemukan')
+            ->assertDontSee('Proker Tidak Boleh Bocor');
+    }
+
+    public static function perananTanpaBidang(): array
+    {
+        return [
+            'admin'     => ['Admin'],
+            'penasihat' => ['Penasihat'],
+            'bendahara' => ['Bendahara'],
+        ];
     }
 
     public function test_parameter_tahun_tidak_valid_ditolak_validasi(): void
