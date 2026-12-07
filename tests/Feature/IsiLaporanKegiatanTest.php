@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class IsiLaporanKegiatanTest extends TestCase
@@ -93,6 +94,196 @@ class IsiLaporanKegiatanTest extends TestCase
     {
         return $this->actingAs($pengguna)
             ->postJson(route('api.laporan-kegiatan.store'), $data);
+    }
+
+        public function test_formulir_mengikuti_templat_yang_sama_untuk_semua_bidang(): void
+    {
+        DB::table('template_laporan')->insert([
+            'label_judul_kegiatan'     => 'Nama Kegiatan Uji',
+            'label_tanggal_kegiatan'   => 'Waktu Pelaksanaan Uji',
+            'label_penjelasan_singkat' => 'Ringkasan Uji',
+            'label_dokumentasi'        => 'Foto Uji',
+            'created_at'               => now(),
+            'updated_at'               => now(),
+        ]);
+
+        foreach (['Bidang Templat A', 'Bidang Templat B'] as $i => $nama) {
+            $bidang  = $this->buatBidang($nama);
+            $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'templat_' . $i);
+
+            $json = $this->actingAs($anggota)
+                ->getJson(route('api.laporan-kegiatan.formulir'))
+                ->assertOk()
+                ->json();
+
+            $kolom = collect($json['kolom'])->keyBy('kunci');
+            $this->assertSame('Nama Kegiatan Uji', $kolom['judul_kegiatan']['label']);
+            $this->assertSame('Waktu Pelaksanaan Uji', $kolom['tanggal_kegiatan']['label']);
+            $this->assertSame('Ringkasan Uji', $kolom['penjelasan_singkat']['label']);
+            $this->assertSame('Foto Uji', $kolom['dokumentasi']['label']);
+            $this->assertFalse($kolom['dokumentasi']['tersedia']);
+        }
+    }
+
+    public function test_daftar_laporan_menampilkan_draf_dan_hanya_milik_bidang_sendiri(): void
+    {
+        $bidangA = $this->buatBidang('Bidang Daftar A');
+        $bidangB = $this->buatBidang('Bidang Daftar B');
+        $anggotaA = $this->buatPengguna('Anggota Bidang', $bidangA, 'daftar_a');
+        $anggotaB = $this->buatPengguna('Anggota Bidang', $bidangB, 'daftar_b');
+        $kegA = $this->buatKegiatan($this->buatProgram($bidangA, $anggotaA->id_pengguna), $anggotaA->id_pengguna);
+        $kegB = $this->buatKegiatan($this->buatProgram($bidangB, $anggotaB->id_pengguna), $anggotaB->id_pengguna);
+
+        $this->simpan($anggotaA, $this->dataValid(['id_kegiatan' => $kegA, 'judul_kegiatan' => 'Laporan Milik Bidang A']))->assertCreated();
+        $this->simpan($anggotaB, $this->dataValid(['id_kegiatan' => $kegB, 'judul_kegiatan' => 'Laporan Milik Bidang B']))->assertCreated();
+
+        $json = $this->actingAs($anggotaA)->getJson(route('api.laporan-kegiatan.index'))->assertOk()->json();
+
+        $this->assertCount(1, $json['data']);
+        $this->assertSame('Laporan Milik Bidang A', $json['data'][0]['judul_kegiatan']);
+        $this->assertSame('Draf', $json['data'][0]['status']);
+    }
+
+    public function test_penjelasan_melebihi_batas_ditolak_dan_batas_tepat_diterima(): void
+    {
+        $bidang  = $this->buatBidang('Bidang Batas Penjelasan');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'batas_penjelasan');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+
+        $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan'        => $kegiatan,
+            'penjelasan_singkat' => str_repeat('A', 2001),
+        ]))->assertUnprocessable()
+            ->assertJsonPath('errors.penjelasan_singkat.0', 'Penjelasan singkat maksimal 2000 karakter');
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+
+        $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan'        => $kegiatan,
+            'penjelasan_singkat' => str_repeat('A', 2000),
+        ]))->assertCreated();
+
+        $this->assertDatabaseCount('laporan_kegiatan', 1);
+    }
+
+    public function test_tanggal_tidak_sah_dan_kegiatan_kosong_ditolak(): void
+    {
+        $bidang  = $this->buatBidang('Bidang Tanggal Tidak Sah');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'tanggal_tidak_sah');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+
+        foreach (['2026-02-31', 'bukan-tanggal', '31-12-2026'] as $nilai) {
+            $this->simpan($anggota, $this->dataValid(['id_kegiatan' => $kegiatan, 'tanggal_kegiatan' => $nilai]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['tanggal_kegiatan']);
+        }
+
+        $this->simpan($anggota, $this->dataValid(['id_kegiatan' => null]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id_kegiatan.0', 'Pilih kegiatan terlebih dahulu');
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    public static function peranDitolak(): array
+    {
+        return [
+            'penasihat' => ['Penasihat'],
+            'bendahara' => ['Bendahara'],
+            'admin'     => ['Admin'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('peranDitolak')]
+    public function test_peran_selain_pimpinan_dan_anggota_bidang_ditolak(string $peran): void
+    {
+        $bidang  = $this->buatBidang('Bidang Peran Ditolak');
+        $pemilik = $this->buatPengguna('Anggota Bidang', $bidang, 'pemilik_peran');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $pemilik->id_pengguna), $pemilik->id_pengguna);
+        $akun = $this->buatPengguna($peran, $bidang, 'akun_' . strtolower($peran));
+
+        $this->simpan($akun, $this->dataValid(['id_kegiatan' => $kegiatan]))->assertForbidden();
+        $this->actingAs($akun)->getJson(route('api.laporan-kegiatan.formulir'))->assertForbidden();
+        $this->actingAs($akun)->getJson(route('api.laporan-kegiatan.index'))->assertForbidden();
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    public function test_pengisian_tercatat_di_log_tanpa_isi_laporan(): void
+    {
+        $bidang  = $this->buatBidang('Bidang Log Laporan');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'log_laporan');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+        Log::spy();
+
+        $id = $this->simpan($anggota, $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertCreated()
+            ->json('id_laporan_kegiatan');
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function ($pesan, $konteks = []) use ($anggota, $bidang, $id) {
+                return $pesan === 'Laporan kegiatan diisi'
+                    && $konteks['pengisi_id'] === $anggota->id_pengguna
+                    && (int) $konteks['id_laporan_kegiatan'] === $id
+                    && (int) $konteks['id_bidang'] === $bidang
+                    && isset($konteks['dicatat_pada'])
+                    && ! array_key_exists('penjelasan_singkat', $konteks)
+                    && ! array_key_exists('judul_kegiatan', $konteks);
+            })
+            ->once();
+    }
+
+    // ===== CSRF (AC 9) =====
+
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_simpan_tanpa_token_csrf_ditolak(): void
+    {
+        $bidang  = $this->buatBidang('Bidang CSRF Laporan');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'csrf_laporan');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($anggota)
+            ->postJson(route('api.laporan-kegiatan.store'), $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertStatus(419);
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    public function test_simpan_dengan_token_csrf_salah_ditolak(): void
+    {
+        $bidang  = $this->buatBidang('Bidang CSRF Salah');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'csrf_salah');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($anggota)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->postJson(route('api.laporan-kegiatan.store'), $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertStatus(419);
+
+        $this->assertDatabaseCount('laporan_kegiatan', 0);
+    }
+
+    public function test_simpan_dengan_token_csrf_benar_diterima(): void
+    {
+        $bidang  = $this->buatBidang('Bidang CSRF Benar');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'csrf_benar');
+        $kegiatan = $this->buatKegiatan($this->buatProgram($bidang, $anggota->id_pengguna), $anggota->id_pengguna);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($anggota)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->postJson(route('api.laporan-kegiatan.store'), $this->dataValid(['id_kegiatan' => $kegiatan]))
+            ->assertCreated();
+
+        $this->assertDatabaseCount('laporan_kegiatan', 1);
     }
 
     // 1. Anggota Bidang berhasil menyimpan laporan
