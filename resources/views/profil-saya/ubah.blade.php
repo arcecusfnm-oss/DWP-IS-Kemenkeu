@@ -12,7 +12,7 @@
         <span class="ps-badge">Formulir Profil</span>
     </div>
 
-    <x-pesan-konfirmasi :sukses="null" />
+    <x-pesan-konfirmasi :sukses="false" />
 
     @if (! $anggota)
         <div class="ps-kartu ps-kosong" role="status">

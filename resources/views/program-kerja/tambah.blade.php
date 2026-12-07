@@ -29,7 +29,7 @@
         </div>
     </div>
 
-    <x-pesan-konfirmasi :sukses="null" />
+    <x-pesan-konfirmasi :sukses="false" />
 
     <form action="{{ route('program-kerja.store') }}" method="POST"
           class="akun-form pk-form {{ $err ? 'ada-error' : '' }}" novalidate>

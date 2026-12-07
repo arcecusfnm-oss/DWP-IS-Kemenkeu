@@ -42,7 +42,7 @@
                 </div>
             @endif
 
-            <x-pesan-konfirmasi :sukses="null" />
+            <x-pesan-konfirmasi :sukses="false" />
 
             <form action="{{ route('program-kerja.sekretariat.update', $program->id_program_kerja) }}"
                   method="POST"

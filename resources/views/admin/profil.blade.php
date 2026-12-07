@@ -32,7 +32,7 @@
 
             <x-pesan-konfirmasi
                 :sukses="session('sukses')"
-                :galat="null"
+                :galat="false"
                 keterangan-sukses="Gunakan kata sandi baru saat masuk berikutnya."
                 id-sukses="alertSukses"
                 id-tutup="alertTutup"

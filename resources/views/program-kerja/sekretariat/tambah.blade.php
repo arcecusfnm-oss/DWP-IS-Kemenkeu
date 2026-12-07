@@ -35,7 +35,7 @@
             </div>
         </div>
 
-        <x-pesan-konfirmasi :sukses="null" />
+        <x-pesan-konfirmasi :sukses="false" />
 
         <form action="{{ route('program-kerja.sekretariat.store') }}"
               method="POST"

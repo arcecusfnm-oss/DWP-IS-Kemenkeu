@@ -268,8 +268,8 @@
         <div class="srt-garis" aria-hidden="true"></div>
 
         <div class="srt-area">
-                    <x-pesan-konfirmasi :galat="null" />
-                    <x-pesan-konfirmasi :sukses="null" />
+                    <x-pesan-konfirmasi :galat="false" />
+                    <x-pesan-konfirmasi :sukses="false" />
 
             {{-- Tab jenis surat (mengisi parameter jenis; filter lain ikut terbawa).
                  Angka jumlah tampil bila controller mengirim $jumlahJenis, mis. ['masuk' => 24, 'keluar' => 18, 'keputusan' => 6]. --}}
