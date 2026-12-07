@@ -38,24 +38,26 @@
         {{-- DAFTAR RIWAYAT PROGRAM --}}
         <div class="bidang-card program-daftar-card">
 
-            <div class="program-card-heading">
-                <div>
-                    <h2>Daftar Riwayat Program Kerja ({{ $tahunDipilih }})</h2>
-                    <p>Filter program kerja berdasarkan tahun jadwal pelaksanaan.</p>
-                </div>
+           <div class="program-card-heading program-card-heading--riwayat">
+    <div>
+        <h2>Daftar Riwayat Program Kerja ({{ $tahunDipilih }})</h2>
+        <p>Filter program kerja berdasarkan tahun jadwal pelaksanaan.</p>
+    </div>
 
-                <form action="{{ route('program-kerja.riwayat') }}" method="GET" class="program-search">
-                    <label for="tahun" class="sr-only">Tahun</label>
-                    <select id="tahun" name="tahun" aria-label="Filter tahun program kerja">
-                        @foreach ($daftarTahun as $tahun)
-                            <option value="{{ $tahun }}" @selected((int) $tahunDipilih === (int) $tahun)>
-                                {{ $tahun }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <button type="submit" aria-label="Tampilkan">Tampilkan</button>
-                </form>
-            </div>
+    <form action="{{ route('program-kerja.riwayat') }}" method="GET" class="program-search program-search--tahun">
+        <label for="tahun" class="program-search__label">Tahun</label>
+        <div class="program-search__select">
+            <select id="tahun" name="tahun" aria-label="Filter tahun program kerja">
+                @foreach ($daftarTahun as $tahun)
+                    <option value="{{ $tahun }}" @selected((int) $tahunDipilih === (int) $tahun)>
+                        {{ $tahun }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" aria-label="Tampilkan">Tampilkan</button>
+    </form>
+</div>
 
             <div class="bidang-table-wrapper">
                 <table class="bidang-table program-table">
