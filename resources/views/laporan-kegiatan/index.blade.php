@@ -141,6 +141,7 @@
     const sebelum = document.getElementById('lkSebelum');
     const lanjut = document.getElementById('lkLanjut');
     let halamanKini = 1;
+    let timerSukses;
 
     const tanggal = (t) => {
         const [y, m, d] = String(t || '').slice(0, 10).split('-');
@@ -246,6 +247,7 @@
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         bersihkanGalat();
+        clearTimeout(timerSukses);
         pesan(sukses, '');
         pesan(galat, '');
         simpan.disabled = true;
@@ -272,6 +274,8 @@
                 form.reset();
                 hitung();
                 pesan(sukses, data.pesan);
+                clearTimeout(timerSukses);
+                timerSukses = setTimeout(() => pesan(sukses, ''), 8000);
                 await muatDaftar(1);
             }
         } catch (e) {

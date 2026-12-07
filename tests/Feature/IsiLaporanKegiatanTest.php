@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pengguna;
+use App\Support\PesanHasilSimpan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -298,7 +299,7 @@ class IsiLaporanKegiatanTest extends TestCase
 
         $res->assertCreated()
             ->assertJsonPath('status', 'Draf')
-            ->assertJsonPath('pesan', 'Laporan kegiatan berhasil disimpan sebagai Draf.');
+            ->assertJsonPath('pesan', PesanHasilSimpan::SUKSES);
 
         $idLaporan = $res->json('id_laporan_kegiatan');
 

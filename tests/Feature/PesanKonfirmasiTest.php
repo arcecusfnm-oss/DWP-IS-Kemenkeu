@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bidang;
 use App\Models\Pengguna;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,5 +103,102 @@ class PesanKonfirmasiTest extends TestCase
         $res->assertDontSee('SQLSTATE');
         $res->assertDontSee('Stack trace');
         $res->assertDontSee('RuntimeException');
+    }
+
+    // B-118 AC 4: halaman yang tidak mengisi prop "tutup" tetap punya tombol tutup
+    // dan memakai role status (sukses) serta alert (galat).
+    public function test_pesan_dapat_ditutup_dan_memakai_atribut_aksesibilitas(): void
+    {
+        $idBidang = $this->buatBidang();
+        $ketua = $this->buatPengguna('Pimpinan Bidang', $idBidang, 'ketua_tutup');
+
+        $res = $this->actingAs($ketua)
+            ->withSession([
+                PesanHasilSimpan::KUNCI_SUKSES => PesanHasilSimpan::SUKSES,
+                PesanHasilSimpan::KUNCI_GALAT  => PesanHasilSimpan::GAGAL,
+            ])
+            ->get(route('program-kerja.bidang-saya'));
+
+        $res->assertOk();
+        $res->assertSee('role="status"', false);
+        $res->assertSee('role="alert"', false);
+        $res->assertSee('pesan-konfirmasi-tutup', false);
+        $res->assertSee('aria-label="Tutup pesan"', false);
+        $this->assertGreaterThanOrEqual(2, substr_count($res->getContent(), 'class="pesan-konfirmasi-tutup"'));
+    }
+
+    // B-118 AC 1: simpan berhasil memberi pesan standar pada form yang sebelumnya
+    // belum punya test pesan sukses (tambah akun, ubah akun, tambah bidang, SK).
+    public function test_tambah_akun_berhasil_memberi_pesan_sukses_standar(): void
+    {
+        $admin = $this->buatPengguna('Admin', $this->buatBidang('Sekretariat'), 'admin_tambah_akun');
+        $this->buatPeran('Anggota Bidang');
+        $bidang = Bidang::firstOrCreate(['nama_bidang' => 'Ekonomi']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.akun.store'), [
+                'nama'     => 'Budi Santoso',
+                'username' => 'budi.santoso',
+                'peran'    => 'Anggota Bidang',
+                'bidang'   => [$bidang->nama_bidang],
+                'password' => 'Rahasia123!',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.akun.index'))
+            ->assertSessionHas(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
+    }
+
+    public function test_ubah_akun_berhasil_memberi_pesan_sukses_standar(): void
+    {
+        $idBidang = $this->buatBidang('Sekretariat');
+        $admin = $this->buatPengguna('Admin', $idBidang, 'admin_ubah_akun');
+        $target = $this->buatPengguna('Admin', $idBidang, 'target_lama');
+
+        $this->actingAs($admin)
+            ->put(route('admin.akun.update', $target->id_pengguna), [
+                'nama'     => 'Target Baru',
+                'username' => 'target_baru',
+                'bidang'   => ['Sekretariat'],
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.akun.index'))
+            ->assertSessionHas(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
+    }
+
+    public function test_tambah_bidang_berhasil_memberi_pesan_sukses_standar(): void
+    {
+        $admin = $this->buatPengguna('Admin', $this->buatBidang('Umum'), 'admin_tambah_bidang');
+
+        $this->actingAs($admin)
+            ->post(route('admin.bidang.store'), ['nama_bidang' => 'Kesehatan'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.bidang.index'))
+            ->assertSessionHas(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
+    }
+
+    public function test_catat_sk_berhasil_memberi_pesan_sukses_standar(): void
+    {
+        $admin = $this->buatPengguna('Admin', null, 'admin_sk_pesan');
+
+        $this->actingAs($admin)
+            ->postJson(route('api.surat-keputusan.store'), [
+                'nomor_sk'         => 'SK-PESAN-001/2026',
+                'tanggal'          => '2026-12-01',
+                'perihal'          => 'Penetapan pengurus',
+                'status_penetapan' => 'sudah',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('pesan', PesanHasilSimpan::SUKSES);
+    }
+
+    public function test_catat_sk_gagal_validasi_tidak_memberi_pesan_sukses(): void
+    {
+        $admin = $this->buatPengguna('Admin', null, 'admin_sk_galat');
+
+        $res = $this->actingAs($admin)
+            ->postJson(route('api.surat-keputusan.store'), []);
+
+        $res->assertStatus(422);
+        $this->assertStringNotContainsString(PesanHasilSimpan::SUKSES, $res->getContent());
     }
 }

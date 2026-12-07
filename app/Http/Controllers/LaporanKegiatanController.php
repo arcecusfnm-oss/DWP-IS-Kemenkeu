@@ -241,13 +241,13 @@ class LaporanKegiatanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'               => 'Laporan kegiatan berhasil disimpan sebagai Draf.',
+                'pesan'               => PesanHasilSimpan::SUKSES,                
                 'id_laporan_kegiatan' => $idBaru,
                 'status'              => 'Draf',
             ], 201);
         }
 
-        return redirect()->back()->with('sukses', 'Laporan kegiatan berhasil disimpan sebagai Draf.');
+        return redirect()->back()->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
     private function idBidangAkun(): ?int

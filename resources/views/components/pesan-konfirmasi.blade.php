@@ -3,7 +3,7 @@
     'galat' => session('galat'),
     'judulSukses' => 'Berhasil',
     'judulGalat' => 'Belum berhasil',
-    'tutup' => false,
+    'tutup' => true,
     'keteranganSukses' => null,
     'idSukses' => null,
     'idTutup' => null,
