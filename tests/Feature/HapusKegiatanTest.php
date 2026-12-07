@@ -26,6 +26,43 @@ class HapusKegiatanTest extends TestCase
 
     // ===== helper =====
 
+        public function test_kegiatan_terhapus_hilang_dari_daftar_dan_kegiatan_lain_tetap_tampil(): void
+    {
+        [$pengguna, $idProgram, $idKegiatan] = $this->skenario();
+        $idTetap = $this->buatKegiatan($idProgram, $pengguna->id_pengguna, 'Kegiatan Tetap Ada');
+        DB::table('kegiatan')->where('id_kegiatan', $idKegiatan)->update(['nama_kegiatan' => 'Kegiatan Akan Dihapus']);
+
+        $this->actingAs($pengguna)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee('Kegiatan Akan Dihapus')
+            ->assertSee('Kegiatan Tetap Ada');
+
+        $this->actingAs($pengguna)
+            ->delete($this->urlHapus($idKegiatan), ['konfirmasi' => 1])
+            ->assertRedirect(route('kegiatan.index'))
+            ->assertSessionHas('sukses', 'Kegiatan berhasil dihapus.');
+
+        $this->actingAs($pengguna)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertDontSee('Kegiatan Akan Dihapus')
+            ->assertSee('Kegiatan Tetap Ada');
+
+        $this->assertNull($this->barisKegiatan($idTetap)->dihapus_pada);
+    }
+
+    public function test_kegiatan_bidang_lain_tidak_tampil_di_daftar_sehingga_tombol_hapus_tidak_ada(): void
+    {
+        [$pemilik, $idProgram] = $this->skenario('Anggota Bidang', 'pemilik.daftar');
+        $this->buatKegiatan($idProgram, $pemilik->id_pengguna, 'Kegiatan Milik Pemilik');
+
+        $bidangLain = $this->buatBidang('Bidang Pengintai');
+        $pengintai = $this->buatPengguna('Anggota Bidang', 'pengintai', $bidangLain->id_bidang);
+
+        $this->actingAs($pengintai)->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertDontSee('Kegiatan Milik Pemilik');
+    }
+    
     private function buatPengguna(string $namaPeran, string $username, ?int $idBidang = null): Pengguna
     {
         $peran = Peran::firstOrCreate(['nama_peran' => $namaPeran]);
