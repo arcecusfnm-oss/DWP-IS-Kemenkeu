@@ -67,6 +67,96 @@ class PengembalianProgramUntukRevisiTest extends TestCase
         ], 'id_program_kerja');
     }
 
+        public function test_tombol_revisi_hanya_muncul_pada_antrean_program_diajukan(): void
+    {
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($admin);
+        $nama = DB::table('program_kerja')->where('id_program_kerja', $id)->value('nama_program');
+        $this->buatProgram($admin, 'Disetujui');
+
+        $this->actingAs($admin)->get(route('admin.program-kerja.diajukan'))
+            ->assertOk()
+            ->assertSee('class="rv-buka" data-nama="' . $nama . '"', false);
+
+        $this->actingAs($admin)->get(route('admin.program-kerja.index'))
+            ->assertOk()
+            ->assertDontSee('class="rv-buka"', false);
+    }
+
+    public function test_catatan_revisi_tampil_di_halaman_bidang_pemilik_dan_di_escape(): void
+    {
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($admin);
+        $idBidang = DB::table('program_kerja')->where('id_program_kerja', $id)->value('id_bidang');
+
+        $pimpinan = $this->akun('Pimpinan Bidang');
+        DB::table('pengguna')->where('id_pengguna', $pimpinan->id_pengguna)->update(['id_bidang' => $idBidang]);
+        $pimpinan->refresh();
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.program-kerja.revisi', $id), [
+                'catatan_revisi' => '<script>alert(1)</script> Mohon lengkapi anggaran',
+            ])
+            ->assertOk();
+
+        $this->actingAs($pimpinan)->get(route('program-kerja.bidang-saya'))
+            ->assertOk()
+            ->assertSee('Perlu Revisi')
+            ->assertSee('Mohon lengkapi anggaran')
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+    }
+
+    // ===== CSRF (AC 8) =====
+
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_revisi_tanpa_token_csrf_ditolak(): void
+    {
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($admin);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->post(route('admin.program-kerja.revisi', $id), ['catatan_revisi' => 'Mohon lengkapi'])
+            ->assertStatus(419);
+
+        $this->assertDatabaseHas('program_kerja', ['id_program_kerja' => $id, 'status' => 'Diajukan']);
+    }
+
+    public function test_revisi_dengan_token_csrf_salah_ditolak(): void
+    {
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($admin);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->post(route('admin.program-kerja.revisi', $id), ['catatan_revisi' => 'Mohon lengkapi'])
+            ->assertStatus(419);
+
+        $this->assertDatabaseHas('program_kerja', ['id_program_kerja' => $id, 'status' => 'Diajukan']);
+    }
+
+    public function test_revisi_dengan_token_csrf_benar_diterima(): void
+    {
+        $admin = $this->akun('Admin');
+        $id = $this->buatProgram($admin);
+        $this->aktifkanCsrf();
+
+        $this->actingAs($admin)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->post(route('admin.program-kerja.revisi', $id), ['catatan_revisi' => 'Mohon lengkapi'])
+            ->assertRedirect(route('admin.program-kerja.index'));
+
+        $this->assertDatabaseHas('program_kerja', ['id_program_kerja' => $id, 'status' => 'Perlu Revisi']);
+    }
+
     public function test_admin_dapat_mengembalikan_program_dan_menyimpan_catatan_revisi(): void
     {
         $admin = $this->akun('Admin');
