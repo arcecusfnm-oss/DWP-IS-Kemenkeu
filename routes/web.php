@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\RevisiProgramKerjaController;
 use App\Http\Controllers\Admin\SetujuiProgramKerjaController;
 use App\Http\Controllers\ProgramKerjaSekretariatController;
 use App\Http\Controllers\PemasukanController;
+use App\Http\Controllers\KategoriKeuanganController;
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -169,6 +170,15 @@ Route::middleware(['auth', 'role:Bendahara', NoCache::class])
         Route::get('/', [PemasukanController::class, 'index'])->name('index');
         Route::get('/tambah', [PemasukanController::class, 'create'])->name('create');
         Route::post('/', [PemasukanController::class, 'store'])->name('store');
+    });
+
+// Tambah dan daftar kategori transaksi / mata anggaran (hanya Bendahara) - B-092 (T-003)
+Route::middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->prefix('keuangan/kategori')
+    ->name('keuangan.kategori.')
+    ->group(function () {
+        Route::get('/', [KategoriKeuanganController::class, 'index'])->name('index');
+        Route::post('/', [KategoriKeuanganController::class, 'store'])->name('store');
     });
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
