@@ -30,6 +30,8 @@ class LaporanKegiatanController extends Controller
 
     private const MAKS_PENJELASAN = 2000;
 
+    private const STATUS_TERLIHAT = ['Terkirim', 'Diperiksa'];
+
     /**
      * Bentuk formulir dari templat tunggal + pilihan kegiatan bidang sendiri.
      */
@@ -336,6 +338,68 @@ class LaporanKegiatanController extends Controller
             'pesan'               => PesanHasilSimpan::SUKSES,
             'id_laporan_kegiatan' => $id,
             'status'              => 'Terkirim',
+        ]);
+    }
+
+    /**
+     * T-081 (B-054): laporan bidang lain, hanya baca.
+     */
+    public function bidangLain(Request $request)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        $validator = Validator::make($request->query(), [
+            'id_bidang' => ['bail', 'nullable', 'integer', Rule::exists('bidang', 'id_bidang'), Rule::notIn(array_filter([$idBidang]))],
+            'status'    => ['nullable', 'string', Rule::in(self::STATUS_TERLIHAT)],
+        ], [
+            'id_bidang.integer' => 'Bidang tidak valid',
+            'id_bidang.exists'  => 'Bidang tidak valid',
+            'id_bidang.not_in'  => 'Bidang tidak valid',
+            'status.string'     => 'Status tidak valid',
+            'status.in'         => 'Status tidak valid',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['pesan' => 'Filter tidak valid.', 'galat' => $validator->errors()], 422);
+        }
+
+        $filter = $validator->validated();
+
+        try {
+            $laporan = DB::table('laporan_kegiatan as l')
+                ->join('bidang as b', 'b.id_bidang', '=', 'l.id_bidang')
+                ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'l.id_kegiatan')
+                ->whereIn('l.status', self::STATUS_TERLIHAT)
+                ->when($idBidang, fn ($q) => $q->where('l.id_bidang', '!=', $idBidang))
+                ->when($filter['id_bidang'] ?? null, fn ($q, $id) => $q->where('l.id_bidang', $id))
+                ->when($filter['status'] ?? null, fn ($q, $status) => $q->where('l.status', $status))
+                ->orderByDesc('l.tanggal_kegiatan')
+                ->orderByDesc('l.id_laporan_kegiatan')
+                ->select([
+                    'l.id_laporan_kegiatan', 'l.judul_kegiatan', 'l.tanggal_kegiatan',
+                    'l.penjelasan_singkat', 'l.status', 'b.id_bidang', 'b.nama_bidang',
+                    'k.nama_kegiatan',
+                ])
+                ->paginate(10)
+                ->withQueryString();
+
+            $daftarBidang = DB::table('bidang')
+                ->when($idBidang, fn ($q) => $q->where('id_bidang', '!=', $idBidang))
+                ->orderBy('nama_bidang')
+                ->get(['id_bidang', 'nama_bidang']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat laporan bidang lain', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => 'Daftar laporan belum bisa dimuat. Silakan coba lagi.'], 500);
+        }
+
+        return response()->json($laporan->toArray() + [
+            'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan' : null,
+            'daftar_bidang' => $daftarBidang,
         ]);
     }
 

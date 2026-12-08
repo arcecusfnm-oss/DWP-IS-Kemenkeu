@@ -408,6 +408,11 @@ Route::get('/anggota/cari-keahlian', fn () => view('anggota.cari-keahlian', [
     ->middleware(['auth', 'role:Admin,Penasihat,Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->name('anggota.cari-keahlian');
 
+// Laporan bidang lain, hanya baca, semua peran yang masuk (B-054, T-081)
+Route::get('/api/laporan-kegiatan/bidang-lain', [LaporanKegiatanController::class, 'bidangLain'])
+    ->middleware(['auth', NoCache::class])
+    ->name('api.laporan-kegiatan.bidang-lain');
+
 // Isi laporan kegiatan: Pimpinan Bidang dan Anggota Bidang pemilik bidang (B-053, T-154)
 Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->prefix('api/laporan-kegiatan')
