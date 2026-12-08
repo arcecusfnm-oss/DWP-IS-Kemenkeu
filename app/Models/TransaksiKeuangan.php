@@ -36,9 +36,15 @@ class TransaksiKeuangan extends Model
             'tanggal'      => 'date',
             'nominal'      => 'decimal:2',
             'dihapus_pada' => 'datetime',
+            'diposting_pada' => 'datetime',
         ];
     }
 
+    public function pemosting(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'diposting_oleh', 'id_pengguna');
+    }
+    
     public function rekening(): BelongsTo
     {
         return $this->belongsTo(Rekening::class, 'id_rekening', 'id_rekening');
