@@ -26,7 +26,7 @@ Seluruh endpoint pada dokumen ini memerlukan autentikasi.
 
 | Hak akses | Endpoint |
 |---|---|
-| Bendahara | Daftar dan tambah kategori transaksi (mata anggaran) |
+| Bendahara | Daftar dan tambah kategori transaksi (mata anggaran); ubah transaksi belum diposting |
 
 Akses diperiksa oleh middleware `CheckRole` (alias `role`) di server. Menyembunyikan menu atau tombol pada tampilan tidak menggantikan pemeriksaan hak akses tersebut.
 
@@ -36,6 +36,7 @@ Akses diperiksa oleh middleware `CheckRole` (alias `role`) di server. Menyembuny
 |---|---|---|---|---|
 | GET | `/keuangan/kategori` | `keuangan.kategori.index` | Menampilkan daftar kategori transaksi beserta formulir tambah | Bendahara |
 | POST | `/keuangan/kategori` | `keuangan.kategori.store` | Menambah kategori transaksi | Bendahara |
+| PUT | `/keuangan/transaksi/{idTransaksi}` | `keuangan.transaksi.update` | Mengubah transaksi yang belum diposting | Bendahara |
 
 ## 5. Detail Request dan Response
 
@@ -127,6 +128,53 @@ Pesan validasi:
 
 Permintaan browser biasa yang berhasil diarahkan ke `keuangan.kategori.index` dengan pesan sukses `Data berhasil disimpan.`; yang gagal validasi dikembalikan ke halaman sebelumnya dengan pesan di kolom terkait.
 
+### 5.3 Mengubah Transaksi Belum Diposting (B-069, T-059)
+
+**Endpoint:** `PUT /keuangan/transaksi/{idTransaksi}`
+
+Form HTML mengirim `POST` dengan `_method=PUT` dan `_token`.
+
+Parameter body (validasi sama dengan saat mencatat pemasukan):
+
+| Parameter | Tipe | Ketentuan |
+|---|---|---|
+| `tanggal` | Date | Wajib, format `YYYY-MM-DD` |
+| `id_rekening` | Integer | Wajib, rekening harus ada dan aktif |
+| `nominal` | Decimal | Wajib, lebih dari 0, maksimal 2 angka desimal, tanpa titik ribuan |
+| `keterangan` | String | Wajib, maksimal 2000 karakter |
+| `id_bidang` | Integer | Opsional, bidang harus ada |
+| `id_kategori_keuangan` | Integer | Opsional, kategori aktif dengan jenis sama dengan transaksi atau `keduanya` |
+| `nomor_nota` | String | Opsional, maksimal 100 karakter |
+
+Perilaku:
+- Endpoint mengganti seluruh kolom di atas. Kolom opsional yang tidak dikirim atau dikosongkan disimpan sebagai `null`, jadi klien harus selalu mengirim semua kolom.
+- Hanya transaksi berstatus `belum_diposting` yang belum dihapus yang dapat diubah. Transaksi `diposting` atau `batal` ditolak dengan HTTP 409 sebelum validasi, dan data tidak berubah.
+- Kolom `jenis`, `status_posting`, `dicatat_oleh`, `diposting_oleh`, dan `diposting_pada` tidak dapat diubah; nilai dari request diabaikan.
+- Isian tidak sah ditolak (HTTP 422) dan data lama tetap.
+- Status diperiksa ulang di dalam transaksi database dengan penguncian baris, sehingga transaksi yang diposting bersamaan tidak ikut terubah.
+- Perubahan dicatat ke log keamanan (`LogKeamanan::catat`, aksi `ubah_transaksi_keuangan`) berisi ID pengguna acak, peran, waktu, IP, ID transaksi, serta `sebelum` dan `sesudah` untuk kolom yang berubah saja. Percobaan mengubah transaksi terkunci dicatat dengan hasil `ditolak`.
+
+Respons JSON berhasil (HTTP 200):
+
+```json
+{
+  "pesan": "Data berhasil disimpan.",
+  "id_transaksi_keuangan": 12,
+  "status_posting": "belum_diposting",
+  "kolom_berubah": ["nominal", "keterangan"]
+}
+```
+
+Respons JSON transaksi terkunci (HTTP 409):
+
+```json
+{
+  "pesan": "Transaksi yang sudah diposting atau dibatalkan tidak dapat diubah."
+}
+```
+
+Permintaan browser biasa yang berhasil diarahkan ke `keuangan.pemasukan.index` untuk transaksi `masuk` (halaman sebelumnya untuk transaksi `keluar`) dengan pesan sukses. Transaksi terkunci dikembalikan ke halaman sebelumnya dengan pesan `galat`.
+
 ## 6. Ringkasan Penanganan Error
 
 | Kondisi | Perilaku |
@@ -134,6 +182,8 @@ Permintaan browser biasa yang berhasil diarahkan ke `keuangan.kategori.index` de
 | Validasi request gagal | HTTP 422 untuk request JSON; redirect kembali dengan pesan per kolom untuk request browser |
 | Tidak terautentikasi | HTTP 401 untuk request JSON; redirect ke halaman masuk untuk request browser |
 | Tidak memiliki hak akses | HTTP 403 |
+| Transaksi tidak ditemukan atau sudah dihapus | HTTP 404 |
+| Transaksi sudah diposting atau dibatalkan | HTTP 409 |
 | Token CSRF tidak ada atau salah | HTTP 419 |
 | Kegagalan penyimpanan yang ditangani controller | HTTP 500 untuk request JSON |
 | Penyimpanan berhasil membuat data baru | HTTP 201 untuk request JSON |
@@ -173,3 +223,4 @@ php artisan route:list --path=keuangan -v
 | Perubahan | Keterangan |
 |---|---|
 | Sprint 4 | T-003 (B-092): daftar dan tambah kategori transaksi |
+| Sprint 4 | T-059 (B-069): ubah transaksi belum diposting |
