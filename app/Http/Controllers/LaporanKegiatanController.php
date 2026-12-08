@@ -250,6 +250,95 @@ class LaporanKegiatanController extends Controller
         return redirect()->back()->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
+        /**
+     * T-031 (B-059): kirim laporan Draf ke Sekretariat.
+     */
+    public function kirim(int $id)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return response()->json(['pesan' => 'Akun Anda belum terhubung dengan bidang.'], 403);
+        }
+
+        try {
+            $laporan = DB::table('laporan_kegiatan')
+                ->where('id_laporan_kegiatan', $id)
+                ->where('id_bidang', $idBidang)
+                ->first();
+
+            // Pesan sama untuk "tidak ada" dan "bidang lain".
+            if (! $laporan) {
+                Log::warning('Kirim laporan ditolak', [
+                    'pengguna_id'         => Auth::id(),
+                    'id_laporan_kegiatan' => $id,
+                    'dicatat_pada'        => now()->toDateTimeString(),
+                ]);
+
+                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
+            }
+
+            if ($laporan->status !== 'Draf') {
+                return response()->json(['pesan' => 'Hanya laporan berstatus Draf yang dapat dikirim.'], 422);
+            }
+
+            $wajib = [
+                'judul_kegiatan'     => 'Judul kegiatan',
+                'tanggal_kegiatan'   => 'Tanggal kegiatan',
+                'penjelasan_singkat' => 'Penjelasan singkat',
+            ];
+
+            $kurang = array_filter(
+                $wajib,
+                fn ($kolom) => trim((string) $laporan->$kolom) === '',
+                ARRAY_FILTER_USE_KEY
+            );
+
+            if ($kurang) {
+                return response()->json([
+                    'pesan' => 'Lengkapi dulu: ' . implode(', ', $kurang) . '.',
+                    'galat' => array_map(fn ($label) => [$label . ' wajib diisi'], $kurang),
+                ], 422);
+            }
+
+            // Syarat status Draf diulang agar klik ganda tidak mengirim dua kali.
+            $berubah = DB::table('laporan_kegiatan')
+                ->where('id_laporan_kegiatan', $id)
+                ->where('status', 'Draf')
+                ->update([
+                    'status'       => 'Terkirim',
+                    'dikirim_pada' => now(),
+                    'dikirim_oleh' => Auth::id(),
+                    'updated_at'   => now(),
+                ]);
+
+            if ($berubah === 0) {
+                return response()->json(['pesan' => 'Hanya laporan berstatus Draf yang dapat dikirim.'], 422);
+            }
+        } catch (QueryException $e) {
+            Log::error('Gagal mengirim laporan kegiatan', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => PesanHasilSimpan::GAGAL], 500);
+        }
+
+        Log::info('Laporan kegiatan dikirim', [
+            'pengirim_id'         => Auth::id(),
+            'id_laporan_kegiatan' => $id,
+            'id_bidang'           => $idBidang,
+            'dicatat_pada'        => now()->toDateTimeString(),
+        ]);
+
+        return response()->json([
+            'pesan'               => PesanHasilSimpan::SUKSES,
+            'id_laporan_kegiatan' => $id,
+            'status'              => 'Terkirim',
+        ]);
+    }
+
     private function idBidangAkun(): ?int
     {
         $id = DB::table('pengguna')

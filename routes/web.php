@@ -416,6 +416,10 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
         Route::get('/formulir', [LaporanKegiatanController::class, 'formulir'])->name('formulir');
         Route::get('/', [LaporanKegiatanController::class, 'index'])->name('index');
         Route::post('/', [LaporanKegiatanController::class, 'store'])->name('store');
+
+        Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
+            ->whereNumber('id')
+            ->name('kirim');
     });
 
 // Halaman daftar templat laporan kegiatan Admin (T-135)
