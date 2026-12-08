@@ -23,6 +23,7 @@ class TransaksiKeuangan extends Model
         'jenis',
         'keterangan',
         'nominal',
+        'status_pembayaran',
         'id_bidang',
         'id_kategori_keuangan',
         'nomor_nota',
