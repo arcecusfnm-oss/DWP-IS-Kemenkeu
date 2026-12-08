@@ -37,6 +37,7 @@ use App\Http\Controllers\Admin\SetujuiProgramKerjaController;
 use App\Http\Controllers\ProgramKerjaSekretariatController;
 use App\Http\Controllers\PemasukanController;
 use App\Http\Controllers\KategoriKeuanganController;
+use App\Http\Controllers\UbahTransaksiKeuanganController;
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -180,6 +181,12 @@ Route::middleware(['auth', 'role:Bendahara', NoCache::class])
         Route::get('/', [KategoriKeuanganController::class, 'index'])->name('index');
         Route::post('/', [KategoriKeuanganController::class, 'store'])->name('store');
     });
+
+// Ubah transaksi keuangan yang belum diposting (hanya Bendahara) - B-069 (T-059)
+Route::put('/keuangan/transaksi/{idTransaksi}', [UbahTransaksiKeuanganController::class, 'update'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.update');
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
