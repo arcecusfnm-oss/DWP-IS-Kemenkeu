@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Pengguna;
 use App\Models\Peran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UbahProfilSayaTest extends TestCase
@@ -122,26 +124,110 @@ class UbahProfilSayaTest extends TestCase
     {
         $akun = $this->buatAkun('Anggota Bidang', 'kolom_terlindungi');
         $id = $this->buatAnggota($akun, [
-            'nama_lengkap' => 'Ibu Nama Asli',
-            'nomor_telepon' => '081234567890',
+            'nama_lengkap'          => 'Ibu Nama Asli',
+            'nomor_telepon'         => '081234567890',
+            'jabatan_bidang'        => 'ketua',
+            'posisi_kepengurusan'   => 'Bendahara',
         ]);
 
         $this->actingAs($akun)->put('/profil-saya', [
-            'nama_lengkap'  => 'Nama Palsu',
-            'nomor_telepon' => '089999999999',
-            'id_pengguna'   => $this->admin->id_pengguna,
-            'id_anggota'    => 999999,
-            'id_bidang'     => 999999,
-            'jabatan_bidang'=> 'ketua',
-            'status'        => 'nonaktif',
-            'email'         => 'baru@example.test',
+            'nama_lengkap'          => 'Nama Palsu',
+            'nomor_telepon'         => '089999999999',
+            'id_pengguna'           => $this->admin->id_pengguna,
+            'id_anggota'            => 999999,
+            'id_bidang'             => 999999,
+            'jabatan_bidang'        => 'wakil_ketua',
+            'posisi_kepengurusan'   => 'Ketua DWP',
+            'status'                => 'nonaktif',
+            'email'                 => 'baru@example.test',
         ])->assertRedirect(route('profil-saya'));
 
         $this->assertSame('Ibu Nama Asli', $this->nilaiAnggota($id, 'nama_lengkap'));
         $this->assertSame('081234567890', $this->nilaiAnggota($id, 'nomor_telepon'));
         $this->assertSame($akun->id_pengguna, $this->nilaiAnggota($id, 'id_pengguna'));
         $this->assertSame('aktif', $this->nilaiAnggota($id, 'status'));
+        $this->assertNull($this->nilaiAnggota($id, 'id_bidang'));
+        $this->assertSame('ketua', $this->nilaiAnggota($id, 'jabatan_bidang'));
+        $this->assertSame('Bendahara', $this->nilaiAnggota($id, 'posisi_kepengurusan'));
         $this->assertSame('baru@example.test', $this->nilaiAnggota($id, 'email'));
+    }
+
+    private function fotoJpegPalsu(string $nama = 'foto.jpg', int $ukuranTambahan = 0): UploadedFile
+    {
+        $jpeg = base64_decode(
+            '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAAB//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAwE/EX//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAwE/EX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAQ/EH//2Q=='
+        );
+
+        return UploadedFile::fake()->createWithContent(
+            $nama,
+            $jpeg . str_repeat(' ', $ukuranTambahan)
+        );
+    }
+
+    public function test_upload_pdf_melalui_update_profil_ditolak_dan_data_tetap(): void
+    {
+        Storage::fake('local');
+
+        $akun = $this->buatAkun('Anggota Bidang', 'pdf_ditolak');
+        $id = $this->buatAnggota($akun, [
+            'email' => 'lama@example.test',
+            'nama_suami' => 'Nama Lama',
+        ]);
+
+        $this->actingAs($akun)->put('/profil-saya', [
+            'email' => 'baru@example.test',
+            'nama_suami' => 'Nama Baru',
+            'foto' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('foto');
+
+        $this->assertSame('lama@example.test', $this->nilaiAnggota($id, 'email'));
+        $this->assertSame('Nama Lama', $this->nilaiAnggota($id, 'nama_suami'));
+        $this->assertNull($this->nilaiAnggota($id, 'foto_path'));
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_upload_jpg_3000_kb_melalui_update_profil_ditolak_dan_data_tetap(): void
+    {
+        Storage::fake('local');
+
+        $akun = $this->buatAkun('Anggota Bidang', 'jpg_besar');
+        $id = $this->buatAnggota($akun, [
+            'email' => 'lama@example.test',
+            'nama_suami' => 'Nama Lama',
+        ]);
+
+        $this->actingAs($akun)->put('/profil-saya', [
+            'email' => 'baru@example.test',
+            'nama_suami' => 'Nama Baru',
+            'foto' => $this->fotoJpegPalsu('besar.jpg', 3000 * 1024),
+        ])->assertSessionHasErrors('foto');
+
+        $this->assertSame('lama@example.test', $this->nilaiAnggota($id, 'email'));
+        $this->assertSame('Nama Lama', $this->nilaiAnggota($id, 'nama_suami'));
+        $this->assertNull($this->nilaiAnggota($id, 'foto_path'));
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_upload_jpg_valid_melalui_update_profil_berhasil_disimpan(): void
+    {
+        Storage::fake('local');
+
+        $akun = $this->buatAkun('Anggota Bidang', 'jpg_valid');
+        $id = $this->buatAnggota($akun);
+
+        $this->actingAs($akun)->put('/profil-saya', [
+            'email' => 'foto@example.test',
+            'foto' => $this->fotoJpegPalsu('profil.jpg'),
+        ])
+            ->assertRedirect(route('profil-saya'))
+            ->assertSessionHas('sukses');
+
+        $path = $this->nilaiAnggota($id, 'foto_path');
+
+        $this->assertNotNull($path);
+        $this->assertNotSame('', $path);
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame('foto@example.test', $this->nilaiAnggota($id, 'email'));
     }
 
     public function test_request_hanya_mengubah_anggota_milik_pengguna_yang_login(): void
