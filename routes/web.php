@@ -46,6 +46,7 @@ use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
 use App\Http\Controllers\Admin\PemeriksaanLaporanController;
+use App\Http\Controllers\CairkanPermintaanDanaController;
 
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -248,6 +249,12 @@ Route::post('/permintaan-dana/{idPermintaan}/kembalikan', [KembalikanPermintaanD
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.kembalikan');
+
+// Tandai permintaan dana Paid / dicairkan (hanya Bendahara) - B-066 (T-113)
+Route::post('/permintaan-dana/{idPermintaan}/cairkan', [CairkanPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('permintaan-dana.cairkan');
 
 // Status dan riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
 Route::middleware(['auth', 'role:Anggota Bidang', NoCache::class])
