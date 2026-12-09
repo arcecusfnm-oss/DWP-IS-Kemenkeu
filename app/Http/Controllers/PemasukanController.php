@@ -12,10 +12,11 @@ use Illuminate\Validation\Rule;
 
 /**
  * T-162 (B-067): Pencatatan dan daftar pemasukan organisasi.
+ * T-024 (B-068): Status pembayaran (lunas / belum_lunas).
  *
  * Akses  : hanya Bendahara (dijaga middleware ['auth', 'role:Bendahara'] di routes/web.php).
  * Aturan :
- * - Kolom wajib: tanggal, id_rekening, nominal (> 0), keterangan.
+ * - Kolom wajib: tanggal, id_rekening, nominal (> 0), keterangan, status_pembayaran.
  * - Kolom opsional: id_bidang, id_kategori_keuangan, nomor_nota.
  * - Tersimpan dengan jenis = 'masuk' dan status_posting = 'belum_diposting'.
  */
@@ -51,6 +52,7 @@ class PemasukanController extends Controller
                     'bidang.nama_bidang',
                     'kategori_keuangan.id_kategori_keuangan',
                     'kategori_keuangan.nama_kategori',
+                    'transaksi_keuangan.status_pembayaran',
                 ])
                 ->orderByDesc('transaksi_keuangan.tanggal')
                 ->orderByDesc('transaksi_keuangan.id_transaksi_keuangan')
@@ -160,6 +162,7 @@ class PemasukanController extends Controller
                     ->whereIn('jenis', ['masuk', 'keduanya']),
             ],
             'nomor_nota' => ['nullable', 'string', 'max:100'],
+            'status_pembayaran' => ['bail', 'required', 'in:lunas,belum_lunas'],
         ], [
             'tanggal.required'              => 'Tanggal wajib diisi.',
             'tanggal.date_format'           => 'Format tanggal tidak sah.',
@@ -178,6 +181,8 @@ class PemasukanController extends Controller
             'id_kategori_keuangan.integer'  => 'Kategori tidak tersedia.',
             'id_kategori_keuangan.exists'   => 'Kategori tidak tersedia.',
             'nomor_nota.max'                => 'Nomor nota maksimal 100 karakter.',
+            'status_pembayaran.required'    => 'Status pembayaran wajib dipilih.',
+            'status_pembayaran.in'          => 'Status pembayaran tidak tersedia.',
         ]);
 
         try {
@@ -193,6 +198,7 @@ class PemasukanController extends Controller
                     ? trim($data['nomor_nota'])
                     : null,
                 'status_posting'       => 'belum_diposting',
+                'status_pembayaran'    => $data['status_pembayaran'],
                 'dicatat_oleh'         => Auth::id(),
                 'created_at'           => now(),
                 'updated_at'           => now(),
@@ -222,6 +228,7 @@ class PemasukanController extends Controller
                 'id_transaksi_keuangan' => $idTransaksi,
                 'jenis'                 => 'masuk',
                 'status_posting'        => 'belum_diposting',
+                'status_pembayaran'     => $data['status_pembayaran'],
             ], 201);
         }
 

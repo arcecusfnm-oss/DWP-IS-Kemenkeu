@@ -109,6 +109,7 @@ class CatatPemasukanTest extends TestCase
             'id_rekening' => $this->idRekening,
             'nominal'     => 1250000,
             'keterangan'  => 'Donasi dari Ibu Sari',
+            'status_pembayaran' => 'lunas',
         ], $ubah);
     }
 

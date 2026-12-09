@@ -38,6 +38,7 @@ use App\Http\Controllers\ProgramKerjaSekretariatController;
 use App\Http\Controllers\PemasukanController;
 use App\Http\Controllers\KategoriKeuanganController;
 use App\Http\Controllers\UbahTransaksiKeuanganController;
+use App\Http\Controllers\PengeluaranController;
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -171,6 +172,16 @@ Route::middleware(['auth', 'role:Bendahara', NoCache::class])
         Route::get('/', [PemasukanController::class, 'index'])->name('index');
         Route::get('/tambah', [PemasukanController::class, 'create'])->name('create');
         Route::post('/', [PemasukanController::class, 'store'])->name('store');
+    });
+
+// Pencatatan dan daftar pengeluaran (hanya Bendahara) - B-068 (T-024)
+Route::middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->prefix('keuangan/pengeluaran')
+    ->name('keuangan.pengeluaran.')
+    ->group(function () {
+        Route::get('/', [PengeluaranController::class, 'index'])->name('index');
+        Route::get('/tambah', [PengeluaranController::class, 'create'])->name('create');
+        Route::post('/', [PengeluaranController::class, 'store'])->name('store');
     });
 
 // Tambah dan daftar kategori transaksi / mata anggaran (hanya Bendahara) - B-092 (T-003)
