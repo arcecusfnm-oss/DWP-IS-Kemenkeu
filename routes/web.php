@@ -47,6 +47,7 @@ use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
 use App\Http\Controllers\Admin\PemeriksaanLaporanController;
 use App\Http\Controllers\CairkanPermintaanDanaController;
+use App\Http\Controllers\LaporanKeuanganController;
 
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -232,6 +233,11 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->whereNumber('idTransaksi')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
+
+// Laporan keuangan organisasi (Bendahara dan Penasihat) - B-071 (T-130)
+Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('keuangan.laporan.index');
 
 // Ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-010)
 Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store'])
