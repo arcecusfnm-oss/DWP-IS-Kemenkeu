@@ -40,6 +40,7 @@ use App\Http\Controllers\KategoriKeuanganController;
 use App\Http\Controllers\UbahTransaksiKeuanganController;
 use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\PostingTransaksiKeuanganController;
+use App\Http\Controllers\AjukanPermintaanDanaController;
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -205,6 +206,11 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->whereNumber('idTransaksi')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
+
+// Ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-010)
+Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store'])
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.store');
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
