@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\LogKeamanan;
+use App\Support\PesanHasilSimpan;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * T-010 (B-061 / US-131): endpoint ajukan permintaan dana.
+ *
+ * Akses  : hanya Anggota Bidang (middleware 'role:Anggota Bidang' di routes/web.php).
+ * Aturan :
+ * - Wajib: id_kegiatan, tanggal, nomor_nota (unik), nominal (> 0), peruntukan, id_kategori_keuangan.
+ * - Kegiatan harus milik bidang akun yang login (kegiatan -> program kerja -> bidang), dicek di server.
+ * - id_bidang, diajukan_oleh, dan status tidak pernah dibaca dari request:
+ *   bidang dari akun login, pengaju dari sesi, status selalu 'diajukan'.
+ * - Pengajuan dan penolakan akses dicatat lewat LogKeamanan tanpa isi peruntukan.
+ */
+class AjukanPermintaanDanaController extends Controller
+{
+    private const AKSI_LOG = 'ajukan_permintaan_dana';
+
+    public function store(Request $request)
+    {
+        $idBidang = DB::table('pengguna')
+            ->where('id_pengguna', Auth::id())
+            ->whereNull('dihapus_pada')
+            ->value('id_bidang');
+
+        if (! $idBidang) {
+            LogKeamanan::catat(self::AKSI_LOG, 'ditolak', $request, Auth::id(), [
+                'alasan' => 'akun_tanpa_bidang',
+            ]);
+
+            return $this->gagal($request, 'Akun Anda belum terhubung dengan bidang.', 403);
+        }
+
+        foreach (['nomor_nota', 'peruntukan'] as $kolom) {
+            if (is_string($request->input($kolom))) {
+                $request->merge([$kolom => trim($request->input($kolom))]);
+            }
+        }
+
+        $data = Validator::make($request->all(), [
+            'id_kegiatan' => ['bail', 'required', 'integer', 'min:1'],
+            'tanggal'     => ['bail', 'required', 'date_format:Y-m-d'],
+            'nomor_nota'  => ['bail', 'required', 'string', 'max:100',
+                Rule::unique('permintaan_dana', 'nomor_nota')],
+            'nominal'     => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999.99'],
+            'peruntukan'  => ['required', 'string', 'max:2000'],
+            'id_kategori_keuangan' => ['bail', 'required', 'integer',
+                Rule::exists('kategori_keuangan', 'id_kategori_keuangan')
+                    ->where('aktif', true)
+                    ->whereIn('jenis', ['keluar', 'keduanya'])],
+        ], [
+            'id_kegiatan.required'         => 'Kegiatan wajib dipilih.',
+            'id_kegiatan.integer'          => 'Kegiatan tidak tersedia.',
+            'id_kegiatan.min'              => 'Kegiatan tidak tersedia.',
+            'tanggal.required'             => 'Tanggal wajib diisi.',
+            'tanggal.date_format'          => 'Format tanggal tidak sah.',
+            'nomor_nota.required'          => 'Nomor nota wajib diisi.',
+            'nomor_nota.string'            => 'Nomor nota tidak sah.',
+            'nomor_nota.max'               => 'Nomor nota maksimal 100 karakter.',
+            'nomor_nota.unique'            => 'Nomor nota sudah digunakan.',
+            'nominal.required'             => 'Nominal wajib diisi.',
+            'nominal.numeric'              => 'Nominal harus berupa angka.',
+            'nominal.decimal'              => 'Nominal maksimal 2 angka di belakang koma.',
+            'nominal.gt'                   => 'Nominal harus lebih dari 0.',
+            'nominal.max'                  => 'Nominal terlalu besar.',
+            'peruntukan.required'          => 'Peruntukan wajib diisi.',
+            'peruntukan.string'            => 'Peruntukan tidak sah.',
+            'peruntukan.max'               => 'Peruntukan maksimal 2000 karakter.',
+            'id_kategori_keuangan.required' => 'Kategori wajib dipilih.',
+            'id_kategori_keuangan.integer'  => 'Kategori tidak tersedia.',
+            'id_kategori_keuangan.exists'   => 'Kategori tidak tersedia.',
+        ])->validate();
+
+        try {
+            $kegiatan = DB::table('kegiatan')
+                ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
+                ->where('kegiatan.id_kegiatan', (int) $data['id_kegiatan'])
+                ->whereNull('kegiatan.dihapus_pada')
+                ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat kegiatan untuk permintaan dana', [
+                'pelaku_id'    => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
+        }
+
+        if (! $kegiatan) {
+            throw ValidationException::withMessages([
+                'id_kegiatan' => 'Kegiatan tidak tersedia.',
+            ]);
+        }
+
+        if ((int) $kegiatan->id_bidang !== (int) $idBidang) {
+            LogKeamanan::catat(self::AKSI_LOG, 'ditolak', $request, Auth::id(), [
+                'alasan'         => 'kegiatan_bidang_lain',
+                'id_kegiatan'    => (int) $kegiatan->id_kegiatan,
+                'id_bidang_akun' => (int) $idBidang,
+            ]);
+
+            abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        try {
+            $idPermintaan = DB::table('permintaan_dana')->insertGetId([
+                'id_bidang'            => (int) $idBidang,
+                'id_kegiatan'          => (int) $kegiatan->id_kegiatan,
+                'diajukan_oleh'        => Auth::id(),
+                'tanggal'              => $data['tanggal'],
+                'nomor_nota'           => $data['nomor_nota'],
+                'nominal'              => $data['nominal'],
+                'peruntukan'           => $data['peruntukan'],
+                'id_kategori_keuangan' => (int) $data['id_kategori_keuangan'],
+                'status'               => 'diajukan',
+                'created_at'           => now(),
+                'updated_at'           => now(),
+            ], 'id_permintaan_dana');
+        } catch (QueryException $e) {
+            // Dua pengajuan dengan nomor nota sama yang masuk bersamaan: yang kedua kalah di constraint unik.
+            if (DB::table('permintaan_dana')->where('nomor_nota', $data['nomor_nota'])->exists()) {
+                throw ValidationException::withMessages([
+                    'nomor_nota' => 'Nomor nota sudah digunakan.',
+                ]);
+            }
+
+            Log::error('Gagal menyimpan permintaan dana', [
+                'pelaku_id'    => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
+        }
+
+        LogKeamanan::catat(self::AKSI_LOG, 'berhasil', $request, Auth::id(), [
+            'id_permintaan_dana' => $idPermintaan,
+            'id_kegiatan'        => (int) $kegiatan->id_kegiatan,
+            'id_bidang'          => (int) $idBidang,
+            'nomor_nota'         => $data['nomor_nota'],
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'pesan'              => PesanHasilSimpan::SUKSES,
+                'id_permintaan_dana' => $idPermintaan,
+                'status'             => 'diajukan',
+            ], 201);
+        }
+
+        return redirect()->back()->with(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
+    }
+
+    private function gagal(Request $request, string $pesan, int $status)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['pesan' => $pesan], $status);
+        }
+
+        return redirect()->back()->withInput()->with(PesanHasilSimpan::KUNCI_GALAT, $pesan);
+    }
+}
