@@ -14,15 +14,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * B-053: isi laporan kegiatan (T-154).
- *
- * Akses    : Pimpinan Bidang dan Anggota Bidang (aturan sementara sama dengan program kerja),
- *            dijaga middleware role di routes/web.php.
- * Kegiatan : hanya kegiatan pada program kerja bidang akun yang masuk.
- *            Hanya program kerja berstatus Disetujui yang kegiatannya dapat dilaporkan (AC 10).
- *            id_bidang dan dibuat_oleh dari request tidak pernah dibaca.
- * Status   : laporan baru selalu Draf.
- * Tanggal  : tidak boleh lebih dari hari ini (asumsi tim).
- * Log      : waktu, pelaku, dan ID laporan; isi laporan tidak dicatat.
+ * B-054: laporan bidang lain (T-081).
+ * B-056: laporan seluruh bidang untuk Penasihat dan Admin (T-086).
+ * B-059: kirim laporan kegiatan (T-031).
  */
 class LaporanKegiatanController extends Controller
 {
@@ -31,6 +25,9 @@ class LaporanKegiatanController extends Controller
     private const MAKS_PENJELASAN = 2000;
 
     private const STATUS_TERLIHAT = ['Terkirim', 'Diperiksa'];
+
+    // AC 3 B-056: Draf tidak ditampilkan pada daftar seluruh bidang.
+    private const STATUS_NON_DRAF = ['Terkirim', 'Dikembalikan', 'Diperiksa'];
 
     /**
      * Bentuk formulir dari templat tunggal + pilihan kegiatan bidang sendiri.
@@ -93,6 +90,7 @@ class LaporanKegiatanController extends Controller
             'tanggal_maks'        => now()->toDateString(),
         ]);
     }
+
     /**
      * Daftar laporan bidang saya. Filter opsional: ?status=Draf
      */
@@ -204,10 +202,10 @@ class LaporanKegiatanController extends Controller
                 ]);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan kegiatan', [
-                'pengguna_id' => Auth::id(),
+                'pengguna_id'         => Auth::id(),
                 'id_laporan_kegiatan' => $id,
-                'kode_galat' => $e->getCode(),
-                'dicatat_pada' => now()->toDateTimeString(),
+                'kode_galat'          => $e->getCode(),
+                'dicatat_pada'        => now()->toDateTimeString(),
             ]);
 
             return response()->json([
@@ -216,7 +214,7 @@ class LaporanKegiatanController extends Controller
         }
 
         return response()->json([
-            'pesan' => 'Detail laporan berhasil dimuat.',
+            'pesan'   => 'Detail laporan berhasil dimuat.',
             'laporan' => $laporan,
             'catatan' => $catatan,
         ]);
@@ -312,7 +310,7 @@ class LaporanKegiatanController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan'               => PesanHasilSimpan::SUKSES,                
+                'pesan'               => PesanHasilSimpan::SUKSES,
                 'id_laporan_kegiatan' => $idBaru,
                 'status'              => 'Draf',
             ], 201);
@@ -321,7 +319,7 @@ class LaporanKegiatanController extends Controller
         return redirect()->back()->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
-        /**
+    /**
      * T-031 (B-059): kirim laporan Draf ke Sekretariat.
      */
     public function kirim(int $id)
@@ -469,6 +467,142 @@ class LaporanKegiatanController extends Controller
         return response()->json($laporan->toArray() + [
             'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan' : null,
             'daftar_bidang' => $daftarBidang,
+        ]);
+    }
+
+    /**
+     * T-086 (B-056): daftar laporan seluruh bidang untuk Penasihat dan Admin (AC 1, 3, 4, 5).
+     */
+    public function seluruhBidang(Request $request)
+    {
+        $validator = Validator::make($request->query(), [
+            'id_bidang' => ['bail', 'nullable', 'integer', Rule::exists('bidang', 'id_bidang')],
+            'status'    => ['nullable', 'string', Rule::in(self::STATUS_NON_DRAF)],
+        ], [
+            'id_bidang.integer' => 'Bidang tidak valid',
+            'id_bidang.exists'  => 'Bidang tidak valid',
+            'status.string'     => 'Status tidak valid',
+            'status.in'         => 'Status tidak valid',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'pesan' => 'Filter tidak valid.',
+                'galat' => $validator->errors(),
+            ], 422);
+        }
+
+        $filter = $validator->validated();
+
+        try {
+            $laporan = DB::table('laporan_kegiatan as l')
+                ->join('bidang as b', 'b.id_bidang', '=', 'l.id_bidang')
+                ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'l.id_kegiatan')
+                ->whereIn('l.status', self::STATUS_NON_DRAF)
+                ->when($filter['id_bidang'] ?? null, fn ($q, $id) => $q->where('l.id_bidang', $id))
+                ->when($filter['status'] ?? null, fn ($q, $status) => $q->where('l.status', $status))
+                ->orderByDesc('l.tanggal_kegiatan')
+                ->orderByDesc('l.id_laporan_kegiatan')
+                ->select([
+                    'l.id_laporan_kegiatan',
+                    'l.judul_kegiatan',
+                    'l.tanggal_kegiatan',
+                    'l.penjelasan_singkat',
+                    'l.status',
+                    'l.dikirim_pada',
+                    'l.diperiksa_pada',
+                    'b.id_bidang',
+                    'b.nama_bidang',
+                    'k.nama_kegiatan',
+                ])
+                ->paginate(10)
+                ->withQueryString();
+
+            $daftarBidang = DB::table('bidang')
+                ->orderBy('nama_bidang')
+                ->get(['id_bidang', 'nama_bidang']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat daftar laporan seluruh bidang', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => 'Daftar laporan belum bisa dimuat. Silakan coba lagi.'], 500);
+        }
+
+        return response()->json($laporan->toArray() + [
+            'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan kegiatan.' : null,
+            'daftar_bidang' => $daftarBidang,
+            'daftar_status' => self::STATUS_NON_DRAF,
+        ]);
+    }
+
+    /**
+     * T-086 (B-056): detail laporan seluruh bidang mode baca untuk Penasihat dan Admin (AC 2, 3, 5).
+     */
+    public function detailSeluruhBidang(int $id)
+    {
+        try {
+            $laporan = DB::table('laporan_kegiatan as l')
+                ->join('bidang as b', 'b.id_bidang', '=', 'l.id_bidang')
+                ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'l.id_kegiatan')
+                ->leftJoin('pengguna as pengirim', 'pengirim.id_pengguna', '=', 'l.dikirim_oleh')
+                ->leftJoin('pengguna as pemeriksa', 'pemeriksa.id_pengguna', '=', 'l.diperiksa_oleh')
+                ->where('l.id_laporan_kegiatan', $id)
+                ->whereIn('l.status', self::STATUS_NON_DRAF)
+                ->first([
+                    'l.id_laporan_kegiatan',
+                    'l.id_kegiatan',
+                    'l.judul_kegiatan',
+                    'l.tanggal_kegiatan',
+                    'l.penjelasan_singkat',
+                    'l.status',
+                    'l.dikirim_pada',
+                    'l.diperiksa_pada',
+                    'l.dikembalikan_pada',
+                    'l.catatan as catatan_terakhir',
+                    'l.created_at',
+                    'l.updated_at',
+                    'b.id_bidang',
+                    'b.nama_bidang',
+                    'k.nama_kegiatan',
+                    'pengirim.nama_lengkap as nama_pengirim',
+                    'pemeriksa.nama_lengkap as nama_pemeriksa',
+                ]);
+
+            if (! $laporan) {
+                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
+            }
+
+            $catatan = DB::table('catatan_laporan')
+                ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
+                ->where('catatan_laporan.id_laporan_kegiatan', $id)
+                ->orderBy('catatan_laporan.created_at')
+                ->orderBy('catatan_laporan.id_catatan_laporan')
+                ->get([
+                    'catatan_laporan.id_catatan_laporan',
+                    'catatan_laporan.isi',
+                    'catatan_laporan.dibuat_oleh',
+                    'pengguna.nama_lengkap as nama_pembuat',
+                    'catatan_laporan.created_at',
+                ]);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat detail laporan seluruh bidang', [
+                'pengguna_id'         => Auth::id(),
+                'id_laporan_kegiatan' => $id,
+                'kode_galat'          => $e->getCode(),
+                'dicatat_pada'        => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => 'Detail laporan belum bisa dimuat. Silakan coba lagi.'], 500);
+        }
+
+        return response()->json([
+            'pesan'   => 'Detail laporan berhasil dimuat.',
+            'laporan' => $laporan,
+            'catatan' => $catatan,
+            'foto'    => [], // Menunggu tabel dokumentasi_laporan (B-058)
         ]);
     }
 

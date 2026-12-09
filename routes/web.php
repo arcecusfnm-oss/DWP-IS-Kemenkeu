@@ -502,6 +502,17 @@ Route::get('/api/laporan-kegiatan/bidang-lain', [LaporanKegiatanController::clas
     ->middleware(['auth', NoCache::class])
     ->name('api.laporan-kegiatan.bidang-lain');
 
+// Laporan seluruh bidang, hanya baca, Penasihat dan Admin (B-056, T-086)
+Route::middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
+    ->prefix('api/laporan-kegiatan/seluruh-bidang')
+    ->name('api.laporan-kegiatan.seluruh-bidang.')
+    ->group(function () {
+        Route::get('/', [LaporanKegiatanController::class, 'seluruhBidang'])->name('index');
+        Route::get('/{id}', [LaporanKegiatanController::class, 'detailSeluruhBidang'])
+            ->whereNumber('id')
+            ->name('show');
+    });
+
 // Isi laporan kegiatan: Pimpinan Bidang dan Anggota Bidang pemilik bidang (B-053, T-154)
 Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->prefix('api/laporan-kegiatan')
