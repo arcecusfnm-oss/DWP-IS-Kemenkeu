@@ -145,6 +145,70 @@ class IsiLaporanKegiatanTest extends TestCase
         $this->assertSame('Draf', $json['data'][0]['status']);
     }
 
+    public function test_detail_laporan_menampilkan_data_dan_riwayat_catatan_bidang_sendiri(): void
+    {
+        $bidang = $this->buatBidang('Bidang Detail Laporan');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'detail_laporan');
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $idLaporan = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+            'judul_kegiatan' => 'Laporan untuk Detail',
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        DB::table('catatan_laporan')->insert([
+            'id_laporan_kegiatan' => $idLaporan,
+            'isi' => 'Catatan hasil pemeriksaan.',
+            'dibuat_oleh' => $anggota->id_pengguna,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($anggota)
+            ->getJson(route('api.laporan-kegiatan.show', $idLaporan))
+            ->assertOk()
+            ->assertJsonPath('laporan.id_laporan_kegiatan', $idLaporan)
+            ->assertJsonPath('laporan.judul_kegiatan', 'Laporan untuk Detail')
+            ->assertJsonPath('laporan.nama_kegiatan', 'Kegiatan Pengujian')
+            ->assertJsonPath('catatan.0.isi', 'Catatan hasil pemeriksaan.')
+            ->assertJsonPath('catatan.0.nama_pembuat', 'Nama detail_laporan');
+    }
+
+    public function test_detail_laporan_bidang_lain_tidak_dapat_diakses(): void
+    {
+        $bidangA = $this->buatBidang('Bidang Detail A');
+        $bidangB = $this->buatBidang('Bidang Detail B');
+        $anggotaA = $this->buatPengguna('Anggota Bidang', $bidangA, 'detail_a');
+        $anggotaB = $this->buatPengguna('Anggota Bidang', $bidangB, 'detail_b');
+        $kegiatanB = $this->buatKegiatan(
+            $this->buatProgram($bidangB, $anggotaB->id_pengguna),
+            $anggotaB->id_pengguna
+        );
+
+        $idLaporan = $this->simpan($anggotaB, $this->dataValid([
+            'id_kegiatan' => $kegiatanB,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggotaA)
+            ->getJson(route('api.laporan-kegiatan.show', $idLaporan))
+            ->assertNotFound()
+            ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
+    }
+
+    public function test_detail_laporan_tidak_ditemukan_mengembalikan_404(): void
+    {
+        $bidang = $this->buatBidang('Bidang Detail Tidak Ada');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'detail_tidak_ada');
+
+        $this->actingAs($anggota)
+            ->getJson(route('api.laporan-kegiatan.show', 999999))
+            ->assertNotFound()
+            ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
+    }
+
     public function test_penjelasan_melebihi_batas_ditolak_dan_batas_tepat_diterima(): void
     {
         $bidang  = $this->buatBidang('Bidang Batas Penjelasan');
