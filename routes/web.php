@@ -39,6 +39,7 @@ use App\Http\Controllers\PemasukanController;
 use App\Http\Controllers\KategoriKeuanganController;
 use App\Http\Controllers\UbahTransaksiKeuanganController;
 use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\DaftarPermintaanDanaController;
 use App\Http\Controllers\PostingTransaksiKeuanganController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
 
@@ -185,6 +186,11 @@ Route::middleware(['auth', 'role:Bendahara', NoCache::class])
         Route::get('/tambah', [PengeluaranController::class, 'create'])->name('create');
         Route::post('/', [PengeluaranController::class, 'store'])->name('store');
     });
+
+// Daftar permintaan dana seluruh bidang (Bendahara dan Penasihat) - B-064 (T-054)
+Route::get('/permintaan-dana', [DaftarPermintaanDanaController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('permintaan-dana.index');
 
 // Tambah dan daftar kategori transaksi / mata anggaran (hanya Bendahara) - B-092 (T-003)
 Route::middleware(['auth', 'role:Bendahara', NoCache::class])
