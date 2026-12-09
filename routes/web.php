@@ -45,6 +45,11 @@ use App\Http\Controllers\VerifikasiPermintaanDanaController;
 use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
+use App\Http\Controllers\Admin\PemeriksaanLaporanController;
+use App\Http\Controllers\CairkanPermintaanDanaController;
+use App\Http\Controllers\LaporanKeuanganController;
+use App\Http\Controllers\BatalkanTransaksiKeuanganController;
+
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -90,6 +95,20 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::put('/{id}/penanggung-jawab-sistem', [PenanggungJawabController::class, 'update'])
             ->whereNumber('id')
             ->name('penanggung-jawab-sistem.update');
+    });
+
+// Pemeriksaan laporan kegiatan: antrean Terkirim dan tandai Diperiksa (hanya Admin) - B-060 (T-070)
+Route::middleware(['auth', 'role:Admin', NoCache::class])
+    ->prefix('api/pemeriksaan-laporan')
+    ->name('api.pemeriksaan-laporan.')
+    ->group(function () {
+        Route::get('/', [PemeriksaanLaporanController::class, 'index'])->name('index');
+        Route::get('/{id}', [PemeriksaanLaporanController::class, 'show'])
+            ->whereNumber('id')
+            ->name('show');
+        Route::post('/{id}/periksa', [PemeriksaanLaporanController::class, 'periksa'])
+            ->whereNumber('id')
+            ->name('periksa');
     });
 
 // Halaman profil admin (tambahan)
@@ -216,6 +235,22 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
 
+// Batalkan (hapus) transaksi keuangan yang belum diposting (hanya Bendahara) - B-091 (T-150)
+Route::delete('/keuangan/transaksi/{idTransaksi}', [BatalkanTransaksiKeuanganController::class, 'destroy'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.destroy');
+
+Route::post('/keuangan/transaksi/{idTransaksi}/batal', [BatalkanTransaksiKeuanganController::class, 'destroy'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.batal');
+
+// Laporan keuangan organisasi (Bendahara dan Penasihat) - B-071 (T-130)
+Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('keuangan.laporan.index');
+
 // Ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-010)
 Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store'])
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
@@ -232,6 +267,12 @@ Route::post('/permintaan-dana/{idPermintaan}/kembalikan', [KembalikanPermintaanD
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.kembalikan');
+
+// Tandai permintaan dana Paid / dicairkan (hanya Bendahara) - B-066 (T-113)
+Route::post('/permintaan-dana/{idPermintaan}/cairkan', [CairkanPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('permintaan-dana.cairkan');
 
 // Status dan riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
 Route::middleware(['auth', 'role:Anggota Bidang', NoCache::class])
@@ -486,6 +527,22 @@ Route::get('/api/laporan-kegiatan/bidang-lain', [LaporanKegiatanController::clas
     ->middleware(['auth', NoCache::class])
     ->name('api.laporan-kegiatan.bidang-lain');
 
+// Riwayat laporan kegiatan berdasarkan tahun sesuai hak lihat (B-055, T-124)
+Route::get('/api/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, 'riwayat'])
+    ->middleware(['auth', NoCache::class])
+    ->name('api.laporan-kegiatan.riwayat');
+
+// Laporan seluruh bidang, hanya baca, Penasihat dan Admin (B-056, T-086)
+Route::middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
+    ->prefix('api/laporan-kegiatan/seluruh-bidang')
+    ->name('api.laporan-kegiatan.seluruh-bidang.')
+    ->group(function () {
+        Route::get('/', [LaporanKegiatanController::class, 'seluruhBidang'])->name('index');
+        Route::get('/{id}', [LaporanKegiatanController::class, 'detailSeluruhBidang'])
+            ->whereNumber('id')
+            ->name('show');
+    });
+
 // Isi laporan kegiatan: Pimpinan Bidang dan Anggota Bidang pemilik bidang (B-053, T-154)
 Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->prefix('api/laporan-kegiatan')
@@ -501,6 +558,11 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
             ->whereNumber('id')
             ->name('kirim');
+
+        // Kirim ulang laporan Dikembalikan setelah revisi (B-083, T-161)
+        Route::post('/{id}/kirim-ulang', [LaporanKegiatanController::class, 'kirimUlang'])
+            ->whereNumber('id')
+            ->name('kirim-ulang');
     });
 
 // Halaman daftar templat laporan kegiatan Admin (T-135)
