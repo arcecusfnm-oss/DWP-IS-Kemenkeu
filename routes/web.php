@@ -42,6 +42,7 @@ use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\DaftarPermintaanDanaController;
 use App\Http\Controllers\PostingTransaksiKeuanganController;
 use App\Http\Controllers\VerifikasiPermintaanDanaController;
+use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
 
@@ -231,6 +232,17 @@ Route::post('/permintaan-dana/{idPermintaan}/kembalikan', [KembalikanPermintaanD
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.kembalikan');
+
+// Status dan riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
+Route::middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->prefix('permintaan-dana')
+    ->name('permintaan-dana.')
+    ->group(function () {
+        Route::get('/saya', [StatusPermintaanDanaController::class, 'index'])->name('saya');
+        Route::get('/{idPermintaan}/riwayat', [StatusPermintaanDanaController::class, 'riwayat'])
+            ->whereNumber('idPermintaan')
+            ->name('riwayat');
+    });
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
