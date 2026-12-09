@@ -509,6 +509,11 @@ Route::get('/api/laporan-kegiatan/bidang-lain', [LaporanKegiatanController::clas
     ->middleware(['auth', NoCache::class])
     ->name('api.laporan-kegiatan.bidang-lain');
 
+// Riwayat laporan kegiatan berdasarkan tahun sesuai hak lihat (B-055, T-124)
+Route::get('/api/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, 'riwayat'])
+    ->middleware(['auth', NoCache::class])
+    ->name('api.laporan-kegiatan.riwayat');
+
 // Laporan seluruh bidang, hanya baca, Penasihat dan Admin (B-056, T-086)
 Route::middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
     ->prefix('api/laporan-kegiatan/seluruh-bidang')

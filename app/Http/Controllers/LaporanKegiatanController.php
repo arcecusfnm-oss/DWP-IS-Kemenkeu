@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * B-053: isi laporan kegiatan (T-154).
  * B-054: laporan bidang lain (T-081).
+ * B-055: riwayat laporan kegiatan per tahun sesuai hak lihat (T-124).
  * B-056: laporan seluruh bidang untuk Penasihat dan Admin (T-086).
  * B-059: kirim laporan kegiatan (T-031).
  */
@@ -26,7 +27,6 @@ class LaporanKegiatanController extends Controller
 
     private const STATUS_TERLIHAT = ['Terkirim', 'Diperiksa'];
 
-    // AC 3 B-056: Draf tidak ditampilkan pada daftar seluruh bidang.
     private const STATUS_NON_DRAF = ['Terkirim', 'Dikembalikan', 'Diperiksa'];
 
     /**
@@ -467,6 +467,108 @@ class LaporanKegiatanController extends Controller
         return response()->json($laporan->toArray() + [
             'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan' : null,
             'daftar_bidang' => $daftarBidang,
+        ]);
+    }
+
+    /**
+     * T-124 (B-055): riwayat laporan kegiatan dengan filter tahun sesuai hak lihat (AC 1-5).
+     */
+    public function riwayat(Request $request)
+    {
+        $validator = Validator::make($request->query(), [
+            'tahun' => ['nullable', 'integer', 'digits:4', 'min:2000', 'max:2100'],
+        ], [
+            'tahun.integer' => 'Tahun harus berupa angka.',
+            'tahun.digits'  => 'Tahun harus terdiri dari 4 digit angka.',
+            'tahun.min'     => 'Tahun di luar rentang yang diperbolehkan.',
+            'tahun.max'     => 'Tahun di luar rentang yang diperbolehkan.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'pesan' => 'Filter tidak valid.',
+                'galat' => $validator->errors(),
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+        $tahunDipilih = isset($validated['tahun'])
+            ? (int) $validated['tahun']
+            : (now()->year - 1);
+
+        $idBidang = $this->idBidangAkun();
+        $namaPeran = Auth::user()?->peran?->nama_peran;
+        $lihatSemuaNonDraf = in_array($namaPeran, ['Admin', 'Penasihat'], true);
+
+        $batasiHakLihat = function ($query) use ($idBidang, $lihatSemuaNonDraf) {
+            if ($lihatSemuaNonDraf) {
+                $query->whereIn('l.status', self::STATUS_NON_DRAF);
+                return;
+            }
+
+            if ($idBidang) {
+                // Bidang sendiri: semua status (termasuk Draf); bidang lain: tanpa Draf (AC 4).
+                $query->where(function ($q) use ($idBidang) {
+                    $q->where('l.id_bidang', $idBidang)
+                        ->orWhere(function ($sub) use ($idBidang) {
+                            $sub->where('l.id_bidang', '!=', $idBidang)
+                                ->whereIn('l.status', self::STATUS_TERLIHAT);
+                        });
+                });
+                return;
+            }
+
+            $query->whereIn('l.status', self::STATUS_TERLIHAT);
+        };
+
+        try {
+            $laporan = DB::table('laporan_kegiatan as l')
+                ->join('bidang as b', 'b.id_bidang', '=', 'l.id_bidang')
+                ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'l.id_kegiatan')
+                ->whereYear('l.tanggal_kegiatan', $tahunDipilih)
+                ->tap($batasiHakLihat)
+                ->orderByDesc('l.tanggal_kegiatan')
+                ->orderByDesc('l.id_laporan_kegiatan')
+                ->select([
+                    'l.id_laporan_kegiatan',
+                    'l.judul_kegiatan',
+                    'l.tanggal_kegiatan',
+                    'l.penjelasan_singkat',
+                    'l.status',
+                    'b.id_bidang',
+                    'b.nama_bidang',
+                    'k.nama_kegiatan',
+                ])
+                ->paginate(10)
+                ->withQueryString();
+
+            $tahunTersedia = DB::table('laporan_kegiatan as l')
+                ->whereNotNull('l.tanggal_kegiatan')
+                ->tap($batasiHakLihat)
+                ->selectRaw('DISTINCT YEAR(l.tanggal_kegiatan) AS tahun')
+                ->pluck('tahun')
+                ->map(fn ($t) => (int) $t)
+                ->all();
+
+            $daftarTahun = collect(array_merge($tahunTersedia, [now()->year, now()->year - 1, $tahunDipilih]))
+                ->unique()
+                ->sortDesc()
+                ->values()
+                ->all();
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat riwayat laporan kegiatan', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => 'Riwayat laporan belum bisa dimuat. Silakan coba lagi.'], 500);
+        }
+
+        return response()->json($laporan->toArray() + [
+            'tahun'        => $tahunDipilih,
+            'daftar_tahun' => $daftarTahun,
+            'pesan'        => $laporan->total() === 0 ? 'Data tidak ditemukan' : null,
         ]);
     }
 
