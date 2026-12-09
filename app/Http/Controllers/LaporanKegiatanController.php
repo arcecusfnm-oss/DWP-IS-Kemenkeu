@@ -152,6 +152,77 @@ class LaporanKegiatanController extends Controller
     }
 
     /**
+     * Detail laporan hanya dapat dibaca oleh akun dari bidang pemilik laporan.
+     */
+    public function show(int $id)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return response()->json(['pesan' => 'Akun Anda belum terhubung dengan bidang.'], 403);
+        }
+
+        try {
+            $laporan = DB::table('laporan_kegiatan')
+                ->join('kegiatan', 'kegiatan.id_kegiatan', '=', 'laporan_kegiatan.id_kegiatan')
+                ->where('laporan_kegiatan.id_laporan_kegiatan', $id)
+                ->where('laporan_kegiatan.id_bidang', $idBidang)
+                ->first([
+                    'laporan_kegiatan.id_laporan_kegiatan',
+                    'laporan_kegiatan.id_kegiatan',
+                    'laporan_kegiatan.judul_kegiatan',
+                    'laporan_kegiatan.tanggal_kegiatan',
+                    'laporan_kegiatan.penjelasan_singkat',
+                    'laporan_kegiatan.status',
+                    'laporan_kegiatan.dikirim_pada',
+                    'laporan_kegiatan.dikirim_oleh',
+                    'laporan_kegiatan.diperiksa_pada',
+                    'laporan_kegiatan.diperiksa_oleh',
+                    'laporan_kegiatan.dikembalikan_pada',
+                    'laporan_kegiatan.dikembalikan_oleh',
+                    'laporan_kegiatan.catatan as catatan_terakhir',
+                    'laporan_kegiatan.created_at',
+                    'laporan_kegiatan.updated_at',
+                    'kegiatan.nama_kegiatan',
+                ]);
+
+            if (! $laporan) {
+                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
+            }
+
+            $catatan = DB::table('catatan_laporan')
+                ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
+                ->where('catatan_laporan.id_laporan_kegiatan', $id)
+                ->orderBy('catatan_laporan.created_at')
+                ->orderBy('catatan_laporan.id_catatan_laporan')
+                ->get([
+                    'catatan_laporan.id_catatan_laporan',
+                    'catatan_laporan.isi',
+                    'catatan_laporan.dibuat_oleh',
+                    'pengguna.nama_lengkap as nama_pembuat',
+                    'catatan_laporan.created_at',
+                ]);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat detail laporan kegiatan', [
+                'pengguna_id' => Auth::id(),
+                'id_laporan_kegiatan' => $id,
+                'kode_galat' => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json([
+                'pesan' => 'Detail laporan belum bisa dimuat. Silakan coba lagi.',
+            ], 500);
+        }
+
+        return response()->json([
+            'pesan' => 'Detail laporan berhasil dimuat.',
+            'laporan' => $laporan,
+            'catatan' => $catatan,
+        ]);
+    }
+
+    /**
      * Simpan laporan baru sebagai Draf.
      */
     public function store(Request $request)

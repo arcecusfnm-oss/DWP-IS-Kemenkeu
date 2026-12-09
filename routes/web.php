@@ -493,6 +493,9 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
     ->group(function () {
         Route::get('/formulir', [LaporanKegiatanController::class, 'formulir'])->name('formulir');
         Route::get('/', [LaporanKegiatanController::class, 'index'])->name('index');
+        Route::get('/{id}', [LaporanKegiatanController::class, 'show'])
+            ->whereNumber('id')
+            ->name('show');
         Route::post('/', [LaporanKegiatanController::class, 'store'])->name('store');
 
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
