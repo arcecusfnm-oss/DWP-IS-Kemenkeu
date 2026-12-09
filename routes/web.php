@@ -558,6 +558,11 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
             ->whereNumber('id')
             ->name('kirim');
+
+        // Kirim ulang laporan Dikembalikan setelah revisi (B-083, T-161)
+        Route::post('/{id}/kirim-ulang', [LaporanKegiatanController::class, 'kirimUlang'])
+            ->whereNumber('id')
+            ->name('kirim-ulang');
     });
 
 // Halaman daftar templat laporan kegiatan Admin (T-135)

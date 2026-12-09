@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  * B-055: riwayat laporan kegiatan per tahun sesuai hak lihat (T-124).
  * B-056: laporan seluruh bidang untuk Penasihat dan Admin (T-086).
  * B-059: kirim laporan kegiatan (T-031).
+ * B-083: kirim ulang laporan kegiatan berstatus Dikembalikan (T-161).
  */
 class LaporanKegiatanController extends Controller
 {
@@ -401,6 +402,100 @@ class LaporanKegiatanController extends Controller
             'dicatat_pada'        => now()->toDateTimeString(),
         ]);
 
+        return response()->json([
+            'pesan'               => PesanHasilSimpan::SUKSES,
+            'id_laporan_kegiatan' => $id,
+            'status'              => 'Terkirim',
+        ]);
+    }
+
+    /**
+     * T-161 (B-083): kirim ulang laporan Dikembalikan setelah revisi (AC 1-5).
+     */
+    public function kirimUlang(int $id)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return response()->json(['pesan' => 'Akun Anda belum terhubung dengan bidang.'], 403);
+        }
+
+        try {
+            $laporan = DB::table('laporan_kegiatan')
+                ->where('id_laporan_kegiatan', $id)
+                ->where('id_bidang', $idBidang)
+                ->first();
+
+            // AC 4: hanya bidang pemilik; pesan sama untuk "tidak ada" dan "bidang lain".
+            if (! $laporan) {
+                Log::warning('Kirim ulang laporan ditolak', [
+                    'pengguna_id'         => Auth::id(),
+                    'id_laporan_kegiatan' => $id,
+                    'dicatat_pada'        => now()->toDateTimeString(),
+                ]);
+
+                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
+            }
+
+            // AC 2: selain berstatus Dikembalikan ditolak.
+            if ($laporan->status !== 'Dikembalikan') {
+                return response()->json(['pesan' => 'Hanya laporan berstatus Dikembalikan yang dapat dikirim ulang.'], 422);
+            }
+
+            // AC 3: kolom wajib kosong menahan pengiriman ulang.
+            $wajib = [
+                'judul_kegiatan'     => 'Judul kegiatan',
+                'tanggal_kegiatan'   => 'Tanggal kegiatan',
+                'penjelasan_singkat' => 'Penjelasan singkat',
+            ];
+
+            $kurang = array_filter(
+                $wajib,
+                fn ($kolom) => trim((string) $laporan->$kolom) === '',
+                ARRAY_FILTER_USE_KEY
+            );
+
+            if ($kurang) {
+                return response()->json([
+                    'pesan' => 'Lengkapi dulu: ' . implode(', ', $kurang) . '.',
+                    'galat' => array_map(fn ($label) => [$label . ' wajib diisi'], $kurang),
+                ], 422);
+            }
+
+            // Syarat status Dikembalikan diulang agar klik ganda tidak mengirim dua kali.
+            $berubah = DB::table('laporan_kegiatan')
+                ->where('id_laporan_kegiatan', $id)
+                ->where('status', 'Dikembalikan')
+                ->update([
+                    'status'       => 'Terkirim',
+                    'dikirim_pada' => now(),
+                    'dikirim_oleh' => Auth::id(),
+                    'updated_at'   => now(),
+                ]);
+
+            if ($berubah === 0) {
+                return response()->json(['pesan' => 'Hanya laporan berstatus Dikembalikan yang dapat dikirim ulang.'], 422);
+            }
+        } catch (QueryException $e) {
+            Log::error('Gagal mengirim ulang laporan kegiatan', [
+                'pengguna_id'  => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => PesanHasilSimpan::GAGAL], 500);
+        }
+
+        // AC 4: tercatat di log tanpa membocorkan isi laporan.
+        Log::info('Laporan kegiatan dikirim ulang', [
+            'pengirim_id'         => Auth::id(),
+            'pengirim_username'   => Auth::user()?->nama_pengguna,
+            'id_laporan_kegiatan' => $id,
+            'id_bidang'           => $idBidang,
+            'dicatat_pada'        => now()->toDateTimeString(),
+        ]);
+
+        // AC 1: status menjadi Terkirim.
         return response()->json([
             'pesan'               => PesanHasilSimpan::SUKSES,
             'id_laporan_kegiatan' => $id,
