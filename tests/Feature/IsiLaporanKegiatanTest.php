@@ -330,24 +330,79 @@ class IsiLaporanKegiatanTest extends TestCase
         $this->assertDatabaseCount('laporan_kegiatan', 1);
     }
 
-    // 3. Field wajib tidak boleh kosong
-    public function test_field_wajib_kosong_ditolak(): void
+    // 3. Field laporan boleh kosong saat disimpan sebagai Draf
+    public function test_field_laporan_boleh_kosong_saat_disimpan_sebagai_draf(): void
     {
-        $bidang  = $this->buatBidang('Bidang Validasi T158');
-        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'validasi_t158');
+        $bidang  = $this->buatBidang('Bidang Draf Kosong T158');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'draf_kosong_t158');
         $program = $this->buatProgram($bidang, $anggota->id_pengguna);
         $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
 
-        $this->simpan($anggota, [
+        $res = $this->simpan($anggota, [
             'id_kegiatan' => $kegiatan,
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors([
-                'judul_kegiatan',
-                'tanggal_kegiatan',
-                'penjelasan_singkat',
-            ]);
+        ])->assertCreated()
+            ->assertJsonPath('status', 'Draf');
 
-        $this->assertDatabaseCount('laporan_kegiatan', 0);
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $res->json('id_laporan_kegiatan'),
+            'id_kegiatan'         => $kegiatan,
+            'judul_kegiatan'      => null,
+            'tanggal_kegiatan'    => null,
+            'penjelasan_singkat'  => null,
+            'status'              => 'Draf',
+        ]);
+
+        $this->assertDatabaseCount('laporan_kegiatan', 1);
+    }
+
+    // 3a. Draf yang belum lengkap tidak dapat dikirim
+    public function test_draf_belum_lengkap_ditolak_saat_dikirim(): void
+    {
+        $bidang  = $this->buatBidang('Bidang Kirim Kosong T158');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'kirim_kosong_t158');
+        $program = $this->buatProgram($bidang, $anggota->id_pengguna);
+        $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+        $res = $this->simpan($anggota, [
+            'id_kegiatan' => $kegiatan,
+        ])->assertCreated();
+
+        $idLaporan = $res->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggota)
+            ->postJson(route('api.laporan-kegiatan.kirim', $idLaporan))
+            ->assertUnprocessable()
+            ->assertJsonPath('pesan', 'Lengkapi dulu: Judul kegiatan, Tanggal kegiatan, Penjelasan singkat.');
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $idLaporan,
+            'status'              => 'Draf',
+        ]);
+    }
+
+    // 3b. Draf lengkap dapat dikirim
+    public function test_draf_lengkap_berhasil_dikirim(): void
+    {
+        $bidang  = $this->buatBidang('Bidang Kirim Lengkap T158');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'kirim_lengkap_t158');
+        $program = $this->buatProgram($bidang, $anggota->id_pengguna);
+        $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+        $res = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated();
+
+        $idLaporan = $res->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggota)
+            ->postJson(route('api.laporan-kegiatan.kirim', $idLaporan))
+            ->assertOk()
+            ->assertJsonPath('status', 'Terkirim');
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $idLaporan,
+            'status'              => 'Terkirim',
+        ]);
     }
 
     // 4. Tanggal masa depan ditolak

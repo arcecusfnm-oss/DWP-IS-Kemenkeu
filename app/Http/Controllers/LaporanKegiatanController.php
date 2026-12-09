@@ -164,16 +164,14 @@ class LaporanKegiatanController extends Controller
 
         $data = Validator::make($request->all(), [
             'id_kegiatan'        => ['required', 'integer'],
-            'judul_kegiatan'     => ['required', 'string', 'max:255'],
-            'tanggal_kegiatan'   => ['bail', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'penjelasan_singkat' => ['required', 'string', 'max:' . self::MAKS_PENJELASAN],
+            'judul_kegiatan'     => ['nullable', 'string', 'max:255'],
+            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'penjelasan_singkat' => ['nullable', 'string', 'max:' . self::MAKS_PENJELASAN],
         ], [
             'id_kegiatan.required'              => 'Pilih kegiatan terlebih dahulu',
             'id_kegiatan.integer'               => 'Kegiatan tidak valid',
-            'judul_kegiatan.required'           => 'Judul kegiatan wajib diisi',
             'judul_kegiatan.string'             => 'Judul kegiatan tidak valid',
             'judul_kegiatan.max'                => 'Judul kegiatan maksimal 255 karakter',
-            'tanggal_kegiatan.required'         => 'Tanggal kegiatan wajib diisi',
             'tanggal_kegiatan.date_format'      => 'Format tanggal kegiatan tidak valid',
             'tanggal_kegiatan.before_or_equal'  => 'Tanggal kegiatan tidak boleh lebih dari hari ini',
             'penjelasan_singkat.required'       => 'Penjelasan singkat wajib diisi',
@@ -214,9 +212,9 @@ class LaporanKegiatanController extends Controller
             $idBaru = DB::table('laporan_kegiatan')->insertGetId([
                 'id_kegiatan'        => $kegiatan->id_kegiatan,
                 'id_bidang'          => $idBidang,
-                'judul_kegiatan'     => $data['judul_kegiatan'],
-                'tanggal_kegiatan'   => $data['tanggal_kegiatan'],
-                'penjelasan_singkat' => $data['penjelasan_singkat'],
+                'judul_kegiatan'     => $data['judul_kegiatan'] ?? null,
+                'tanggal_kegiatan'   => $data['tanggal_kegiatan'] ?? null,
+                'penjelasan_singkat' => $data['penjelasan_singkat'] ?? null,
                 'status'             => 'Draf',
                 'dibuat_oleh'        => Auth::id(),
                 'created_at'         => now(),
