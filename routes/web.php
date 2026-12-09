@@ -48,6 +48,7 @@ use App\Http\Controllers\AjukanPermintaanDanaController;
 use App\Http\Controllers\Admin\PemeriksaanLaporanController;
 use App\Http\Controllers\CairkanPermintaanDanaController;
 use App\Http\Controllers\LaporanKeuanganController;
+use App\Http\Controllers\BatalkanTransaksiKeuanganController;
 
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -233,6 +234,17 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->whereNumber('idTransaksi')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
+
+// Batalkan (hapus) transaksi keuangan yang belum diposting (hanya Bendahara) - B-091 (T-150)
+Route::delete('/keuangan/transaksi/{idTransaksi}', [BatalkanTransaksiKeuanganController::class, 'destroy'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.destroy');
+
+Route::post('/keuangan/transaksi/{idTransaksi}/batal', [BatalkanTransaksiKeuanganController::class, 'destroy'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.batal');
 
 // Laporan keuangan organisasi (Bendahara dan Penasihat) - B-071 (T-130)
 Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
