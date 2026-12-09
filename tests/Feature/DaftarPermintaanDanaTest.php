@@ -229,7 +229,7 @@ class DaftarPermintaanDanaTest extends TestCase
             ->assertJsonPath('ringkasanStatus.diajukan', 2)
             ->assertJsonPath('ringkasanStatus.dicairkan', 1)
             ->assertJsonPath('daftarStatus', [
-                'diajukan', 'disetujui', 'ditolak', 'dicairkan', 'selesai', 'dibatalkan',
+                'diajukan', 'disetujui', 'ditolak', 'dicairkan', 'selesai', 'dibatalkan', 'dikembalikan',
             ]);
     }
 
