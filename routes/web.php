@@ -45,6 +45,8 @@ use App\Http\Controllers\VerifikasiPermintaanDanaController;
 use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
+use App\Http\Controllers\Admin\PemeriksaanLaporanController;
+
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
 Route::get('/', [LoginController::class, 'beranda'])
@@ -90,6 +92,20 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::put('/{id}/penanggung-jawab-sistem', [PenanggungJawabController::class, 'update'])
             ->whereNumber('id')
             ->name('penanggung-jawab-sistem.update');
+    });
+
+// Pemeriksaan laporan kegiatan: antrean Terkirim dan tandai Diperiksa (hanya Admin) - B-060 (T-070)
+Route::middleware(['auth', 'role:Admin', NoCache::class])
+    ->prefix('api/pemeriksaan-laporan')
+    ->name('api.pemeriksaan-laporan.')
+    ->group(function () {
+        Route::get('/', [PemeriksaanLaporanController::class, 'index'])->name('index');
+        Route::get('/{id}', [PemeriksaanLaporanController::class, 'show'])
+            ->whereNumber('id')
+            ->name('show');
+        Route::post('/{id}/periksa', [PemeriksaanLaporanController::class, 'periksa'])
+            ->whereNumber('id')
+            ->name('periksa');
     });
 
 // Halaman profil admin (tambahan)
