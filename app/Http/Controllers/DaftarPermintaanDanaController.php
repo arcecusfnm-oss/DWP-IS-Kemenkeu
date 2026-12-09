@@ -15,13 +15,13 @@ use Illuminate\Validation\Rule;
  * Akses  : Bendahara dan Penasihat (middleware 'role:Bendahara,Penasihat' di routes/web.php).
  * Aturan :
  * - Hanya baca; menampilkan permintaan dari semua bidang, terbaru lebih dulu.
- * - Filter opsional: status (diajukan, disetujui, ditolak, dicairkan, selesai, dibatalkan).
+ * - Filter opsional: status (diajukan, disetujui, ditolak, dicairkan, selesai, dibatalkan, dikembalikan).
  * - Yang dikembalikan hanya nama lengkap pengaju; username dan data akun tidak ikut.
  */
 class DaftarPermintaanDanaController extends Controller
 {
     public const DAFTAR_STATUS = [
-        'diajukan', 'disetujui', 'ditolak', 'dicairkan', 'selesai', 'dibatalkan',
+        'diajukan', 'disetujui', 'ditolak', 'dicairkan', 'selesai', 'dibatalkan', 'dikembalikan',
     ];
 
     public function index(Request $request)

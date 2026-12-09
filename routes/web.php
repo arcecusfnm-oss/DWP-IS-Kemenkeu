@@ -42,6 +42,7 @@ use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\DaftarPermintaanDanaController;
 use App\Http\Controllers\PostingTransaksiKeuanganController;
 use App\Http\Controllers\VerifikasiPermintaanDanaController;
+use App\Http\Controllers\KembalikanPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -224,6 +225,12 @@ Route::post('/permintaan-dana/{idPermintaan}/verifikasi', [VerifikasiPermintaanD
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.verifikasi');
+
+// Kembalikan permintaan dana ke pengaju dengan catatan (hanya Bendahara) - B-090 (T-145)
+Route::post('/permintaan-dana/{idPermintaan}/kembalikan', [KembalikanPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('permintaan-dana.kembalikan');
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
