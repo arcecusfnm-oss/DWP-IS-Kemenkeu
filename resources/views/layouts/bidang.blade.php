@@ -85,6 +85,13 @@
             'route' => 'laporan-kegiatan.index',
             'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
         ],
+        [
+            'label' => 'Permintaan Dana',
+            'icon' => 'hand-coins',
+            'href' => 'permintaan-dana.saya',
+            'route' => 'permintaan-dana.saya',
+            'disabled' => false,
+        ],
     ];
 @endphp
 
