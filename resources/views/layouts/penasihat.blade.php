@@ -34,6 +34,7 @@
         ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => 'penasihat.anggota-bidang.index', 'route' => 'penasihat.anggota-bidang.*'],
         ['label' => 'Program Kerja', 'icon' => 'clipboard', 'href' => 'penasihat.program-kerja.index', 'route' => 'penasihat.program-kerja.*'],
         ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
+        ['label' => 'Laporan Seluruh Bidang', 'icon' => 'inbox', 'href' => 'laporan-kegiatan.seluruh-bidang', 'route' => 'laporan-kegiatan.seluruh-bidang'],
     ];
 @endphp
 
