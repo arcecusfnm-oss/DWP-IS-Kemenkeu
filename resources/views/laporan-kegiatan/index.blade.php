@@ -78,10 +78,19 @@
     </div>
 
     <div class="bidang-card program-daftar-card">
-        <div class="program-card-heading">
+        <div class="program-card-heading lk-daftar-head">
             <div>
                 <h2>Daftar Laporan Bidang Saya</h2>
                 <p>Laporan kegiatan yang sudah tersimpan.</p>
+            </div>
+            <div class="lk-filter-wrap">
+                <select id="lkFilterStatus" class="lk-filter-select" aria-label="Filter Status">
+                    <option value="">Semua Status</option>
+                    <option value="Draf">Draf</option>
+                    <option value="Terkirim">Terkirim</option>
+                    <option value="Diperiksa">Diperiksa</option>
+                    <option value="Dikembalikan">Dikembalikan</option>
+                </select>
             </div>
         </div>
 
@@ -94,18 +103,40 @@
                         <th>TANGGAL</th>
                         <th>PENJELASAN</th>
                         <th>STATUS</th>
+                        <th>AKSI</th>
                     </tr>
                 </thead>
                 <tbody id="lkBaris">
-                    <tr><td colspan="5" class="bidang-kosong">Memuat data...</td></tr>
+                    <tr><td colspan="6" class="bidang-kosong">Memuat data...</td></tr>
                 </tbody>
             </table>
         </div>
 
         <div class="lk-halaman" id="lkHalaman" hidden>
-            <button type="button" id="lkSebelum">‹ Sebelumnya</button>
+            <button type="button" id="lkSebelum">&lsaquo; Sebelumnya</button>
             <span id="lkInfo"></span>
-            <button type="button" id="lkLanjut">Selanjutnya ›</button>
+            <button type="button" id="lkLanjut">Selanjutnya &rsaquo;</button>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Detail Laporan Mode Baca --}}
+<div class="lk-modal-backdrop" id="lkModal" hidden role="dialog" aria-modal="true" aria-labelledby="lkModalJudul">
+    <div class="lk-modal-box">
+        <div class="lk-modal-header">
+            <div>
+                <h3 id="lkModalJudul">Detail Laporan Kegiatan</h3>
+                <span class="lk-status" id="lkModalStatus"></span>
+            </div>
+            <button type="button" class="lk-modal-tutup" id="lkModalTutup" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="lk-modal-body" id="lkModalBody">
+            <p class="bidang-kosong">Memuat detail laporan...</p>
+        </div>
+
+        <div class="lk-modal-footer">
+            <button type="button" class="lk-btn-tutup" id="lkModalBtnTutup">Tutup</button>
         </div>
     </div>
 </div>
@@ -113,17 +144,57 @@
 
 @push('styles')
 <style>
-    .lk-page [hidden] { display: none !important; }
-    .lk-page .akun-form { margin-bottom: 20px; }
-    .lk-page .akun-input textarea { width: 100%; resize: vertical; }
-    .lk-slot { padding: 18px; text-align: center; font-size: 13px; color: #75645A; border: 1px dashed #D9C8BC; border-radius: 10px; }
-    .lk-gulir { overflow-x: auto; }
-    .lk-tabel { width: 100%; min-width: 720px; }
-    .lk-tabel td { overflow-wrap: anywhere; vertical-align: top; }
-    .lk-status { display: inline-block; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #7d4328; background: #fdf1ea; border-radius: 999px; white-space: nowrap; }
+    #lkFilterStatus {
+        appearance: none;
+        -webkit-appearance: none;
+        background-color: #FCE5D8;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233B2F2A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+        color: #3B2F2A;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 40px 10px 16px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        min-width: 190px;
+        outline: none;
+        transition: background-color 0.15s;
+    }
+
+    #lkFilterStatus:hover,
+    #lkFilterStatus:focus {
+        background-color: #FAD8C5;
+    }
+
+    .lk-btn-detail { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 600; color: #7d4328; background: #fdf1ea; border: 1px solid #f4b997; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s; }
+    .lk-btn-detail:hover { background: #fbe3d5; }
+    .lk-btn-detail svg { width: 15px; height: 15px; flex-shrink: 0; }
     .lk-halaman { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 14px; font-size: 13px; }
     .lk-halaman button { padding: 8px 12px; font: inherit; background: #fff; border: 1px solid #D9C8BC; border-radius: 8px; cursor: pointer; }
     .lk-halaman button:disabled { opacity: .5; cursor: default; }
+
+    /* Modal Detail Mode Baca (Aksen Peach DWP-IS) */
+    .lk-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(34, 24, 19, 0.52); }
+    .lk-modal-box { width: 100%; max-width: 640px; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border: 2px solid #F4B997; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.18); overflow: hidden; }
+    .lk-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #F4B997; background: linear-gradient(135deg, #FDF1EA 0%, #FCE5D8 100%); }
+    .lk-modal-header h3 { margin: 0 0 6px; font-size: 17px; color: #2D221D; }
+    .lk-modal-tutup { background: #fff; border: 1px solid #F4B997; border-radius: 8px; font-size: 20px; line-height: 1; color: #C8643B; cursor: pointer; padding: 2px 8px; }
+    .lk-modal-tutup:hover { background: #FDF1EA; }
+    .lk-modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: #3B2F2A; background: #FFFCFA; }
+    .lk-detail-item { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px dashed #F3DFD3; }
+    .lk-detail-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .lk-detail-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #C8643B; }
+    .lk-detail-nilai { line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .lk-catatan-box { padding: 12px 14px; background: #FDF1EA; border: 1px solid #F4B997; border-radius: 10px; }
+    .lk-catatan-item { padding: 8px 0; border-bottom: 1px dashed #E8C5B0; font-size: 13px; }
+    .lk-catatan-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .lk-catatan-meta { font-size: 11px; color: #7d4328; margin-bottom: 2px; }
+    .lk-modal-footer { padding: 14px 20px; border-top: 1px solid #F4B997; display: flex; justify-content: flex-end; background: #FDF1EA; }
+    .lk-btn-tutup { padding: 8px 18px; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #C8643B; border: none; border-radius: 8px; cursor: pointer; }
+    .lk-btn-tutup:hover { background: #b15430; }
 </style>
 @endpush
 
@@ -140,12 +211,27 @@
     const halaman = document.getElementById('lkHalaman');
     const sebelum = document.getElementById('lkSebelum');
     const lanjut = document.getElementById('lkLanjut');
+    const filterStatus = document.getElementById('lkFilterStatus');
+
+    const modal = document.getElementById('lkModal');
+    const modalJudul = document.getElementById('lkModalJudul');
+    const modalStatus = document.getElementById('lkModalStatus');
+    const modalBody = document.getElementById('lkModalBody');
+    const modalTutup = document.getElementById('lkModalTutup');
+    const modalBtnTutup = document.getElementById('lkModalBtnTutup');
+
     let halamanKini = 1;
     let timerSukses;
 
     const tanggal = (t) => {
         const [y, m, d] = String(t || '').slice(0, 10).split('-');
         return d ? `${d}-${m}-${y}` : '-';
+    };
+
+    const waktu = (w) => {
+        if (!w) return '-';
+        const d = new Date(String(w).replace(' ', 'T'));
+        return Number.isNaN(d.getTime()) ? String(w) : d.toLocaleString('id-ID');
     };
 
     const pesan = (el, teks) => {
@@ -204,16 +290,99 @@
     function barisKosong(teks) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 5;
+        td.colSpan = 6;
         td.className = 'bidang-kosong';
         td.textContent = teks;
         tr.append(td);
         baris.replaceChildren(tr);
     }
 
+    function buatDetailItem(label, nilai) {
+        const wrap = document.createElement('div');
+        wrap.className = 'lk-detail-item';
+        const lbl = document.createElement('div');
+        lbl.className = 'lk-detail-label';
+        lbl.textContent = label;
+        const val = document.createElement('div');
+        val.className = 'lk-detail-nilai';
+        val.textContent = nilai || '-';
+        wrap.append(lbl, val);
+        return wrap;
+    }
+
+    async function bukaDetail(id) {
+        modalJudul.textContent = 'Detail Laporan Kegiatan';
+        modalStatus.textContent = '';
+        modalBody.innerHTML = '<p class="bidang-kosong">Memuat detail laporan...</p>';
+        modal.hidden = false;
+
+        try {
+            const { res, data } = await ambil(`${form.dataset.daftar}/${id}`);
+            if (!res.ok) throw new Error(data.pesan || 'Detail laporan belum bisa dimuat.');
+
+            const l = data.laporan || data;
+            const catatan = data.catatan || [];
+
+            modalJudul.textContent = l.judul_kegiatan || 'Detail Laporan Kegiatan';
+            modalStatus.textContent = l.status || '-';
+
+            const frag = document.createDocumentFragment();
+            frag.append(
+                buatDetailItem('Kegiatan Program Kerja', l.nama_kegiatan),
+                buatDetailItem('Tanggal Kegiatan', tanggal(l.tanggal_kegiatan)),
+                buatDetailItem('Penjelasan Singkat', l.penjelasan_singkat),
+                buatDetailItem('Dikirim Pada', waktu(l.dikirim_pada)),
+                buatDetailItem('Diperiksa Pada', waktu(l.diperiksa_pada))
+            );
+
+            if (l.dikembalikan_pada || l.catatan_terakhir || catatan.length) {
+                const box = document.createElement('div');
+                box.className = 'lk-catatan-box';
+                const judulCat = document.createElement('div');
+                judulCat.className = 'lk-detail-label';
+                judulCat.style.marginBottom = '6px';
+                judulCat.textContent = 'Catatan Pemeriksaan / Pengembalian';
+                box.append(judulCat);
+
+                if (catatan.length) {
+                    catatan.forEach((c) => {
+                        const item = document.createElement('div');
+                        item.className = 'lk-catatan-item';
+                        const meta = document.createElement('div');
+                        meta.className = 'lk-catatan-meta';
+                        meta.textContent = `${c.nama_pembuat || 'Admin'} • ${waktu(c.created_at)}`;
+                        const isi = document.createElement('div');
+                        isi.textContent = c.isi;
+                        item.append(meta, isi);
+                        box.append(item);
+                    });
+                } else if (l.catatan_terakhir) {
+                    const isi = document.createElement('div');
+                    isi.textContent = l.catatan_terakhir;
+                    box.append(isi);
+                }
+                frag.append(box);
+            }
+
+            modalBody.replaceChildren(frag);
+        } catch (e) {
+            const err = document.createElement('p');
+            err.className = 'bidang-kosong';
+            err.textContent = e.message || 'Detail laporan belum bisa dimuat.';
+            modalBody.replaceChildren(err);
+        }
+    }
+
+    function tutupModal() {
+        modal.hidden = true;
+    }
+
     async function muatDaftar(nomor = 1) {
         try {
-            const { res, data } = await ambil(`${form.dataset.daftar}?page=${nomor}`);
+            const params = new URLSearchParams({ page: String(nomor) });
+            if (filterStatus.value) params.set('status', filterStatus.value);
+
+            const { res, data } = await ambil(`${form.dataset.daftar}?${params.toString()}`);
             if (!res.ok) throw new Error(data.pesan || 'Daftar laporan belum bisa dimuat.');
 
             halamanKini = data.current_page;
@@ -231,12 +400,23 @@
                     td.textContent = isi;
                     tr.append(td);
                 });
-                const td = document.createElement('td');
+
+                const tdStatus = document.createElement('td');
                 const label = document.createElement('span');
                 label.className = 'lk-status';
                 label.textContent = l.status;
-                td.append(label);
-                tr.append(td);
+                tdStatus.append(label);
+                tr.append(tdStatus);
+
+                const tdAksi = document.createElement('td');
+                const btnDetail = document.createElement('button');
+                btnDetail.type = 'button';
+                btnDetail.className = 'lk-btn-detail';
+                btnDetail.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Detail</span>`;
+                btnDetail.addEventListener('click', () => bukaDetail(l.id_laporan_kegiatan));
+                tdAksi.append(btnDetail);
+                tr.append(tdAksi);
+
                 return tr;
             }));
         } catch (e) {
@@ -286,8 +466,14 @@
     });
 
     penjelasan.addEventListener('input', hitung);
+    filterStatus.addEventListener('change', () => muatDaftar(1));
     sebelum.addEventListener('click', () => muatDaftar(halamanKini - 1));
     lanjut.addEventListener('click', () => muatDaftar(halamanKini + 1));
+    modalTutup.addEventListener('click', tutupModal);
+    modalBtnTutup.addEventListener('click', tutupModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) tutupModal();
+    });
 
     muatFormulir();
     muatDaftar();
