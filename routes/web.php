@@ -639,3 +639,8 @@ Route::view('/admin/surat-keputusan', 'admin.surat-keputusan.index')
 Route::view('/laporan-kegiatan', 'laporan-kegiatan.index')
     ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->name('laporan-kegiatan.index');
+
+// Halaman laporan seluruh bidang mode baca (B-056, T-087): Penasihat dan Admin
+Route::view('/laporan-kegiatan/seluruh-bidang', 'laporan-kegiatan.seluruh-bidang')
+    ->middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
+    ->name('laporan-kegiatan.seluruh-bidang');
