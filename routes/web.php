@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -253,7 +253,7 @@ Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
 
 // Ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-010)
 Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store'])
-    ->middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
     ->name('permintaan-dana.store');
 
 // Verifikasi permintaan dana (hanya Bendahara) - B-065 (T-076)
@@ -275,7 +275,7 @@ Route::post('/permintaan-dana/{idPermintaan}/cairkan', [CairkanPermintaanDanaCon
     ->name('permintaan-dana.cairkan');
 
 // Status dan riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
-Route::middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
+Route::middleware(['auth', 'role:Anggota Bidang', NoCache::class])
     ->prefix('permintaan-dana')
     ->name('permintaan-dana.')
     ->group(function () {
