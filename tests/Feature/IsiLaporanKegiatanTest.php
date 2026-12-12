@@ -209,6 +209,34 @@ class IsiLaporanKegiatanTest extends TestCase
             ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
     }
 
+
+    public function test_detail_laporan_tanpa_autentikasi_ditolak(): void
+    {
+        $this->getJson(route('api.laporan-kegiatan.show', 999999))
+            ->assertUnauthorized();
+    }
+
+    public function test_detail_laporan_akun_tanpa_bidang_ditolak(): void
+    {
+        $pengguna = Pengguna::create([
+            'nama_lengkap'           => 'Pengguna Tanpa Bidang',
+            'nama_pengguna'          => 'tanpa_bidang_detail',
+            'kata_sandi_hash'        => 'Password123!',
+            'status'                 => 'aktif',
+            'perlu_ganti_kata_sandi' => false,
+            'id_peran'               => $this->buatPeran('Anggota Bidang'),
+            'id_bidang'              => null,
+        ]);
+
+        $this->actingAs($pengguna)
+            ->getJson(route('api.laporan-kegiatan.show', 999999))
+            ->assertForbidden()
+            ->assertJsonPath(
+                'pesan',
+                'Akun Anda belum terhubung dengan bidang.'
+            );
+    }
+
     public function test_penjelasan_melebihi_batas_ditolak_dan_batas_tepat_diterima(): void
     {
         $bidang  = $this->buatBidang('Bidang Batas Penjelasan');
