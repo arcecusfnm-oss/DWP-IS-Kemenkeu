@@ -135,6 +135,14 @@ class LaporanKegiatanController extends Controller
                     'laporan_kegiatan.created_at',
                     'kegiatan.nama_kegiatan',
                 ])
+                ->selectRaw(
+                    'EXISTS (
+                        SELECT 1
+                        FROM catatan_laporan
+                        WHERE catatan_laporan.id_laporan_kegiatan = laporan_kegiatan.id_laporan_kegiatan
+                        AND catatan_laporan.dibaca_pada IS NULL
+                    ) AS ada_catatan_baru'
+                )
                 ->paginate(10)
                 ->withQueryString();
         } catch (QueryException $e) {
@@ -189,6 +197,12 @@ class LaporanKegiatanController extends Controller
                 return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
             }
 
+            // T-156: tandai catatan sebagai dibaca saat pemilik bidang membuka detail.
+            DB::table('catatan_laporan')
+                ->where('id_laporan_kegiatan', $id)
+                ->whereNull('dibaca_pada')
+                ->update(['dibaca_pada' => now()]);
+
             $catatan = DB::table('catatan_laporan')
                 ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
                 ->where('catatan_laporan.id_laporan_kegiatan', $id)
@@ -200,6 +214,7 @@ class LaporanKegiatanController extends Controller
                     'catatan_laporan.dibuat_oleh',
                     'pengguna.nama_lengkap as nama_pembuat',
                     'catatan_laporan.created_at',
+                    'catatan_laporan.dibaca_pada',
                 ]);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan kegiatan', [
@@ -803,6 +818,7 @@ class LaporanKegiatanController extends Controller
                     'catatan_laporan.dibuat_oleh',
                     'pengguna.nama_lengkap as nama_pembuat',
                     'catatan_laporan.created_at',
+                    'catatan_laporan.dibaca_pada',
                 ]);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan seluruh bidang', [
