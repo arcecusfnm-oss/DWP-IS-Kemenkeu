@@ -572,6 +572,8 @@ class LaporanKegiatanController extends Controller
     {
         $validator = Validator::make($request->query(), [
             'tahun' => ['nullable', 'integer', 'digits:4', 'min:2000', 'max:2100'],
+            'id_bidang' => ['nullable', 'integer'],
+            'cari' => ['nullable', 'string', 'max:100'],
         ], [
             'tahun.integer' => 'Tahun harus berupa angka.',
             'tahun.digits'  => 'Tahun harus terdiri dari 4 digit angka.',
@@ -621,6 +623,9 @@ class LaporanKegiatanController extends Controller
                 ->join('bidang as b', 'b.id_bidang', '=', 'l.id_bidang')
                 ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'l.id_kegiatan')
                 ->whereYear('l.tanggal_kegiatan', $tahunDipilih)
+                // T-125: filter tambahan dari halaman riwayat
+                ->when($validated['id_bidang'] ?? null, fn ($q, $id) => $q->where('l.id_bidang', $id))
+                ->when($validated['cari'] ?? null, fn ($q, $cari) => $q->where('l.judul_kegiatan', 'like', "%{$cari}%"))
                 ->tap($batasiHakLihat)
                 ->orderByDesc('l.tanggal_kegiatan')
                 ->orderByDesc('l.id_laporan_kegiatan')
@@ -664,6 +669,21 @@ class LaporanKegiatanController extends Controller
             'tahun'        => $tahunDipilih,
             'daftar_tahun' => $daftarTahun,
             'pesan'        => $laporan->total() === 0 ? 'Data tidak ditemukan' : null,
+        ]);
+    }
+
+    /**
+     * T-125 (B-055): halaman Riwayat Laporan Kegiatan.
+     * Datanya memakai riwayat() di atas, jadi aturan hak lihatnya sama.
+     */
+    public function halamanRiwayat(Request $request)
+    {
+        $hasil = $this->riwayat($request);
+
+        return view('laporan-kegiatan.riwayat', [
+            'data'         => $hasil->getData(true),
+            'gagal'        => $hasil->getStatusCode() !== 200,
+            'daftarBidang' => DB::table('bidang')->orderBy('nama_bidang')->get(),
         ]);
     }
 

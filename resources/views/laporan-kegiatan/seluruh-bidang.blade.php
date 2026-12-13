@@ -1,6 +1,6 @@
 @extends(optional(auth()->user())->peran === 'Admin' ? 'layouts.admin' : 'layouts.penasihat')
 
-@section('title', 'Laporan Seluruh Bidang')
+@section('title', 'Laporan Kegiatan')
 
 @php
     $daftarBidang = \Illuminate\Support\Facades\DB::table('bidang')
@@ -11,8 +11,14 @@
 @section('content')
 <div class="content bidang-page lk-page">
     <div class="lk-header-card">
-        <h1>Laporan Kegiatan Seluruh Bidang</h1>
-        <p>Daftar laporan kegiatan dari semua bidang.</p>
+        <div>
+            <h1>Laporan Kegiatan</h1>
+            <p>Daftar laporan kegiatan dari semua bidang.</p>
+        </div>
+        <a href="{{ route('laporan-kegiatan.riwayat') }}" class="lk-btn-riwayat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            Riwayat
+        </a>
     </div>
 
     <div class="lk-table-card"
@@ -115,7 +121,29 @@
         padding: 22px 26px;
     }
 
+    .lk-header-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .lk-btn-riwayat {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        border: 1px solid #8C3B14;
+        border-radius: 10px;
+        background: #FFF1EC;
+        color: #8C3B14;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
     .lk-header-card h1 {
+        font-family: 'Gelasio', serif;
         margin: 0 0 6px;
         font-size: 24px;
         font-weight: 700;
