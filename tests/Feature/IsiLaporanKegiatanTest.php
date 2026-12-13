@@ -174,7 +174,42 @@ class IsiLaporanKegiatanTest extends TestCase
             ->assertJsonPath('laporan.judul_kegiatan', 'Laporan untuk Detail')
             ->assertJsonPath('laporan.nama_kegiatan', 'Kegiatan Pengujian')
             ->assertJsonPath('catatan.0.isi', 'Catatan hasil pemeriksaan.')
-            ->assertJsonPath('catatan.0.nama_pembuat', 'Nama detail_laporan');
+            ->assertJsonPath('catatan.0.nama_pembuat', 'Nama detail_laporan')
+            ->assertJsonStructure(['catatan' => [['dibaca_pada']]]);
+
+        $this->assertNotNull(
+            DB::table('catatan_laporan')
+                ->where('id_laporan_kegiatan', $idLaporan)
+                ->value('dibaca_pada')
+        );
+    }
+
+    public function test_daftar_laporan_menandai_catatan_yang_belum_dibaca(): void
+    {
+        $bidang = $this->buatBidang('Bidang Catatan Baru');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'catatan_baru');
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $idLaporan = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        DB::table('catatan_laporan')->insert([
+            'id_laporan_kegiatan' => $idLaporan,
+            'isi' => 'Catatan yang belum dibaca.',
+            'dibuat_oleh' => $anggota->id_pengguna,
+            'dibaca_pada' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($anggota)
+            ->getJson(route('api.laporan-kegiatan.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.ada_catatan_baru', 1);
     }
 
     public function test_detail_laporan_bidang_lain_tidak_dapat_diakses(): void

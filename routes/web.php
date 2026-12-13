@@ -49,6 +49,7 @@ use App\Http\Controllers\CairkanPermintaanDanaController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\BatalkanTransaksiKeuanganController;
 use App\Http\Controllers\Admin\PemeriksaanLaporanController;
+use App\Http\Controllers\Admin\CatatanLaporanController;
 
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -109,6 +110,9 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::post('/{id}/periksa', [PemeriksaanLaporanController::class, 'periksa'])
             ->whereNumber('id')
             ->name('periksa');
+        Route::post('/{id}/catatan', [CatatanLaporanController::class, 'store'])
+            ->whereNumber('id')
+            ->name('catatan.store');
     });
 
 // Halaman profil admin (tambahan)
