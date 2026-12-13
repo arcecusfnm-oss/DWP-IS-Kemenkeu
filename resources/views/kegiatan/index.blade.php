@@ -15,9 +15,16 @@
                     </span>
                 </div>
 
-                <a href="{{ route('kegiatan.create') }}" class="bidang-btn-tambah" style="background: #b5532a;">
-                    <span>+</span> Tambah Kegiatan
-                </a>
+                <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                    <a href="{{ route('laporan-kegiatan.riwayat') }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #8C3B14; border-radius:10px; background:#FFF1EC; color:#8C3B14; font-weight:600; text-decoration:none;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                        Riwayat
+                    </a>
+
+                    <a href="{{ route('kegiatan.create') }}" class="bidang-btn-tambah" style="background: #b5532a;">
+                        <span>+</span> Tambah Kegiatan
+                    </a>
+                </div>
             </div>
         </div>
 
