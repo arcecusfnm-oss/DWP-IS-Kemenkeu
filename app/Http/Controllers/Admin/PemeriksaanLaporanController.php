@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\DokumentasiLaporan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Akses  : hanya Admin (middleware role di routes/web.php).
  * Antrean: laporan berstatus Terkirim.
  * Tandai : Terkirim menjadi Diperiksa; pemeriksa dan waktu disimpan dan dicatat di log.
- * Foto   : menyusul setelah tabel dokumentasi (B-058) tersedia.
+ * Foto   : dari tabel dokumentasi_laporan (B-058, T-017).
  */
 class PemeriksaanLaporanController extends Controller
 {
@@ -79,6 +80,8 @@ class PemeriksaanLaporanController extends Controller
                     'k.nama_kegiatan',
                     'p.nama_lengkap as nama_pengirim',
                 ]);
+
+            $foto = $laporan ? DokumentasiLaporan::daftar($id) : [];
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail pemeriksaan laporan', [
                 'admin_id'            => Auth::id(),
@@ -96,7 +99,7 @@ class PemeriksaanLaporanController extends Controller
 
         return response()->json([
             'laporan' => $laporan,
-            'foto'    => [], // TODO: isi dari tabel dokumentasi setelah B-058 (T-016/T-017) jadi
+            'foto'    => $foto,
         ]);
     }
 

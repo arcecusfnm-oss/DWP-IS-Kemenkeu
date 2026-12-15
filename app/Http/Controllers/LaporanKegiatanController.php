@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DokumentasiLaporan;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ use Illuminate\Validation\ValidationException;
  * B-056: laporan seluruh bidang untuk Penasihat dan Admin (T-086).
  * B-059: kirim laporan kegiatan (T-031).
  * B-083: kirim ulang laporan kegiatan berstatus Dikembalikan (T-161).
+ * B-058: foto dokumentasi ikut tampil pada detail laporan (T-017).
  */
 class LaporanKegiatanController extends Controller
 {
@@ -216,6 +218,8 @@ class LaporanKegiatanController extends Controller
                     'catatan_laporan.created_at',
                     'catatan_laporan.dibaca_pada',
                 ]);
+
+            $foto = DokumentasiLaporan::daftar($id);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan kegiatan', [
                 'pengguna_id'         => Auth::id(),
@@ -233,6 +237,7 @@ class LaporanKegiatanController extends Controller
             'pesan'   => 'Detail laporan berhasil dimuat.',
             'laporan' => $laporan,
             'catatan' => $catatan,
+            'foto'    => $foto,
         ]);
     }
 
@@ -910,6 +915,8 @@ class LaporanKegiatanController extends Controller
                     'catatan_laporan.created_at',
                     'catatan_laporan.dibaca_pada',
                 ]);
+
+            $foto = DokumentasiLaporan::daftar($id);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan seluruh bidang', [
                 'pengguna_id'         => Auth::id(),
@@ -925,7 +932,7 @@ class LaporanKegiatanController extends Controller
             'pesan'   => 'Detail laporan berhasil dimuat.',
             'laporan' => $laporan,
             'catatan' => $catatan,
-            'foto'    => [], // Menunggu tabel dokumentasi_laporan (B-058)
+            'foto'    => $foto,
         ]);
     }
 
