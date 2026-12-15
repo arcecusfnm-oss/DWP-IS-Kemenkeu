@@ -317,6 +317,11 @@ Route::get('/permintaan-dana/saya', [StatusPermintaanDanaController::class, 'ind
     ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->name('permintaan-dana.saya');
 
+Route::get('/permintaan-dana/{idPermintaan}', [StatusPermintaanDanaController::class, 'show'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
+    ->name('permintaan-dana.detail');
+    
 // Riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
 Route::get('/permintaan-dana/{idPermintaan}/riwayat', [StatusPermintaanDanaController::class, 'riwayat'])
     ->whereNumber('idPermintaan')
