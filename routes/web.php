@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -53,6 +53,7 @@ use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\BatalkanTransaksiKeuanganController;
 use App\Http\Controllers\Admin\PemeriksaanLaporanController;
 use App\Http\Controllers\Admin\CatatanLaporanController;
+use App\Http\Controllers\DokumentasiLaporanController;
 
 
 // Halaman utama: tamu lihat landing, yang sudah login dikembalikan ke dasbor
@@ -565,6 +566,12 @@ Route::get('/api/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, '
     ->middleware(['auth', NoCache::class])
     ->name('api.laporan-kegiatan.riwayat');
 
+// Buka foto dokumentasi laporan, hanya yang berhak melihat laporan (B-058, T-017)
+Route::get('/api/laporan-kegiatan/{id}/dokumentasi/{idFoto}', [DokumentasiLaporanController::class, 'buka'])
+    ->whereNumber(['id', 'idFoto'])
+    ->middleware(['auth', NoCache::class])
+    ->name('api.laporan-kegiatan.dokumentasi.buka');
+
 // Laporan seluruh bidang, hanya baca, Penasihat dan Admin (B-056, T-086)
 Route::middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
     ->prefix('api/laporan-kegiatan/seluruh-bidang')
@@ -593,6 +600,12 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
             ->whereNumber('id')
             ->name('kirim');
+
+        // Unggah foto dokumentasi pada laporan Draf, hanya Anggota Bidang pemilik (B-058, T-017)
+        Route::post('/{id}/dokumentasi', [DokumentasiLaporanController::class, 'store'])
+            ->whereNumber('id')
+            ->middleware('role:Anggota Bidang')
+            ->name('dokumentasi.store');
 
         // Kirim ulang laporan Dikembalikan setelah revisi (B-083, T-161)
         Route::post('/{id}/kirim-ulang', [LaporanKegiatanController::class, 'kirimUlang'])
