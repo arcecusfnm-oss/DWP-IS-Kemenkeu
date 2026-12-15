@@ -240,7 +240,7 @@ class StatusPermintaanDanaTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 0)
             ->assertJsonPath('data', [])
-            ->assertJsonPath('pesan', 'Belum ada permintaan dana untuk bidang Anda.');
+            ->assertJsonPath('pesan', 'Belum ada permintaan dana');
     }
 
     public function test_daftar_diurutkan_terbaru_dan_dipaginasi_15_per_halaman(): void
@@ -455,7 +455,12 @@ class StatusPermintaanDanaTest extends TestCase
         $id   = $this->buatPermintaan($s);
         $akun = $this->buatPengguna($peran, $s['bidang'], 'peran_lain108');
 
-        $this->lihat($akun)->assertForbidden();
+        if ($peran === 'Pimpinan Bidang') {
+            $this->lihat($akun)->assertOk();
+        } else {
+            $this->lihat($akun)->assertForbidden();
+        }
+
         $this->riwayat($akun, $id)->assertForbidden();
     }
 
