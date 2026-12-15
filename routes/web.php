@@ -278,16 +278,16 @@ Route::post('/permintaan-dana/{idPermintaan}/cairkan', [CairkanPermintaanDanaCon
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.cairkan');
 
-// Status dan riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
-Route::middleware(['auth', 'role:Anggota Bidang', NoCache::class])
-    ->prefix('permintaan-dana')
-    ->name('permintaan-dana.')
-    ->group(function () {
-        Route::get('/saya', [StatusPermintaanDanaController::class, 'index'])->name('saya');
-        Route::get('/{idPermintaan}/riwayat', [StatusPermintaanDanaController::class, 'riwayat'])
-            ->whereNumber('idPermintaan')
-            ->name('riwayat');
-    });
+// Daftar permintaan dana bidang sendiri (Pimpinan Bidang dan Anggota Bidang) - B-062 (T-049)
+Route::get('/permintaan-dana/saya', [StatusPermintaanDanaController::class, 'index'])
+    ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.saya');
+
+// Riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
+Route::get('/permintaan-dana/{idPermintaan}/riwayat', [StatusPermintaanDanaController::class, 'riwayat'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.riwayat');
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])

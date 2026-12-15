@@ -85,7 +85,7 @@ class StatusPermintaanDanaController extends Controller
             abort(500, 'Status permintaan dana belum bisa dimuat. Silakan coba lagi.');
         }
 
-        $pesan = $permintaan->total() === 0 ? 'Belum ada permintaan dana untuk bidang Anda.' : null;
+        $pesan = $permintaan->total() === 0 ? 'Belum ada permintaan dana' : null;
 
         // Selama view-nya belum ada, balas JSON.
         if ($request->expectsJson() || ! view()->exists('permintaan-dana.saya')) {

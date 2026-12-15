@@ -133,7 +133,7 @@ class DaftarPermintaanDanaBidangSayaTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 0)
             ->assertJsonPath('data', [])
-            ->assertJsonPath('pesan', 'Belum ada permintaan dana untuk bidang Anda.');
+            ->assertJsonPath('pesan', 'Belum ada permintaan dana');
 
         $this->actingAs($s['pengguna'])
             ->get(route('permintaan-dana.saya'))
