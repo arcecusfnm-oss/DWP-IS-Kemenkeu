@@ -364,4 +364,109 @@ class VerifikasiPermintaanDanaTest extends TestCase
             })
             ->once();
     }
+
+        // ---------- 6. CSRF (AC 6) ----------
+
+    /** CSRF dilewati otomatis saat env "testing"; dipindah ke "local" agar middleware aktif seperti produksi. */
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_verifikasi_tanpa_token_csrf_ditolak_dan_data_tidak_berubah(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->postJson(route('permintaan-dana.verifikasi', ['idPermintaan' => $id]))
+            ->assertStatus(419);
+
+        $baris = $this->baris($id);
+        $this->assertSame('diajukan', $baris->status);
+        $this->assertNull($baris->diverifikasi_oleh);
+        $this->assertNull($baris->diverifikasi_pada);
+    }
+
+    public function test_verifikasi_dengan_token_csrf_salah_ditolak_dan_data_tidak_berubah(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->postJson(route('permintaan-dana.verifikasi', ['idPermintaan' => $id]))
+            ->assertStatus(419);
+
+        $baris = $this->baris($id);
+        $this->assertSame('diajukan', $baris->status);
+        $this->assertNull($baris->diverifikasi_oleh);
+    }
+
+    public function test_verifikasi_dengan_token_csrf_benar_diterima(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->postJson(route('permintaan-dana.verifikasi', ['idPermintaan' => $id]))
+            ->assertOk();
+
+        $this->assertSame('disetujui', $this->baris($id)->status);
+    }
+
+    // ---------- 7. Pelaku dan tampilan (AC 1, 2, 4) ----------
+
+    public function test_bendahara_yang_terhubung_ke_bidang_bendahara_berhasil_memverifikasi(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->buatPengguna('Bendahara', $this->buatBidang('Bendahara'), 'bendahara_bidang076');
+
+        $this->verifikasi($bendahara, $id)
+            ->assertOk()
+            ->assertJson(['status' => 'disetujui']);
+
+        $this->assertSame($bendahara->id_pengguna, (int) $this->baris($id)->diverifikasi_oleh);
+    }
+
+    public function test_pimpinan_bidang_pengaju_tidak_dapat_memverifikasi_permintaannya_sendiri(): void
+    {
+        $s        = $this->siapkanBidang();
+        $pimpinan = $this->buatPengguna('Pimpinan Bidang', $s['bidang'], 'pimpinan_pengaju076');
+        $id       = $this->buatPermintaan($s, ['diajukan_oleh' => $pimpinan->id_pengguna]);
+
+        $this->verifikasi($pimpinan, $id)->assertForbidden();
+
+        $baris = $this->baris($id);
+        $this->assertSame('diajukan', $baris->status);
+        $this->assertNull($baris->diverifikasi_oleh);
+    }
+
+    public function test_pemverifikasi_dan_waktu_verifikasi_tampil_pada_riwayat_status_pengaju(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+
+        $this->verifikasi($bendahara, $id)->assertOk();
+
+        $res = $this->actingAs($s['anggota'])
+            ->getJson(route('permintaan-dana.riwayat', ['idPermintaan' => $id]))
+            ->assertOk()
+            ->assertJsonPath('statusSaatIni', 'disetujui')
+            ->assertJsonPath('riwayat.1.status', 'disetujui')
+            ->assertJsonPath('riwayat.1.oleh', 'Nama ' . $bendahara->nama_pengguna);
+
+        $this->assertNotNull($res->json('riwayat.1.waktu'));
+    }
 }

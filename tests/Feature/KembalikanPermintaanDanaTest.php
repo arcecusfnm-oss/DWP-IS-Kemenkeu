@@ -410,4 +410,166 @@ class KembalikanPermintaanDanaTest extends TestCase
             })
             ->once();
     }
+
+    // ---------- 7. CSRF (AC 5) ----------
+
+    /** CSRF dilewati otomatis saat env "testing"; dipindah ke "local" agar middleware aktif seperti produksi. */
+    private function aktifkanCsrf(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+    }
+
+    public function test_pengembalian_tanpa_token_csrf_ditolak_dan_data_tidak_berubah(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->postJson(route('permintaan-dana.kembalikan', ['idPermintaan' => $id]), [
+                'catatan' => 'Lampirkan nota asli.',
+            ])
+            ->assertStatus(419);
+
+        $baris = $this->baris($id);
+        $this->assertSame('diajukan', $baris->status);
+        $this->assertNull($baris->catatan_pengembalian);
+        $this->assertNull($baris->dikembalikan_oleh);
+        $this->assertNull($baris->dikembalikan_pada);
+    }
+
+    public function test_pengembalian_dengan_token_csrf_salah_ditolak_dan_data_tidak_berubah(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-palsu')
+            ->postJson(route('permintaan-dana.kembalikan', ['idPermintaan' => $id]), [
+                'catatan' => 'Lampirkan nota asli.',
+            ])
+            ->assertStatus(419);
+
+        $baris = $this->baris($id);
+        $this->assertSame('diajukan', $baris->status);
+        $this->assertNull($baris->catatan_pengembalian);
+        $this->assertNull($baris->dikembalikan_oleh);
+    }
+
+    public function test_pengembalian_dengan_token_csrf_benar_diterima(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $this->aktifkanCsrf();
+
+        $this->actingAs($bendahara)
+            ->withSession(['_token' => 'token-asli'])
+            ->withHeader('X-CSRF-TOKEN', 'token-asli')
+            ->postJson(route('permintaan-dana.kembalikan', ['idPermintaan' => $id]), [
+                'catatan' => 'Lampirkan nota asli.',
+            ])
+            ->assertOk();
+
+        $baris = $this->baris($id);
+        $this->assertSame('dikembalikan', $baris->status);
+        $this->assertSame('Lampirkan nota asli.', $baris->catatan_pengembalian);
+    }
+
+    // ---------- 8. Alur pengaju setelah dikembalikan (AC 1, 2, 3, 4) ----------
+
+    public function test_bendahara_yang_terhubung_ke_bidang_bendahara_berhasil_mengembalikan(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->buatPengguna('Bendahara', $this->buatBidang('Bendahara'), 'bendahara_bidang147');
+
+        $this->kembalikan($bendahara, $id, ['catatan' => 'Perbaiki rincian nota.'])
+            ->assertOk()
+            ->assertJson(['status' => 'dikembalikan']);
+
+        $this->assertSame($bendahara->id_pengguna, (int) $this->baris($id)->dikembalikan_oleh);
+    }
+
+    public function test_pengaju_dapat_mengubah_permintaan_yang_dikembalikan(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+
+        $this->kembalikan($bendahara, $id, ['catatan' => 'Sesuaikan nominal dan nomor nota.'])->assertOk();
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', ['idPermintaan' => $id]), [
+                'id_kegiatan'          => $s['kegiatan'],
+                'tanggal'              => '2026-12-05',
+                'nomor_nota'           => 'NOTA-REVISI-147',
+                'nominal'              => 1500000,
+                'peruntukan'           => 'Peruntukan revisi sesuai catatan.',
+                'id_kategori_keuangan' => $s['kategori'],
+            ])
+            ->assertOk()
+            ->assertJson([
+                'pesan'              => 'Permintaan dana berhasil diubah.',
+                'id_permintaan_dana' => $id,
+            ]);
+
+        $baris = $this->baris($id);
+        $this->assertSame('NOTA-REVISI-147', $baris->nomor_nota);
+        $this->assertSame(1500000.0, (float) $baris->nominal);
+        $this->assertSame('Peruntukan revisi sesuai catatan.', $baris->peruntukan);
+    }
+
+    public function test_anggota_bidang_lain_tidak_dapat_mengubah_permintaan_yang_dikembalikan(): void
+    {
+        $s1        = $this->siapkanBidang('Pendidikan', 'anggota_pend147');
+        $s2        = $this->siapkanBidang('Ekonomi', 'anggota_ekon147');
+        $id        = $this->buatPermintaan($s1);
+        $bendahara = $this->bendahara();
+
+        $this->kembalikan($bendahara, $id)->assertOk();
+
+        $this->actingAs($s2['anggota'])
+            ->putJson(route('permintaan-dana.update', ['idPermintaan' => $id]), [
+                'id_kegiatan'          => $s2['kegiatan'],
+                'tanggal'              => '2026-12-05',
+                'nomor_nota'           => 'NOTA-ILEGAL-147',
+                'nominal'              => 2000000,
+                'peruntukan'           => 'Percobaan ubah lintas bidang.',
+                'id_kategori_keuangan' => $s2['kategori'],
+            ])
+            ->assertNotFound();
+
+        $this->assertSame('Peruntukan uji.', $this->baris($id)->peruntukan);
+    }
+
+    public function test_catatan_pengembalian_dan_waktu_tampil_bagi_pengaju(): void
+    {
+        $s         = $this->siapkanBidang();
+        $id        = $this->buatPermintaan($s);
+        $bendahara = $this->bendahara();
+        $catatan   = 'Mohon lampirkan kuitansi bermeterai.';
+
+        $this->kembalikan($bendahara, $id, ['catatan' => $catatan])->assertOk();
+
+        $this->actingAs($s['anggota'])
+            ->getJson(route('permintaan-dana.saya'))
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'dikembalikan')
+            ->assertJsonPath('data.0.catatan_pengembalian', $catatan);
+
+        $res = $this->actingAs($s['anggota'])
+            ->getJson(route('permintaan-dana.riwayat', ['idPermintaan' => $id]))
+            ->assertOk()
+            ->assertJsonPath('statusSaatIni', 'dikembalikan')
+            ->assertJsonPath('riwayat.1.status', 'dikembalikan')
+            ->assertJsonPath('riwayat.1.keterangan', $catatan)
+            ->assertJsonPath('riwayat.1.oleh', 'Nama ' . $bendahara->nama_pengguna);
+
+        $this->assertNotNull($res->json('riwayat.1.waktu'));
+    }
 }
