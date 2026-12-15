@@ -20,6 +20,13 @@
     .pd-header-row {
         display: flex;
         align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .pd-header-left {
+        display: flex;
+        align-items: center;
         gap: 0.75rem;
         flex-wrap: wrap;
     }
@@ -37,6 +44,10 @@
         padding: 0.25rem 0.75rem;
         border-radius: 9999px;
     }
+    .pd-live-note {
+        font-size: 0.78rem;
+        color: #6b5e55;
+    }
     .pd-section-title {
         font-size: 1.25rem;
         font-weight: 700;
@@ -47,10 +58,12 @@
         display: flex;
         gap: 0.85rem;
         align-items: center;
+        flex-wrap: wrap;
         margin-bottom: 1.25rem;
     }
     .pd-search-wrap {
         flex: 1;
+        min-width: 220px;
         position: relative;
         display: flex;
         align-items: center;
@@ -175,7 +188,9 @@
         background: #ffffff;
         border-radius: 14px;
         width: 100%;
-        max-width: 520px;
+        max-width: 560px;
+        max-height: 88vh;
+        overflow-y: auto;
         padding: 1.5rem;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
         z-index: 1;
@@ -191,6 +206,7 @@
     .pd-modal-head h3 {
         margin: 0;
         font-size: 1.15rem;
+        color: #4a200a;
     }
     .pd-btn-close {
         background: none;
@@ -200,6 +216,78 @@
         cursor: pointer;
         color: #6b5e55;
     }
+    .pd-detail-grid {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 0.45rem 0.75rem;
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+    }
+    .pd-detail-label {
+        color: #6b5e55;
+    }
+    .pd-detail-val {
+        color: #1f1712;
+        font-weight: 500;
+    }
+    .pd-riwayat-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #2b1d14;
+        margin: 0.75rem 0 0.6rem;
+    }
+    .pd-riwayat-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        border-left: 2px solid #f1e4dc;
+        margin-left: 0.4rem;
+    }
+    .pd-riwayat-item {
+        position: relative;
+        padding: 0 0 0.85rem 1rem;
+        font-size: 0.85rem;
+    }
+    .pd-riwayat-item:last-child {
+        padding-bottom: 0;
+    }
+    .pd-riwayat-dot {
+        position: absolute;
+        left: -6px;
+        top: 0.3rem;
+        width: 10px;
+        height: 10px;
+        border-radius: 9999px;
+        background: #c26d3d;
+    }
+    .pd-riwayat-time {
+        font-size: 0.78rem;
+        color: #6b5e55;
+    }
+    .pd-riwayat-note {
+        margin-top: 0.25rem;
+        padding: 0.45rem 0.65rem;
+        background: #fff8f3;
+        border: 1px solid #f3e6de;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        color: #4a2e1f;
+    }
+    @media (max-width: 640px) {
+        .pd-container {
+            padding: 1rem;
+        }
+        .pd-card {
+            padding: 1.1rem;
+        }
+        .pd-select-wrap {
+            width: 100%;
+        }
+        .pd-detail-grid {
+            grid-template-columns: 1fr;
+            gap: 0.2rem;
+        }
+    }
 </style>
 @endpush
 
@@ -207,8 +295,11 @@
 <div class="pd-container">
     <div class="pd-card">
         <div class="pd-header-row">
-            <h1 class="pd-title serif">Permintaan Dana Bidang Saya</h1>
-            <span class="pd-bidang-pill">{{ $namaBidang ?? '-' }}</span>
+            <div class="pd-header-left">
+                <h1 class="pd-title serif">Permintaan Dana Bidang Saya</h1>
+                <span class="pd-bidang-pill">{{ $namaBidang ?? '-' }}</span>
+            </div>
+            <span class="pd-live-note" id="infoPollingStatus">Status diperbarui otomatis tiap 15 detik</span>
         </div>
     </div>
 
@@ -258,7 +349,7 @@
                             $no = ($permintaan->firstItem() ?? 1) + $index;
                             $badgeClass = 'pd-badge-' . strtolower($item->status);
                         @endphp
-                        <tr>
+                        <tr data-permintaan-id="{{ $item->id_permintaan_dana }}">
                             <td>{{ $no }}</td>
                             <td><strong>{{ $item->nomor_nota ?? '-' }}</strong></td>
                             <td>{{ $item->peruntukan }}</td>
@@ -266,7 +357,7 @@
                                 Rp {{ number_format($item->nominal, 0, ',', '.') }}
                             </td>
                             <td style="text-align: center;">
-                                <span class="pd-badge {{ $badgeClass }}">
+                                <span class="pd-badge {{ $badgeClass }}" data-status-badge>
                                     {{ ucfirst($item->status) }}
                                 </span>
                             </td>
@@ -274,8 +365,8 @@
                                 <button
                                     type="button"
                                     class="pd-eye-btn"
-                                    title="Lihat riwayat status"
-                                    aria-label="Lihat riwayat status"
+                                    title="Lihat detail dan riwayat status"
+                                    aria-label="Lihat detail dan riwayat status"
                                     data-id="{{ $item->id_permintaan_dana }}"
                                     onclick="bukaRiwayat(this.dataset.id)">
                                     <x-icon name="eye" :size="18" />
@@ -306,12 +397,12 @@
     </div>
 </div>
 
-<div id="modalRiwayat" class="pd-modal">
+<div id="modalRiwayat" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="judulModalRiwayat">
     <div class="pd-modal-backdrop" onclick="tutupRiwayat()"></div>
     <div class="pd-modal-dialog">
         <div class="pd-modal-head">
-            <h3 class="serif">Riwayat Status Permintaan Dana</h3>
-            <button type="button" class="pd-btn-close" onclick="tutupRiwayat()">&times;</button>
+            <h3 id="judulModalRiwayat" class="serif">Detail & Riwayat Status Permintaan Dana</h3>
+            <button type="button" class="pd-btn-close" aria-label="Tutup modal" onclick="tutupRiwayat()">×</button>
         </div>
         <div id="isiRiwayat">
             <p>Memuat...</p>
@@ -322,6 +413,30 @@
 
 @push('scripts')
 <script>
+let idRiwayatAktif = null;
+
+function escapeHtml(teks) {
+    if (teks === null || teks === undefined) return '';
+    const peta = {
+        '&': '\u0026amp;',
+        '<': '\u0026lt;',
+        '>': '\u0026gt;',
+        '"': '\u0026quot;',
+        "'": '\u0026#039;'
+    };
+    return String(teks).replace(/[&<>"']/g, m => peta[m]);
+}
+
+function formatLabelStatus(status) {
+    if (!status) return '-';
+    const s = String(status).toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function kelasBadgeStatus(status) {
+    return 'pd-badge pd-badge-' + String(status || '').toLowerCase();
+}
+
 function filterTabel() {
     const kata = document.getElementById('cariPermintaan').value.toLowerCase();
     const baris = document.querySelectorAll('#tabelPermintaan tbody tr');
@@ -331,43 +446,130 @@ function filterTabel() {
     });
 }
 
-function bukaRiwayat(id) {
-    const modal = document.getElementById('modalRiwayat');
+function renderDetailRiwayat(data) {
+    const p = data.permintaan;
+    const labelStatus = formatLabelStatus(data.statusSaatIni);
+    const badgeClass = kelasBadgeStatus(data.statusSaatIni);
+
+    let html = `
+        <div class="pd-detail-grid">
+            <div class="pd-detail-label">Status Saat Ini</div>
+            <div class="pd-detail-val"><span class="${badgeClass}">${escapeHtml(labelStatus)}</span></div>
+
+            <div class="pd-detail-label">Kegiatan</div>
+            <div class="pd-detail-val">${escapeHtml(p.nama_kegiatan)}</div>
+
+            <div class="pd-detail-label">Kategori</div>
+            <div class="pd-detail-val">${escapeHtml(p.nama_kategori)}</div>
+
+            <div class="pd-detail-label">Tanggal</div>
+            <div class="pd-detail-val">${escapeHtml(p.tanggal ?? '-')}</div>
+
+            <div class="pd-detail-label">Nomor Nota</div>
+            <div class="pd-detail-val">${escapeHtml(p.nomor_nota ?? '-')}</div>
+
+            <div class="pd-detail-label">Nominal</div>
+            <div class="pd-detail-val">Rp ${Number(p.nominal || 0).toLocaleString('id-ID')}</div>
+
+            <div class="pd-detail-label">Keperluan</div>
+            <div class="pd-detail-val">${escapeHtml(p.peruntukan ?? '-')}</div>
+        </div>
+        <hr style="margin: 0.75rem 0; border: 0; border-top: 1px solid #f1e4dc;">
+        <h4 class="pd-riwayat-title">Riwayat Perubahan Status</h4>
+        <ul class="pd-riwayat-list">
+    `;
+
+    (data.riwayat || []).forEach(r => {
+        const dicairkan = r.jumlah_dicairkan
+            ? ` (Dicairkan: Rp ${Number(r.jumlah_dicairkan).toLocaleString('id-ID')})`
+            : '';
+        html += `
+            <li class="pd-riwayat-item">
+                <span class="pd-riwayat-dot"></span>
+                <div>
+                    <strong>${escapeHtml(formatLabelStatus(r.status))}</strong>${escapeHtml(dicairkan)}
+                    ${r.oleh ? ' • oleh ' + escapeHtml(r.oleh) : ''}
+                </div>
+                <div class="pd-riwayat-time">${escapeHtml(r.waktu ?? '-')}</div>
+                ${r.keterangan ? `<div class="pd-riwayat-note">Catatan: ${escapeHtml(r.keterangan)}</div>` : ''}
+            </li>
+        `;
+    });
+
+    html += '</ul>';
+    return html;
+}
+
+function muatDetailRiwayat(id, tampilkanLoading) {
     const isi = document.getElementById('isiRiwayat');
-    modal.style.display = 'flex';
-    isi.innerHTML = '<p>Memuat...</p>';
+    if (tampilkanLoading) {
+        isi.innerHTML = '<p>Memuat...</p>';
+    }
 
     fetch(`/permintaan-dana/${id}/riwayat`, {
-        headers: { 'Accept': 'application/json' }
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
     })
-    .then(res => res.json())
+    .then(res => {
+        if (!res.ok) throw new Error('Gagal memuat');
+        return res.json();
+    })
     .then(data => {
-        const p = data.permintaan;
-        let html = `
-            <p><strong>${p.nama_kegiatan}</strong> (${p.nama_kategori})</p>
-            <p>Nomor Nota: <strong>${p.nomor_nota ?? '-'}</strong></p>
-            <p>Nominal: Rp ${Number(p.nominal).toLocaleString('id-ID')}</p>
-            <p>Status saat ini: <strong>${data.statusSaatIni}</strong></p>
-            <hr style="margin: 0.75rem 0; border-color: #f1e4dc;">
-            <ul style="padding-left: 1.2rem;">
-        `;
-        data.riwayat.forEach(r => {
-            html += `<li style="margin-bottom: 0.5rem;">
-                <strong>${r.status}</strong> — ${r.waktu ?? '-'}
-                ${r.oleh ? ' oleh ' + r.oleh : ''}
-                ${r.keterangan ? '<br><small>Catatan: ' + r.keterangan + '</small>' : ''}
-            </li>`;
-        });
-        html += '</ul>';
-        isi.innerHTML = html;
+        if (String(idRiwayatAktif) === String(id)) {
+            isi.innerHTML = renderDetailRiwayat(data);
+        }
     })
     .catch(() => {
-        isi.innerHTML = '<p>Gagal memuat riwayat status.</p>';
+        if (tampilkanLoading) {
+            isi.innerHTML = '<p>Gagal memuat riwayat status.</p>';
+        }
     });
 }
 
+function bukaRiwayat(id) {
+    idRiwayatAktif = id;
+    const modal = document.getElementById('modalRiwayat');
+    modal.style.display = 'flex';
+    muatDetailRiwayat(id, true);
+}
+
 function tutupRiwayat() {
+    idRiwayatAktif = null;
     document.getElementById('modalRiwayat').style.display = 'none';
 }
+
+function muatUlangStatus() {
+    fetch(window.location.href, {
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Gagal memperbarui status');
+        return res.json();
+    })
+    .then(payload => {
+        const daftar = payload.data || [];
+        daftar.forEach(item => {
+            const baris = document.querySelector(`#tabelPermintaan tbody tr[data-permintaan-id="${item.id_permintaan_dana}"]`);
+            if (!baris) return;
+            const badge = baris.querySelector('[data-status-badge]');
+            if (badge) {
+                badge.className = kelasBadgeStatus(item.status);
+                badge.textContent = formatLabelStatus(item.status);
+            }
+        });
+
+        if (idRiwayatAktif !== null) {
+            muatDetailRiwayat(idRiwayatAktif, false);
+        }
+    })
+    .catch(() => {});
+}
+
+setInterval(muatUlangStatus, 15000);
 </script>
 @endpush
