@@ -8,16 +8,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
- * T-108 (B-063 / US-132): status dan riwayat status permintaan dana untuk Anggota Bidang.
+ * T-108 & T-109 (B-063 / US-132): status dan riwayat status permintaan dana.
  *
- * Akses  : hanya Anggota Bidang (middleware 'role:Anggota Bidang' di routes/web.php).
+ * Akses  : Anggota Bidang dan Pimpinan Bidang untuk daftar & detail; Anggota Bidang untuk ubah.
  * Aturan :
  * - Daftar hanya memuat permintaan dana milik bidang akun yang login (dicek di server dari akun login);
  *   id_bidang dari request tidak pernah dibaca.
- * - Riwayat permintaan bidang lain ditolak 403 (dan dicatat di log); tidak ada -> 404.
+ * - Detail & riwayat permintaan bidang lain ditolak 403 (dan dicatat di log); tidak ada -> 404.
  * - Riwayat disusun dari kolom waktu pada tabel permintaan_dana (belum ada tabel riwayat khusus).
  *   'selesai' dan 'dibatalkan' memakai updated_at karena tidak punya kolom waktu sendiri.
  * - Hanya nama lengkap yang ditampilkan; username dan data akun tidak ikut.
@@ -87,7 +88,6 @@ class StatusPermintaanDanaController extends Controller
 
         $pesan = $permintaan->total() === 0 ? 'Belum ada permintaan dana' : null;
 
-        // Selama view-nya belum ada, balas JSON.
         if ($request->expectsJson() || ! view()->exists('permintaan-dana.saya')) {
             return response()->json([
                 'data'            => $permintaan->items(),
@@ -108,10 +108,140 @@ class StatusPermintaanDanaController extends Controller
             'ringkasanStatus' => $ringkasanStatus,
             'namaBidang'      => $namaBidang,
             'pesan'           => $pesan,
+            'bisaUbah'        => $this->adalahAnggotaBidang(),
         ]);
     }
 
-    /** Status saat ini dan riwayat status satu permintaan dana milik bidang sendiri. */
+    /** Halaman detail permintaan dana dan timeline riwayat status (T-109). */
+    public function show(Request $request, int $idPermintaan)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            LogKeamanan::catat('lihat_detail_permintaan_dana', 'ditolak', $request, Auth::id(), [
+                'alasan' => 'akun_tanpa_bidang',
+            ]);
+
+            abort(403, 'Akun Anda belum terhubung dengan bidang.');
+        }
+
+        try {
+            $p = DB::table('permintaan_dana as p')
+                ->join('kegiatan as k', 'k.id_kegiatan', '=', 'p.id_kegiatan')
+                ->join('kategori_keuangan as kk', 'kk.id_kategori_keuangan', '=', 'p.id_kategori_keuangan')
+                ->join('pengguna as u', 'u.id_pengguna', '=', 'p.diajukan_oleh')
+                ->join('bidang as b', 'b.id_bidang', '=', 'p.id_bidang')
+                ->where('p.id_permintaan_dana', $idPermintaan)
+                ->first([
+                    'p.*',
+                    'k.nama_kegiatan',
+                    'kk.nama_kategori',
+                    'u.nama_lengkap as nama_pengaju',
+                    'b.nama_bidang',
+                ]);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat detail permintaan dana', [
+                'pelaku_id'          => Auth::id(),
+                'id_permintaan_dana' => $idPermintaan,
+                'kode_galat'         => $e->getCode(),
+                'dicatat_pada'       => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Detail permintaan dana belum bisa dimuat. Silakan coba lagi.');
+        }
+
+        if (! $p) {
+            abort(404, 'Permintaan dana tidak ditemukan.');
+        }
+
+        if ((int) $p->id_bidang !== (int) $idBidang) {
+            LogKeamanan::catat('lihat_detail_permintaan_dana', 'ditolak', $request, Auth::id(), [
+                'alasan'             => 'permintaan_bidang_lain',
+                'id_permintaan_dana' => (int) $p->id_permintaan_dana,
+                'id_bidang_akun'     => (int) $idBidang,
+            ]);
+
+            abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        $nama = $this->petaNamaPelaku($p);
+        $rekeningAsal = $this->ambilRekeningAsal($p);
+
+        return view('permintaan-dana.detail', [
+            'permintaan'   => $p,
+            'riwayat'      => $this->susunRiwayat($p, $nama),
+            'rekeningAsal' => $rekeningAsal,
+            'bisaUbah'     => $this->adalahAnggotaBidang(),
+        ]);
+    }
+
+    /** Halaman formulir ubah permintaan dana (T-119 / B-086). */
+    public function edit(Request $request, int $idPermintaan)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            LogKeamanan::catat('ubah_permintaan_dana', 'ditolak', $request, Auth::id(), [
+                'alasan' => 'akun_tanpa_bidang',
+            ]);
+
+            abort(403, 'Akun Anda belum terhubung dengan bidang.');
+        }
+
+        try {
+            $permintaan = DB::table('permintaan_dana as p')
+                ->join('pengguna as u', 'u.id_pengguna', '=', 'p.diajukan_oleh')
+                ->where('p.id_permintaan_dana', $idPermintaan)
+                ->first([
+                    'p.*',
+                    'u.nama_lengkap as nama_pengaju',
+                ]);
+
+            if (! $permintaan || (int) $permintaan->id_bidang !== (int) $idBidang) {
+                abort(404, 'Permintaan dana tidak ditemukan.');
+            }
+
+            if (! in_array(strtolower((string) $permintaan->status), ['diajukan', 'dikembalikan'], true)) {
+                return redirect()
+                    ->route('permintaan-dana.saya')
+                    ->with('galat', 'Permintaan dana tidak dapat diubah karena statusnya bukan diajukan atau dikembalikan.');
+            }
+
+            $namaBidang = DB::table('bidang')->where('id_bidang', $idBidang)->value('nama_bidang');
+
+            $daftarKegiatan = DB::table('kegiatan as k')
+                ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+                ->where('pk.id_bidang', $idBidang)
+                ->whereNull('k.dihapus_pada')
+                ->whereNull('pk.dihapus_pada')
+                ->orderBy('k.nama_kegiatan')
+                ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'pk.status as status_program']);
+
+            $daftarKategori = DB::table('kategori_keuangan')
+                ->where('aktif', true)
+                ->whereIn('jenis', ['keluar', 'keduanya'])
+                ->orderBy('nama_kategori')
+                ->get(['id_kategori_keuangan', 'nama_kategori']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat halaman ubah permintaan dana', [
+                'pelaku_id'          => Auth::id(),
+                'id_permintaan_dana' => $idPermintaan,
+                'kode_galat'         => $e->getCode(),
+                'dicatat_pada'       => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Halaman ubah permintaan dana belum bisa dimuat. Silakan coba lagi.');
+        }
+
+        return view('permintaan-dana.ubah', [
+            'permintaan'     => $permintaan,
+            'namaBidang'     => $namaBidang,
+            'daftarKegiatan' => $daftarKegiatan,
+            'daftarKategori' => $daftarKategori,
+        ]);
+    }
+
+    /** Status saat ini dan riwayat status satu permintaan dana milik bidang sendiri (JSON). */
     public function riwayat(Request $request, int $idPermintaan)
     {
         $idBidang = $this->idBidangAkun();
@@ -128,21 +258,20 @@ class StatusPermintaanDanaController extends Controller
             $p = DB::table('permintaan_dana as p')
                 ->join('kegiatan as k', 'k.id_kegiatan', '=', 'p.id_kegiatan')
                 ->join('kategori_keuangan as kk', 'kk.id_kategori_keuangan', '=', 'p.id_kategori_keuangan')
+                ->leftJoin('pengguna as u', 'u.id_pengguna', '=', 'p.diajukan_oleh')
+                ->leftJoin('bidang as b', 'b.id_bidang', '=', 'p.id_bidang')
                 ->where('p.id_permintaan_dana', $idPermintaan)
                 ->first([
-                    'p.*', 'k.nama_kegiatan', 'kk.nama_kategori',
+                    'p.*',
+                    'k.nama_kegiatan',
+                    'kk.nama_kategori',
+                    'u.nama_lengkap as nama_pengaju',
+                    'b.nama_bidang',
                 ]);
 
-            if ($p && (int) $p->id_bidang === (int) $idBidang) {
-                $idPelaku = array_values(array_unique(array_filter([
-                    $p->diajukan_oleh, $p->diverifikasi_oleh, $p->ditolak_oleh,
-                    $p->dikembalikan_oleh, $p->dicairkan_oleh,
-                ])));
-
-                $nama = DB::table('pengguna')
-                    ->whereIn('id_pengguna', $idPelaku)
-                    ->pluck('nama_lengkap', 'id_pengguna');
-            }
+            $nama = ($p && (int) $p->id_bidang === (int) $idBidang)
+                ? $this->petaNamaPelaku($p)
+                : collect();
         } catch (QueryException $e) {
             Log::error('Gagal memuat riwayat status permintaan dana', [
                 'pelaku_id'    => Auth::id(),
@@ -169,13 +298,20 @@ class StatusPermintaanDanaController extends Controller
 
         return response()->json([
             'permintaan' => [
-                'id_permintaan_dana' => (int) $p->id_permintaan_dana,
-                'tanggal'            => $p->tanggal,
-                'nomor_nota'         => $p->nomor_nota,
-                'nominal'            => $p->nominal,
-                'peruntukan'         => $p->peruntukan,
-                'nama_kegiatan'      => $p->nama_kegiatan,
-                'nama_kategori'      => $p->nama_kategori,
+                'id_permintaan_dana'   => (int) $p->id_permintaan_dana,
+                'tanggal'              => $p->tanggal,
+                'nomor_nota'           => $p->nomor_nota,
+                'nominal'              => $p->nominal,
+                'peruntukan'           => $p->peruntukan,
+                'nama_kegiatan'        => $p->nama_kegiatan,
+                'nama_kategori'        => $p->nama_kategori,
+                'nama_bidang'          => $p->nama_bidang,
+                'nama_pengaju'         => $p->nama_pengaju,
+                'tanggal_pencairan'    => $p->tanggal_pencairan,
+                'jumlah_dicairkan'     => $p->jumlah_dicairkan,
+                'rekening_asal'        => $this->ambilRekeningAsal($p),
+                'alasan_penolakan'     => $p->alasan_penolakan,
+                'catatan_pengembalian' => $p->catatan_pengembalian,
             ],
             'statusSaatIni' => $p->status,
             'riwayat'       => $this->susunRiwayat($p, $nama),
@@ -239,6 +375,55 @@ class StatusPermintaanDanaController extends Controller
         }
 
         return $riwayat;
+    }
+
+    private function petaNamaPelaku(object $p)
+    {
+        $idPelaku = array_values(array_unique(array_filter([
+            $p->diajukan_oleh, $p->diverifikasi_oleh, $p->ditolak_oleh,
+            $p->dikembalikan_oleh, $p->dicairkan_oleh,
+        ])));
+
+        if (empty($idPelaku)) {
+            return collect();
+        }
+
+        return DB::table('pengguna')
+            ->whereIn('id_pengguna', $idPelaku)
+            ->pluck('nama_lengkap', 'id_pengguna');
+    }
+
+    private function ambilRekeningAsal(object $p): string
+    {
+        if (! empty($p->rekening_asal)) {
+            return (string) $p->rekening_asal;
+        }
+
+        if (
+            Schema::hasColumn('permintaan_dana', 'id_rekening') &&
+            ! empty($p->id_rekening) &&
+            Schema::hasTable('rekening')
+        ) {
+            $nama = DB::table('rekening')
+                ->where('id_rekening', $p->id_rekening)
+                ->value('nama_rekening');
+
+            if ($nama) {
+                return (string) $nama;
+            }
+        }
+
+        return 'Rekening Operasional';
+    }
+
+    private function adalahAnggotaBidang(): bool
+    {
+        $namaPeran = DB::table('pengguna as u')
+            ->join('peran as r', 'r.id_peran', '=', 'u.id_peran')
+            ->where('u.id_pengguna', Auth::id())
+            ->value('r.nama_peran');
+
+        return $namaPeran === 'Anggota Bidang';
     }
 
     private function idBidangAkun(): ?int
