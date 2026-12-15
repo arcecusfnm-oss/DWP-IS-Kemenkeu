@@ -338,6 +338,96 @@ class LaporanKegiatanController extends Controller
     /**
      * T-031 (B-059): kirim laporan Draf ke Sekretariat.
      */
+    public function update(Request $request, int $id)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return $this->gagal($request, 'Akun Anda belum terhubung dengan bidang.', 403);
+        }
+
+        $data = Validator::make($request->all(), [
+            'id_kegiatan'        => ['required', 'integer'],
+            'judul_kegiatan'     => ['nullable', 'string', 'max:255'],
+            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'penjelasan_singkat' => ['nullable', 'string', 'max:' . self::MAKS_PENJELASAN],
+        ])->validate();
+
+        try {
+            $hasil = DB::transaction(function () use ($id, $idBidang, $data) {
+                $laporan = DB::table('laporan_kegiatan')
+                    ->where('id_laporan_kegiatan', $id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $laporan || (int) $laporan->id_bidang !== (int) $idBidang) {
+                    return ['status' => 404, 'pesan' => 'Laporan tidak ditemukan.'];
+                }
+
+                if ($laporan->status !== 'Draf') {
+                    return ['status' => 422, 'pesan' => 'Hanya laporan berstatus Draf yang dapat diubah.'];
+                }
+
+                $kegiatan = DB::table('kegiatan')
+                    ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
+                    ->where('kegiatan.id_kegiatan', $data['id_kegiatan'])
+                    ->whereNull('kegiatan.dihapus_pada')
+                    ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang', 'program_kerja.status']);
+
+                if (
+                    ! $kegiatan ||
+                    (int) $kegiatan->id_bidang !== (int) $idBidang ||
+                    strcasecmp((string) $kegiatan->status, 'Disetujui') !== 0
+                ) {
+                    return ['status' => 422, 'pesan' => 'Kegiatan tidak valid atau program kerja belum Disetujui.'];
+                }
+
+                DB::table('laporan_kegiatan')
+                    ->where('id_laporan_kegiatan', $id)
+                    ->update([
+                        'id_kegiatan'        => $data['id_kegiatan'],
+                        'judul_kegiatan'     => $data['judul_kegiatan'] ?? null,
+                        'tanggal_kegiatan'   => $data['tanggal_kegiatan'] ?? null,
+                        'penjelasan_singkat' => $data['penjelasan_singkat'] ?? null,
+                        'updated_at'         => now(),
+                    ]);
+
+                return ['status' => 200, 'pesan' => 'Laporan berhasil diperbarui.'];
+            });
+        } catch (QueryException $e) {
+            Log::error('Gagal mengubah laporan kegiatan', [
+                'pengguna_id' => Auth::id(),
+                'id_laporan_kegiatan' => $id,
+                'kode_galat' => $e->getCode(),
+            ]);
+
+            return $this->gagal($request, PesanHasilSimpan::GAGAL, 500);
+        }
+
+        if ($hasil['status'] !== 200) {
+            Log::warning('Perubahan laporan kegiatan ditolak', [
+                'pengguna_id' => Auth::id(),
+                'id_laporan_kegiatan' => $id,
+                'alasan' => $hasil['pesan'],
+            ]);
+
+            return $this->gagal($request, $hasil['pesan'], $hasil['status']);
+        }
+
+        Log::info('Laporan kegiatan Draf diubah', [
+            'pengguna_id' => Auth::id(),
+            'id_laporan_kegiatan' => $id,
+            'id_bidang' => $idBidang,
+            'dicatat_pada' => now()->toDateTimeString(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['pesan' => $hasil['pesan']]);
+        }
+
+        return redirect()->back()->with('sukses', $hasil['pesan']);
+    }
+
     public function kirim(int $id)
     {
         $idBidang = $this->idBidangAkun();

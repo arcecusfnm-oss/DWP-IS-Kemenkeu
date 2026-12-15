@@ -1,8 +1,9 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Admin\BidangController;
+use App\Http\Controllers\BidangDetailController;
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Penasihat\DashboardController as PenasihatDashboardController;
@@ -44,7 +45,9 @@ use App\Http\Controllers\PostingTransaksiKeuanganController;
 use App\Http\Controllers\VerifikasiPermintaanDanaController;
 use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
+use App\Http\Controllers\TolakPermintaanDanaController;
 use App\Http\Controllers\AjukanPermintaanDanaController;
+use App\Http\Controllers\BatalkanPermintaanDanaController;
 use App\Http\Controllers\CairkanPermintaanDanaController;
 use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\BatalkanTransaksiKeuanganController;
@@ -110,6 +113,9 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::post('/{id}/periksa', [PemeriksaanLaporanController::class, 'periksa'])
             ->whereNumber('id')
             ->name('periksa');
+        Route::post('/{id}/kembalikan', [PemeriksaanLaporanController::class, 'kembalikan'])
+            ->whereNumber('id')
+            ->name('kembalikan');
         Route::post('/{id}/catatan', [CatatanLaporanController::class, 'store'])
             ->whereNumber('id')
             ->name('catatan.store');
@@ -260,11 +266,28 @@ Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store']
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
     ->name('permintaan-dana.store');
 
+// Batalkan permintaan dana milik bidang sendiri - B-087 (T-135)
+Route::post('/permintaan-dana/{idPermintaan}/batalkan', [BatalkanPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.batalkan');
+
+Route::put('/permintaan-dana/{idPermintaan}', [AjukanPermintaanDanaController::class, 'update'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.update');
+
 // Verifikasi permintaan dana (hanya Bendahara) - B-065 (T-076)
 Route::post('/permintaan-dana/{idPermintaan}/verifikasi', [VerifikasiPermintaanDanaController::class, 'store'])
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('permintaan-dana.verifikasi');
+
+// Tolak permintaan dana oleh Bendahara - B-089 (T-140)
+Route::post('/permintaan-dana/{idPermintaan}/tolak', [TolakPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('permintaan-dana.tolak');
 
 // Kembalikan permintaan dana ke pengaju dengan catatan (hanya Bendahara) - B-090 (T-145)
 Route::post('/permintaan-dana/{idPermintaan}/kembalikan', [KembalikanPermintaanDanaController::class, 'store'])
@@ -421,6 +444,12 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
             ->name('index');
     });
 
+// Halaman khusus setiap bidang (B-023, T-168)
+Route::get('/api/bidang/{idBidang}', [BidangDetailController::class, 'show'])
+    ->whereNumber('idBidang')
+    ->middleware(['auth', NoCache::class])
+    ->name('api.bidang.show');
+
 // Daftar program kerja bidang sendiri (Pimpinan Bidang dan Anggota Bidang) - T-98
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::LIHAT_BIDANG_SENDIRI), NoCache::class])
     ->prefix('program-kerja')
@@ -558,6 +587,8 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
             ->whereNumber('id')
             ->name('show');
         Route::post('/', [LaporanKegiatanController::class, 'store'])->name('store');
+        Route::put('/{id}', [LaporanKegiatanController::class, 'update'])
+            ->whereNumber('id')->name('update');
 
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
             ->whereNumber('id')

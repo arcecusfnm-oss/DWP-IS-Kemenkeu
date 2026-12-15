@@ -431,4 +431,158 @@ class AjukanPermintaanDanaTest extends TestCase
             })
             ->once();
     }
+
+
+    // ---------- T-118: ubah permintaan dana ----------
+
+    public function test_anggota_bidang_dapat_mengubah_permintaan_dana_milik_bidangnya(): void
+    {
+        $s = $this->siapkan();
+
+        $this->kirimJson($s['anggota'], $this->dataValid($s))->assertCreated();
+        $id = (int) DB::table('permintaan_dana')->value('id_permintaan_dana');
+
+        $data = $this->dataValid($s, [
+            'nomor_nota' => 'NOTA-UBAH-001',
+            'nominal' => 2500000,
+            'peruntukan' => 'Pembelian perlengkapan kegiatan.',
+        ]);
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', $id), $data)
+            ->assertOk()
+            ->assertJson([
+                'pesan' => 'Permintaan dana berhasil diubah.',
+                'id_permintaan_dana' => $id,
+            ]);
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $id,
+            'nomor_nota' => 'NOTA-UBAH-001',
+            'nominal' => 2500000,
+            'peruntukan' => 'Pembelian perlengkapan kegiatan.',
+            'status' => 'diajukan',
+            'id_bidang' => $s['bidang'],
+            'diajukan_oleh' => $s['anggota']->id_pengguna,
+        ]);
+    }
+
+    public function test_permintaan_dana_dikembalikan_dapat_diubah(): void
+    {
+        $s = $this->siapkan();
+        $this->kirimJson($s['anggota'], $this->dataValid($s))->assertCreated();
+        $id = (int) DB::table('permintaan_dana')->value('id_permintaan_dana');
+
+        DB::table('permintaan_dana')->where('id_permintaan_dana', $id)->update([
+            'status' => 'dikembalikan',
+        ]);
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', $id), $this->dataValid($s, [
+                'nomor_nota' => 'NOTA-SETELAH-KEMBALI',
+            ]))
+            ->assertOk();
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $id,
+            'status' => 'dikembalikan',
+            'nomor_nota' => 'NOTA-SETELAH-KEMBALI',
+        ]);
+    }
+
+    public function test_permintaan_dana_dengan_status_selain_diajukan_dan_dikembalikan_tidak_dapat_diubah(): void
+    {
+        $s = $this->siapkan();
+        $this->kirimJson($s['anggota'], $this->dataValid($s))->assertCreated();
+        $id = (int) DB::table('permintaan_dana')->value('id_permintaan_dana');
+
+        DB::table('permintaan_dana')->where('id_permintaan_dana', $id)->update([
+            'status' => 'disetujui',
+        ]);
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', $id), $this->dataValid($s, [
+                'nomor_nota' => 'NOTA-TIDAK-BOLEH',
+            ]))
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $id,
+            'nomor_nota' => 'NOTA-001',
+            'status' => 'disetujui',
+        ]);
+    }
+
+    public function test_anggota_bidang_tidak_dapat_mengubah_permintaan_bidang_lain(): void
+    {
+        $pemilik = $this->siapkan('Pendidikan', 'pemilik_bidang010');
+        $pengubah = $this->siapkan('Ekonomi', 'pengubah_bidang010');
+
+        $this->kirimJson($pemilik['anggota'], $this->dataValid($pemilik))->assertCreated();
+        $id = (int) DB::table('permintaan_dana')->value('id_permintaan_dana');
+
+        $this->actingAs($pengubah['anggota'])
+            ->putJson(route('permintaan-dana.update', $id), $this->dataValid($pengubah, [
+                'nomor_nota' => 'NOTA-ILEGAL',
+            ]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $id,
+            'nomor_nota' => 'NOTA-001',
+            'id_bidang' => $pemilik['bidang'],
+        ]);
+    }
+
+    public function test_perubahan_permintaan_dana_mengabaikan_status_dan_identitas_dari_request(): void
+    {
+        $s = $this->siapkan();
+        $this->kirimJson($s['anggota'], $this->dataValid($s))->assertCreated();
+        $id = (int) DB::table('permintaan_dana')->value('id_permintaan_dana');
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', $id), $this->dataValid($s, [
+                'nomor_nota' => 'NOTA-AMAN',
+                'id_bidang' => 99999,
+                'diajukan_oleh' => 99999,
+                'status' => 'disetujui',
+                'diverifikasi_oleh' => 99999,
+                'jumlah_dicairkan' => 1,
+            ]))
+            ->assertOk();
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $id,
+            'id_bidang' => $s['bidang'],
+            'diajukan_oleh' => $s['anggota']->id_pengguna,
+            'status' => 'diajukan',
+            'nomor_nota' => 'NOTA-AMAN',
+            'diverifikasi_oleh' => null,
+            'jumlah_dicairkan' => null,
+        ]);
+    }
+
+    public function test_nomor_nota_yang_sudah_dipakai_permintaan_lain_ditolak_saat_mengubah(): void
+    {
+        $s = $this->siapkan();
+        $this->kirimJson($s['anggota'], $this->dataValid($s))->assertCreated();
+
+        $dataKedua = $this->dataValid($s, ['nomor_nota' => 'NOTA-002']);
+        $this->kirimJson($s['anggota'], $dataKedua)->assertCreated();
+
+        $idKedua = (int) DB::table('permintaan_dana')
+            ->where('nomor_nota', 'NOTA-002')
+            ->value('id_permintaan_dana');
+
+        $this->actingAs($s['anggota'])
+            ->putJson(route('permintaan-dana.update', $idKedua), $this->dataValid($s))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nomor_nota']);
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $idKedua,
+            'nomor_nota' => 'NOTA-002',
+        ]);
+    }
+
 }
