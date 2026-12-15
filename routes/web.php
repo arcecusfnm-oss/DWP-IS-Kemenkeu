@@ -278,6 +278,16 @@ Route::put('/permintaan-dana/{idPermintaan}', [AjukanPermintaanDanaController::c
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
     ->name('permintaan-dana.update');
 
+Route::put('/permintaan-dana/{idPermintaan}', [AjukanPermintaanDanaController::class, 'update'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.update');
+
+Route::get('/permintaan-dana/{idPermintaan}/ubah', [StatusPermintaanDanaController::class, 'edit'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.edit');
+
 // Verifikasi permintaan dana (hanya Bendahara) - B-065 (T-076)
 Route::post('/permintaan-dana/{idPermintaan}/verifikasi', [VerifikasiPermintaanDanaController::class, 'store'])
     ->whereNumber('idPermintaan')

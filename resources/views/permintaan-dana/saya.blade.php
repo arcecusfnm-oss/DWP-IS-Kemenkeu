@@ -2,12 +2,20 @@
 
 @section('title', 'Permintaan Dana Bidang Saya')
 
+@php
+    $bisaUbah = $bisaUbah ?? true;
+@endphp
+
 @push('styles')
 <style>
+    .pd-hidden {
+        display: none !important;
+    }
     .pd-container {
         padding: 1.75rem 2rem;
         max-width: 1280px;
         margin: 0 auto;
+        box-sizing: border-box;
     }
     .pd-card {
         background: #ffffff;
@@ -48,6 +56,26 @@
         font-size: 0.78rem;
         color: #6b5e55;
     }
+    .pd-alert {
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .pd-alert-sukses {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+    }
+    .pd-alert-galat {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+    }
     .pd-section-title {
         font-size: 1.25rem;
         font-weight: 700;
@@ -77,6 +105,7 @@
     }
     .pd-input, .pd-select {
         width: 100%;
+        box-sizing: border-box;
         padding: 0.65rem 0.9rem;
         border: 1px solid #e5d5cb;
         border-radius: 10px;
@@ -138,20 +167,36 @@
     .pd-badge-ditolak { background: #fecaca; color: #991b1b; }
     .pd-badge-dikembalikan { background: #fed7aa; color: #9a3412; }
     .pd-badge-dibatalkan { background: #e5e7eb; color: #374151; }
-    .pd-eye-btn {
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        color: #4b5563;
-        padding: 0.3rem;
-        border-radius: 0.375rem;
+    .pd-aksi-group {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 0.35rem;
     }
-    .pd-eye-btn:hover {
+    .pd-icon-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        cursor: pointer;
+        color: #4b5563;
+        padding: 0.35rem;
+        border-radius: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: background 0.15s, color 0.15s;
+    }
+    .pd-icon-btn:hover {
         background: #f3f4f6;
         color: #111827;
+    }
+    .pd-edit-btn {
+        color: #9a3412;
+    }
+    .pd-edit-btn:hover {
+        background: #fff1e8;
+        color: #7c2d12;
+        border-color: #fed7aa;
     }
     .pd-table-foot {
         display: flex;
@@ -177,6 +222,7 @@
         align-items: center;
         justify-content: center;
         padding: 1rem;
+        box-sizing: border-box;
     }
     .pd-modal-backdrop {
         position: absolute;
@@ -192,6 +238,7 @@
         max-height: 88vh;
         overflow-y: auto;
         padding: 1.5rem;
+        box-sizing: border-box;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
         z-index: 1;
     }
@@ -199,6 +246,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.75rem;
         margin-bottom: 1rem;
         padding-bottom: 0.75rem;
         border-bottom: 1px solid #f1e4dc;
@@ -215,6 +263,7 @@
         line-height: 1;
         cursor: pointer;
         color: #6b5e55;
+        padding: 0 0.25rem;
     }
     .pd-detail-grid {
         display: grid;
@@ -229,6 +278,7 @@
     .pd-detail-val {
         color: #1f1712;
         font-weight: 500;
+        word-break: break-word;
     }
     .pd-riwayat-title {
         font-size: 0.95rem;
@@ -273,12 +323,45 @@
         font-size: 0.8rem;
         color: #4a2e1f;
     }
+    .pd-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-top: 1.15rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #f1e4dc;
+    }
+    .pd-btn {
+        padding: 0.6rem 1.05rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+    }
+    .pd-btn-primary {
+        background: #8c3f19;
+        color: #ffffff;
+    }
+    .pd-btn-primary:hover {
+        background: #723212;
+    }
     @media (max-width: 640px) {
         .pd-container {
-            padding: 1rem;
+            padding: 0.85rem;
         }
         .pd-card {
-            padding: 1.1rem;
+            padding: 1rem;
+            border-radius: 12px;
+        }
+        .pd-title {
+            font-size: 1.3rem;
         }
         .pd-select-wrap {
             width: 100%;
@@ -293,6 +376,18 @@
 
 @section('content')
 <div class="pd-container">
+    @if (session('sukses'))
+        <div class="pd-alert pd-alert-sukses" role="status">
+            <span>{{ session('sukses') }}</span>
+        </div>
+    @endif
+
+    @if (session('galat'))
+        <div class="pd-alert pd-alert-galat" role="alert">
+            <span>{{ session('galat') }}</span>
+        </div>
+    @endif
+
     <div class="pd-card">
         <div class="pd-header-row">
             <div class="pd-header-left">
@@ -332,7 +427,7 @@
         </form>
 
         <div class="pd-table-wrap">
-            <table class="pd-table" id="tabelPermintaan">
+            <table class="pd-table" id="tabelPermintaan" data-bisa-ubah="{{ $bisaUbah ? '1' : '0' }}">
                 <thead>
                     <tr>
                         <th style="width: 60px;">NO</th>
@@ -340,20 +435,22 @@
                         <th>KEPERLUAN</th>
                         <th style="text-align: right;">NOMINAL</th>
                         <th style="text-align: center;">STATUS</th>
-                        <th style="text-align: center; width: 80px;">AKSI</th>
+                        <th style="text-align: center; width: 110px;">AKSI</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($permintaan as $index => $item)
                         @php
                             $no = ($permintaan->firstItem() ?? 1) + $index;
-                            $badgeClass = 'pd-badge-' . strtolower($item->status);
+                            $statusLower = strtolower($item->status);
+                            $badgeClass = 'pd-badge-' . $statusLower;
+                            $dapatDiubah = $bisaUbah && in_array($statusLower, ['diajukan', 'dikembalikan'], true);
                         @endphp
-                        <tr data-permintaan-id="{{ $item->id_permintaan_dana }}">
+                        <tr data-permintaan-id="{{ $item->id_permintaan_dana }}" data-status="{{ $statusLower }}">
                             <td>{{ $no }}</td>
-                            <td><strong>{{ $item->nomor_nota ?? '-' }}</strong></td>
-                            <td>{{ $item->peruntukan }}</td>
-                            <td style="text-align: right; font-weight: 600;">
+                            <td data-col-nota><strong>{{ $item->nomor_nota ?? '-' }}</strong></td>
+                            <td data-col-peruntukan>{{ $item->peruntukan }}</td>
+                            <td data-col-nominal style="text-align: right; font-weight: 600;">
                                 Rp {{ number_format($item->nominal, 0, ',', '.') }}
                             </td>
                             <td style="text-align: center;">
@@ -362,15 +459,31 @@
                                 </span>
                             </td>
                             <td style="text-align: center;">
-                                <button
-                                    type="button"
-                                    class="pd-eye-btn"
-                                    title="Lihat detail dan riwayat status"
-                                    aria-label="Lihat detail dan riwayat status"
-                                    data-id="{{ $item->id_permintaan_dana }}"
-                                    onclick="bukaRiwayat(this.dataset.id)">
-                                    <x-icon name="eye" :size="18" />
-                                </button>
+                                <div class="pd-aksi-group">
+                                    <button
+                                        type="button"
+                                        class="pd-icon-btn"
+                                        title="Lihat detail dan riwayat status"
+                                        aria-label="Lihat detail dan riwayat status"
+                                        data-id="{{ $item->id_permintaan_dana }}"
+                                        onclick="bukaRiwayat(this.dataset.id)">
+                                        <x-icon name="eye" :size="18" />
+                                    </button>
+
+                                    @if ($bisaUbah)
+                                        <a
+                                            href="{{ route('permintaan-dana.edit', ['idPermintaan' => $item->id_permintaan_dana]) }}"
+                                            class="pd-icon-btn pd-edit-btn {{ $dapatDiubah ? '' : 'pd-hidden' }}"
+                                            data-btn-ubah
+                                            title="Ubah permintaan dana"
+                                            aria-label="Ubah permintaan dana">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M12 20h9"></path>
+                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                            </svg>
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -397,6 +510,7 @@
     </div>
 </div>
 
+{{-- Modal Detail & Riwayat Status (T-109) --}}
 <div id="modalRiwayat" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="judulModalRiwayat">
     <div class="pd-modal-backdrop" onclick="tutupRiwayat()"></div>
     <div class="pd-modal-dialog">
@@ -413,6 +527,8 @@
 
 @push('scripts')
 <script>
+const BISA_UBAH_PERMINTAAN = document.getElementById('tabelPermintaan')?.dataset.bisaUbah === '1';
+const STATUS_BOLEH_DIUBAH = ['diajukan', 'dikembalikan'];
 let idRiwayatAktif = null;
 
 function escapeHtml(teks) {
@@ -437,6 +553,10 @@ function kelasBadgeStatus(status) {
     return 'pd-badge pd-badge-' + String(status || '').toLowerCase();
 }
 
+function statusBolehDiubah(status) {
+    return BISA_UBAH_PERMINTAAN && STATUS_BOLEH_DIUBAH.includes(String(status || '').toLowerCase());
+}
+
 function filterTabel() {
     const kata = document.getElementById('cariPermintaan').value.toLowerCase();
     const baris = document.querySelectorAll('#tabelPermintaan tbody tr');
@@ -448,8 +568,9 @@ function filterTabel() {
 
 function renderDetailRiwayat(data) {
     const p = data.permintaan;
-    const labelStatus = formatLabelStatus(data.statusSaatIni);
-    const badgeClass = kelasBadgeStatus(data.statusSaatIni);
+    const statusLower = String(data.statusSaatIni || '').toLowerCase();
+    const labelStatus = formatLabelStatus(statusLower);
+    const badgeClass = kelasBadgeStatus(statusLower);
 
     let html = `
         <div class="pd-detail-grid">
@@ -497,6 +618,17 @@ function renderDetailRiwayat(data) {
     });
 
     html += '</ul>';
+
+    if (statusBolehDiubah(statusLower)) {
+        html += `
+            <div class="pd-modal-actions">
+                <a href="/permintaan-dana/${Number(p.id_permintaan_dana)}/ubah" class="pd-btn pd-btn-primary">
+                    Ubah Permintaan Dana
+                </a>
+            </div>
+        `;
+    }
+
     return html;
 }
 
@@ -556,10 +688,34 @@ function muatUlangStatus() {
         daftar.forEach(item => {
             const baris = document.querySelector(`#tabelPermintaan tbody tr[data-permintaan-id="${item.id_permintaan_dana}"]`);
             if (!baris) return;
+
+            const statusLower = String(item.status || '').toLowerCase();
+            baris.dataset.status = statusLower;
+
+            const colNota = baris.querySelector('[data-col-nota]');
+            if (colNota) {
+                colNota.innerHTML = `<strong>${escapeHtml(item.nomor_nota ?? '-')}</strong>`;
+            }
+
+            const colPeruntukan = baris.querySelector('[data-col-peruntukan]');
+            if (colPeruntukan) {
+                colPeruntukan.textContent = item.peruntukan ?? '';
+            }
+
+            const colNominal = baris.querySelector('[data-col-nominal]');
+            if (colNominal) {
+                colNominal.textContent = 'Rp ' + Number(item.nominal || 0).toLocaleString('id-ID');
+            }
+
             const badge = baris.querySelector('[data-status-badge]');
             if (badge) {
-                badge.className = kelasBadgeStatus(item.status);
-                badge.textContent = formatLabelStatus(item.status);
+                badge.className = kelasBadgeStatus(statusLower);
+                badge.textContent = formatLabelStatus(statusLower);
+            }
+
+            const btnUbah = baris.querySelector('[data-btn-ubah]');
+            if (btnUbah) {
+                btnUbah.classList.toggle('pd-hidden', !statusBolehDiubah(statusLower));
             }
         });
 

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 /**
  * T-108 (B-063 / US-132): status dan riwayat status permintaan dana untuk Anggota Bidang.
  *
- * Akses  : hanya Anggota Bidang (middleware 'role:Anggota Bidang' di routes/web.php).
+ * Akses  : Pimpinan Bidang dan Anggota Bidang untuk daftar; Anggota Bidang untuk riwayat & ubah.
  * Aturan :
  * - Daftar hanya memuat permintaan dana milik bidang akun yang login (dicek di server dari akun login);
  *   id_bidang dari request tidak pernah dibaca.
@@ -75,6 +75,11 @@ class StatusPermintaanDanaController extends Controller
                 ->pluck('jumlah', 'status');
 
             $namaBidang = DB::table('bidang')->where('id_bidang', $idBidang)->value('nama_bidang');
+
+            $namaPeran = DB::table('pengguna as u')
+                ->join('peran as r', 'r.id_peran', '=', 'u.id_peran')
+                ->where('u.id_pengguna', Auth::id())
+                ->value('r.nama_peran');
         } catch (QueryException $e) {
             Log::error('Gagal memuat status permintaan dana', [
                 'pelaku_id'    => Auth::id(),
@@ -108,6 +113,73 @@ class StatusPermintaanDanaController extends Controller
             'ringkasanStatus' => $ringkasanStatus,
             'namaBidang'      => $namaBidang,
             'pesan'           => $pesan,
+            'bisaUbah'        => $namaPeran === 'Anggota Bidang',
+        ]);
+    }
+
+    /** Halaman formulir ubah permintaan dana (T-119 / B-086). */
+    public function edit(Request $request, int $idPermintaan)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            LogKeamanan::catat('ubah_permintaan_dana', 'ditolak', $request, Auth::id(), [
+                'alasan' => 'akun_tanpa_bidang',
+            ]);
+
+            abort(403, 'Akun Anda belum terhubung dengan bidang.');
+        }
+
+        try {
+            $permintaan = DB::table('permintaan_dana as p')
+                ->join('pengguna as u', 'u.id_pengguna', '=', 'p.diajukan_oleh')
+                ->where('p.id_permintaan_dana', $idPermintaan)
+                ->first([
+                    'p.*',
+                    'u.nama_lengkap as nama_pengaju',
+                ]);
+
+            if (! $permintaan || (int) $permintaan->id_bidang !== (int) $idBidang) {
+                abort(404, 'Permintaan dana tidak ditemukan.');
+            }
+
+            if (! in_array(strtolower((string) $permintaan->status), ['diajukan', 'dikembalikan'], true)) {
+                return redirect()
+                    ->route('permintaan-dana.saya')
+                    ->with('galat', 'Permintaan dana tidak dapat diubah karena statusnya bukan diajukan atau dikembalikan.');
+            }
+
+            $namaBidang = DB::table('bidang')->where('id_bidang', $idBidang)->value('nama_bidang');
+
+            $daftarKegiatan = DB::table('kegiatan as k')
+                ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+                ->where('pk.id_bidang', $idBidang)
+                ->whereNull('k.dihapus_pada')
+                ->whereNull('pk.dihapus_pada')
+                ->orderBy('k.nama_kegiatan')
+                ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'pk.status as status_program']);
+
+            $daftarKategori = DB::table('kategori_keuangan')
+                ->where('aktif', true)
+                ->whereIn('jenis', ['keluar', 'keduanya'])
+                ->orderBy('nama_kategori')
+                ->get(['id_kategori_keuangan', 'nama_kategori']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat halaman ubah permintaan dana', [
+                'pelaku_id'          => Auth::id(),
+                'id_permintaan_dana' => $idPermintaan,
+                'kode_galat'         => $e->getCode(),
+                'dicatat_pada'       => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Halaman ubah permintaan dana belum bisa dimuat. Silakan coba lagi.');
+        }
+
+        return view('permintaan-dana.ubah', [
+            'permintaan'     => $permintaan,
+            'namaBidang'     => $namaBidang,
+            'daftarKegiatan' => $daftarKegiatan,
+            'daftarKategori' => $daftarKategori,
         ]);
     }
 
