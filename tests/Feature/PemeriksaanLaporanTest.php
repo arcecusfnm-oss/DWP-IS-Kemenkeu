@@ -104,6 +104,14 @@ class PemeriksaanLaporanTest extends TestCase
             ->postJson(route('api.pemeriksaan-laporan.periksa', ['id' => $id]));
     }
 
+    private function kembalikan(Pengguna $pelaku, int $id, array $data = [])
+    {
+        return $this->actingAs($pelaku)->postJson(
+            route('api.pemeriksaan-laporan.kembalikan', ['id' => $id]),
+            $data
+        );
+    }
+
     public function test_admin_berhasil_menandai_laporan_terkirim_menjadi_diperiksa(): void
     {
         $admin = $this->buatPengguna('Admin');
@@ -151,6 +159,75 @@ class PemeriksaanLaporanTest extends TestCase
 
         $this->actingAs($admin)
             ->getJson(route('api.pemeriksaan-laporan.show', ['id' => $id]))
+            ->assertNotFound()
+            ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
+    }
+
+    public function test_admin_berhasil_mengembalikan_laporan_terkirim(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan('Terkirim');
+        $catatan = '  Mohon lengkapi dokumentasi kegiatan.  ';
+
+        $this->kembalikan($admin, $id, ['catatan' => $catatan])
+            ->assertOk()
+            ->assertJsonPath('pesan', 'Laporan berhasil dikembalikan.')
+            ->assertJsonPath('id_laporan_kegiatan', $id)
+            ->assertJsonPath('status', 'Dikembalikan');
+
+        $laporan = DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $id)
+            ->first();
+
+        $this->assertSame('Dikembalikan', $laporan->status);
+        $this->assertSame(trim($catatan), $laporan->catatan);
+        $this->assertSame($admin->id_pengguna, (int) $laporan->dikembalikan_oleh);
+        $this->assertNotNull($laporan->dikembalikan_pada);
+    }
+
+    public function test_alasan_pengembalian_kosong_ditolak(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan('Terkirim');
+
+        $this->kembalikan($admin, $id, ['catatan' => '   '])
+            ->assertUnprocessable()
+            ->assertJsonPath('pesan', 'Alasan pengembalian laporan wajib diisi.');
+
+        $laporan = DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $id)
+            ->first();
+
+        $this->assertSame('Terkirim', $laporan->status);
+        $this->assertNull($laporan->dikembalikan_oleh);
+        $this->assertNull($laporan->dikembalikan_pada);
+    }
+
+    public function test_laporan_selain_terkirim_tidak_dapat_dikembalikan(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan('Diperiksa');
+
+        $this->kembalikan($admin, $id, ['catatan' => 'Perlu perbaikan.'])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'pesan',
+                'Hanya laporan berstatus Terkirim yang dapat dikembalikan.'
+            );
+
+        $laporan = DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $id)
+            ->first();
+
+        $this->assertSame('Diperiksa', $laporan->status);
+        $this->assertNull($laporan->dikembalikan_oleh);
+    }
+
+    public function test_pengembalian_laporan_tidak_ditemukan(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+
+        $this->kembalikan($admin, 999999, ['catatan' => 'Perlu perbaikan.'])
             ->assertNotFound()
             ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
     }

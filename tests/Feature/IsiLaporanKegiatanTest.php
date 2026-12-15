@@ -743,4 +743,99 @@ class IsiLaporanKegiatanTest extends TestCase
 
         $this->assertSame([], $this->idKegiatanPadaFormulir($anggota));
     }
+
+    public function test_anggota_bidang_dapat_mengubah_laporan_draf(): void
+    {
+        $bidang = $this->buatBidang('Bidang Update');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'update_draf');
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $id = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggota)
+            ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
+                'id_kegiatan' => $kegiatan,
+                'judul_kegiatan' => 'Judul Setelah Diubah',
+            ]))
+            ->assertOk();
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $id,
+            'judul_kegiatan' => 'Judul Setelah Diubah',
+            'status' => 'Draf',
+        ]);
+    }
+
+    public function test_laporan_terkirim_tidak_dapat_diubah(): void
+    {
+        $bidang = $this->buatBidang('Bidang Update Terkirim');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'update_terkirim');
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $id = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        DB::table('laporan_kegiatan')->where('id_laporan_kegiatan', $id)
+            ->update(['status' => 'Terkirim']);
+
+        $this->actingAs($anggota)
+            ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
+                'id_kegiatan' => $kegiatan,
+            ]))
+            ->assertStatus(422);
+    }
+
+    public function test_anggota_bidang_tidak_dapat_mengubah_laporan_bidang_lain(): void
+    {
+        $bidangA = $this->buatBidang('Bidang Update A');
+        $bidangB = $this->buatBidang('Bidang Update B');
+        $anggotaA = $this->buatPengguna('Anggota Bidang', $bidangA, 'update_a');
+        $anggotaB = $this->buatPengguna('Anggota Bidang', $bidangB, 'update_b');
+
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidangB, $anggotaB->id_pengguna),
+            $anggotaB->id_pengguna
+        );
+
+        $id = $this->simpan($anggotaB, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggotaA)
+            ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
+                'id_kegiatan' => $kegiatan,
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_perubahan_laporan_menolak_tanggal_mendatang(): void
+    {
+        $bidang = $this->buatBidang('Bidang Update Tanggal');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'update_tanggal');
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $id = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        $this->actingAs($anggota)
+            ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
+                'id_kegiatan' => $kegiatan,
+                'tanggal_kegiatan' => now()->addDay()->toDateString(),
+            ]))
+            ->assertUnprocessable();
+    }
+
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -96,6 +97,101 @@ class PemeriksaanLaporanController extends Controller
         return response()->json([
             'laporan' => $laporan,
             'foto'    => [], // TODO: isi dari tabel dokumentasi setelah B-058 (T-016/T-017) jadi
+        ]);
+    }
+
+    /**
+     * T-102 (B-074): Admin mengembalikan laporan untuk diperbaiki.
+     */
+    public function kembalikan(Request $request, int $id)
+    {
+        $catatanInput = $request->input('catatan');
+
+        if (! is_string($catatanInput)) {
+            return response()->json([
+                'pesan' => 'Alasan pengembalian laporan wajib diisi.',
+            ], 422);
+        }
+
+        $catatan = trim($catatanInput);
+
+        if ($catatan === '') {
+            return response()->json([
+                'pesan' => 'Alasan pengembalian laporan wajib diisi.',
+            ], 422);
+        }
+
+        $adminId = Auth::id();
+
+        try {
+            $hasil = DB::transaction(function () use ($id, $adminId, $catatan) {
+                $laporan = DB::table('laporan_kegiatan')
+                    ->where('id_laporan_kegiatan', $id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $laporan) {
+                    return ['status' => 'tidak_ditemukan'];
+                }
+
+                if ($laporan->status !== self::STATUS_ANTREAN) {
+                    return ['status' => 'status_salah'];
+                }
+
+                $waktu = now();
+
+                DB::table('laporan_kegiatan')
+                    ->where('id_laporan_kegiatan', $id)
+                    ->update([
+                        'status'           => 'Dikembalikan',
+                        'dikembalikan_oleh' => $adminId,
+                        'dikembalikan_pada' => $waktu,
+                        'catatan'           => $catatan,
+                        'updated_at'        => $waktu,
+                    ]);
+
+                return [
+                    'status'  => 'berhasil',
+                    'id_bidang' => $laporan->id_bidang,
+                    'waktu'   => $waktu,
+                ];
+            });
+        } catch (QueryException $e) {
+            Log::error('Gagal mengembalikan laporan kegiatan', [
+                'admin_id'            => $adminId,
+                'id_laporan_kegiatan' => $id,
+                'kode_galat'          => $e->getCode(),
+                'dicatat_pada'        => now()->toDateTimeString(),
+            ]);
+
+            return response()->json([
+                'pesan' => 'Laporan gagal dikembalikan. Silakan coba lagi.',
+            ], 500);
+        }
+
+        if ($hasil['status'] === 'tidak_ditemukan') {
+            return response()->json([
+                'pesan' => 'Laporan tidak ditemukan.',
+            ], 404);
+        }
+
+        if ($hasil['status'] === 'status_salah') {
+            return response()->json([
+                'pesan' => 'Hanya laporan berstatus Terkirim yang dapat dikembalikan.',
+            ], 422);
+        }
+
+        Log::info('Laporan kegiatan dikembalikan', [
+            'admin_id'            => $adminId,
+            'id_laporan_kegiatan' => $id,
+            'id_bidang'           => $hasil['id_bidang'],
+            'dicatat_pada'        => $hasil['waktu']->toDateTimeString(),
+        ]);
+
+        return response()->json([
+            'pesan'               => 'Laporan berhasil dikembalikan.',
+            'id_laporan_kegiatan' => $id,
+            'status'              => 'Dikembalikan',
         ]);
     }
 
