@@ -50,6 +50,7 @@
         || $permintaan->jumlah_dicairkan !== null;
     $nominalCair = $permintaan->jumlah_dicairkan ?? $permintaan->nominal;
     $dapatDiubah = ($bisaUbah ?? false) && in_array($statusLower, ['diajukan', 'dikembalikan'], true);
+    $dapatDibatalkan = ($bisaUbah ?? false) && $statusLower === 'diajukan';
 @endphp
 
 @push('styles')
@@ -62,6 +63,26 @@
         max-width: 1280px;
         margin: 0 auto;
         box-sizing: border-box;
+    }
+    .dt-alert {
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .dt-alert-sukses {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+    }
+    .dt-alert-galat {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
     }
     .dt-breadcrumb {
         display: flex;
@@ -163,6 +184,25 @@
     }
     .dt-btn-primary:hover {
         background: #63290d;
+    }
+    .dt-btn-danger-outline {
+        background: #ffffff;
+        border-color: #fecaca;
+        color: #b91c1c;
+    }
+    .dt-btn-danger-outline:hover {
+        background: #fef2f2;
+    }
+    .dt-btn-danger {
+        background: #b91c1c;
+        color: #ffffff;
+    }
+    .dt-btn-danger:hover {
+        background: #991b1b;
+    }
+    .dt-btn-danger:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
     }
     .dt-grid {
         display: grid;
@@ -370,6 +410,101 @@
         font-size: 0.78rem;
         color: #7c6b60;
     }
+
+    /* Modal Konfirmasi Batalkan (T-136 / B-087) */
+    .dt-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    .dt-modal.is-open {
+        display: flex;
+    }
+    .dt-modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(31, 23, 18, 0.48);
+    }
+    .dt-modal-dialog {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 460px;
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #f1e4dc;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+        padding: 1.5rem;
+        box-sizing: border-box;
+    }
+    .dt-modal-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+    }
+    .dt-modal-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        background: #fef2f2;
+        color: #b91c1c;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .dt-modal-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #2b1d14;
+        margin: 0 0 0.25rem;
+    }
+    .dt-modal-desc {
+        font-size: 0.86rem;
+        color: #5c4d44;
+        line-height: 1.5;
+        margin: 0;
+    }
+    .dt-modal-summary {
+        background: #fdf8f4;
+        border: 1px solid #f1e4dc;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        margin: 1rem 0 1.25rem;
+        font-size: 0.84rem;
+    }
+    .dt-modal-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.35rem;
+    }
+    .dt-modal-row:last-child {
+        margin-bottom: 0;
+    }
+    .dt-modal-label {
+        color: #7c6b60;
+        flex-shrink: 0;
+    }
+    .dt-modal-val {
+        color: #1f1712;
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
+    }
+    .dt-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+
     @media (max-width: 920px) {
         .dt-grid {
             grid-template-columns: 1fr;
@@ -395,7 +530,24 @@
 @endpush
 
 @section('content')
-<div class="dt-container" id="halamanDetailPermintaan" data-permintaan-id="{{ (int) $permintaan->id_permintaan_dana }}">
+<div
+    class="dt-container"
+    id="halamanDetailPermintaan"
+    data-permintaan-id="{{ (int) $permintaan->id_permintaan_dana }}"
+    data-bisa-ubah="{{ ($bisaUbah ?? false) ? '1' : '0' }}">
+
+    @if (session('sukses'))
+        <div class="dt-alert dt-alert-sukses" role="status">
+            <span>{{ session('sukses') }}</span>
+        </div>
+    @endif
+
+    @if (session('galat'))
+        <div class="dt-alert dt-alert-galat" role="alert">
+            <span>{{ session('galat') }}</span>
+        </div>
+    @endif
+
     {{-- Breadcrumb --}}
     <nav class="dt-breadcrumb" aria-label="Breadcrumb">
         <a href="{{ url('/dasbor') }}">Dasbor</a>
@@ -424,6 +576,14 @@
                     Ubah
                 </a>
 
+                <button
+                    type="button"
+                    id="tombolBatalkanDetail"
+                    class="dt-btn dt-btn-danger-outline {{ $dapatDibatalkan ? '' : 'dt-hidden' }}"
+                    onclick="bukaModalBatalkanDetail()">
+                    Batalkan
+                </button>
+
                 <a href="{{ route('permintaan-dana.saya') }}" class="dt-btn dt-btn-secondary">
                     Kembali
                 </a>
@@ -431,7 +591,7 @@
         </div>
     </div>
 
-    {{-- Layout 2 Kolom (Layar 3 & Layar 4) --}}
+    {{-- Layout 2 Kolom --}}
     <div class="dt-grid">
         {{-- Kolom Kiri --}}
         <div class="dt-left-col">
@@ -493,7 +653,7 @@
                 @endif
             </div>
 
-            {{-- Kartu Hijau Dana Dicairkan (Layar 4) --}}
+            {{-- Kartu Hijau Dana Dicairkan --}}
             <div id="kartuDanaDicairkan" class="dt-cair-card {{ $sudahDicairkan ? '' : 'dt-hidden' }}">
                 <h3 class="dt-cair-head serif">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="#14532d" aria-hidden="true">
@@ -564,6 +724,59 @@
         </div>
     </div>
 </div>
+
+{{-- Modal Konfirmasi Batalkan Permintaan Dana (T-136 / B-087) --}}
+<div id="modalBatalkanDetail" class="dt-modal" role="dialog" aria-modal="true" aria-labelledby="judulModalBatalkanDetail">
+    <div class="dt-modal-backdrop" onclick="tutupModalBatalkanDetail()"></div>
+    <div class="dt-modal-dialog">
+        <div class="dt-modal-head">
+            <span class="dt-modal-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </span>
+            <div>
+                <h3 id="judulModalBatalkanDetail" class="dt-modal-title serif">Batalkan Permintaan Dana?</h3>
+                <p class="dt-modal-desc">
+                    Permintaan dana yang dibatalkan tidak dapat diajukan kembali melalui pengajuan ini. Pastikan Anda yakin sebelum melanjutkan.
+                </p>
+            </div>
+        </div>
+
+        <div class="dt-modal-summary">
+            <div class="dt-modal-row">
+                <span class="dt-modal-label">Nomor Nota</span>
+                <span class="dt-modal-val">{{ $permintaan->nomor_nota ?? '-' }}</span>
+            </div>
+            <div class="dt-modal-row">
+                <span class="dt-modal-label">Keperluan</span>
+                <span class="dt-modal-val">{{ $permintaan->peruntukan ?? '-' }}</span>
+            </div>
+            <div class="dt-modal-row">
+                <span class="dt-modal-label">Nominal</span>
+                <span class="dt-modal-val">Rp {{ number_format((float) $permintaan->nominal, 0, ',', '.') }}</span>
+            </div>
+        </div>
+
+        <form
+            id="formBatalkanDetail"
+            method="POST"
+            action="{{ route('permintaan-dana.batalkan', ['idPermintaan' => $permintaan->id_permintaan_dana]) }}"
+            onsubmit="kunciTombolBatalkanDetail()">
+            @csrf
+            <div class="dt-modal-actions">
+                <button type="button" class="dt-btn dt-btn-secondary" onclick="tutupModalBatalkanDetail()">
+                    Tidak, Kembali
+                </button>
+                <button type="submit" id="btnKonfirmasiBatalkanDetail" class="dt-btn dt-btn-danger">
+                    Ya, Batalkan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -588,6 +801,33 @@ function escapeHtml(teks) {
     };
     return String(teks).replace(/[&<>"']/g, m => peta[m]);
 }
+
+function bukaModalBatalkanDetail() {
+    const btnSubmit = document.getElementById('btnKonfirmasiBatalkanDetail');
+    if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Ya, Batalkan';
+    }
+    document.getElementById('modalBatalkanDetail').classList.add('is-open');
+}
+
+function tutupModalBatalkanDetail() {
+    document.getElementById('modalBatalkanDetail').classList.remove('is-open');
+}
+
+function kunciTombolBatalkanDetail() {
+    const btnSubmit = document.getElementById('btnKonfirmasiBatalkanDetail');
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Membatalkan...';
+    }
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        tutupModalBatalkanDetail();
+    }
+});
 
 function labelStatusDetail(status) {
     const s = String(status || '').toLowerCase();
@@ -650,6 +890,7 @@ function renderTimelineDetail(riwayat, namaPengaju) {
 function segarkanDetailPermintaan() {
     const root = document.getElementById('halamanDetailPermintaan');
     const id = root ? root.dataset.permintaanId : null;
+    const bisaUbah = root ? root.dataset.bisaUbah === '1' : false;
     if (!id) return;
 
     fetch(`/permintaan-dana/${id}/riwayat`, {
@@ -674,8 +915,14 @@ function segarkanDetailPermintaan() {
 
         const btnUbah = document.getElementById('tombolUbahDetail');
         if (btnUbah) {
-            const bolehUbah = ['diajukan', 'dikembalikan'].includes(statusLower);
+            const bolehUbah = bisaUbah && ['diajukan', 'dikembalikan'].includes(statusLower);
             btnUbah.classList.toggle('dt-hidden', !bolehUbah);
+        }
+
+        const btnBatalkan = document.getElementById('tombolBatalkanDetail');
+        if (btnBatalkan) {
+            const bolehBatal = bisaUbah && statusLower === 'diajukan';
+            btnBatalkan.classList.toggle('dt-hidden', !bolehBatal);
         }
 
         const sudahCair = ['dicairkan', 'selesai', 'paid'].includes(statusLower)

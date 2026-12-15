@@ -3,7 +3,7 @@
 @section('title', 'Permintaan Dana Bidang Saya')
 
 @php
-    $bisaUbah = $bisaUbah ?? true;
+    $bisaUbah =$bisaUbah ?? true;
 @endphp
 
 @push('styles')
@@ -171,7 +171,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.35rem;
+        gap: 0.3rem;
     }
     .pd-icon-btn {
         background: transparent;
@@ -184,7 +184,7 @@
         align-items: center;
         justify-content: center;
         text-decoration: none;
-        transition: background 0.15s, color 0.15s;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .pd-icon-btn:hover {
         background: #f3f4f6;
@@ -197,6 +197,14 @@
         background: #fff1e8;
         color: #7c2d12;
         border-color: #fed7aa;
+    }
+    .pd-cancel-btn {
+        color: #b91c1c;
+    }
+    .pd-cancel-btn:hover {
+        background: #fef2f2;
+        color: #991b1b;
+        border-color: #fecaca;
     }
     .pd-table-foot {
         display: flex;
@@ -213,6 +221,131 @@
         padding: 2.5rem 1rem;
         color: #6b5e55;
         font-size: 0.9rem;
+    }
+
+    /* Modal Konfirmasi Batalkan (T-136) */
+    .pd-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    .pd-modal.is-open {
+        display: flex;
+    }
+    .pd-modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(31, 23, 18, 0.48);
+    }
+    .pd-modal-dialog {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 460px;
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #f1e4dc;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+        padding: 1.5rem;
+        box-sizing: border-box;
+    }
+    .pd-modal-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+    }
+    .pd-modal-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        background: #fef2f2;
+        color: #b91c1c;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .pd-modal-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #2b1d14;
+        margin: 0 0 0.25rem;
+    }
+    .pd-modal-desc {
+        font-size: 0.86rem;
+        color: #5c4d44;
+        line-height: 1.5;
+        margin: 0;
+    }
+    .pd-modal-summary {
+        background: #fdf8f4;
+        border: 1px solid #f1e4dc;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        margin: 1rem 0 1.25rem;
+        font-size: 0.84rem;
+    }
+    .pd-modal-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.35rem;
+    }
+    .pd-modal-row:last-child {
+        margin-bottom: 0;
+    }
+    .pd-modal-label {
+        color: #7c6b60;
+        flex-shrink: 0;
+    }
+    .pd-modal-val {
+        color: #1f1712;
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
+    }
+    .pd-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+    .pd-btn {
+        padding: 0.58rem 1.05rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s, border-color 0.15s;
+    }
+    .pd-btn-secondary {
+        background: #ffffff;
+        border-color: #e5d5cb;
+        color: #2b1d14;
+    }
+    .pd-btn-secondary:hover {
+        background: #fdf6f2;
+    }
+    .pd-btn-danger {
+        background: #b91c1c;
+        color: #ffffff;
+    }
+    .pd-btn-danger:hover {
+        background: #991b1b;
+    }
+    .pd-btn-danger:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
     }
     @media (max-width: 640px) {
         .pd-container {
@@ -276,7 +409,7 @@
                 <select name="status" id="status" class="pd-select" onchange="this.form.submit()">
                     <option value="">Semua Status</option>
                     @foreach ($daftarStatus as $st)
-                        <option value="{{ $st }}" {{ $status === $st ? 'selected' : '' }}>
+                        <option value="{{ $st }}" {{ $status ===$st ? 'selected' : '' }}>
                             {{ ucfirst($st) }}
                         </option>
                     @endforeach
@@ -293,23 +426,29 @@
                         <th>KEPERLUAN</th>
                         <th style="text-align: right;">NOMINAL</th>
                         <th style="text-align: center;">STATUS</th>
-                        <th style="text-align: center; width: 110px;">AKSI</th>
+                        <th style="text-align: center; width: 135px;">AKSI</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($permintaan as $index => $item)
+                    @forelse ($permintaan as $index =>$item)
                         @php
-                            $no = ($permintaan->firstItem() ?? 1) + $index;
+                            $no = ($permintaan->firstItem() ?? 1) +$index;
                             $statusLower = strtolower($item->status);
-                            $badgeClass = 'pd-badge-' . $statusLower;
-                            $dapatDiubah = $bisaUbah && in_array($statusLower, ['diajukan', 'dikembalikan'], true);
+                            $badgeClass = 'pd-badge-' .$statusLower;
+                            $dapatDiubah =$bisaUbah && in_array($statusLower, ['diajukan', 'dikembalikan'], true);$dapatDibatalkan = $bisaUbah &&$statusLower === 'diajukan';
+                            $nominalFormatted = 'Rp ' . number_format($item->nominal, 0, ',', '.');
                         @endphp
-                        <tr data-permintaan-id="{{ $item->id_permintaan_dana }}" data-status="{{ $statusLower }}">
+                        <tr
+                            data-permintaan-id="{{ $item->id_permintaan_dana }}"
+                            data-status="{{ $statusLower }}"
+                            data-nota="{{ $item->nomor_nota ?? '-' }}"
+                            data-peruntukan="{{ $item->peruntukan }}"
+                            data-nominal="{{ $nominalFormatted }}">
                             <td>{{ $no }}</td>
                             <td data-col-nota><strong>{{ $item->nomor_nota ?? '-' }}</strong></td>
                             <td data-col-peruntukan>{{ $item->peruntukan }}</td>
                             <td data-col-nominal style="text-align: right; font-weight: 600;">
-                                Rp {{ number_format($item->nominal, 0, ',', '.') }}
+                                {{ $nominalFormatted }}
                             </td>
                             <td style="text-align: center;">
                                 <span class="pd-badge {{ $badgeClass }}" data-status-badge>
@@ -338,6 +477,20 @@
                                                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                                             </svg>
                                         </a>
+
+                                        <button
+                                            type="button"
+                                            class="pd-icon-btn pd-cancel-btn {{ $dapatDibatalkan ? '' : 'pd-hidden' }}"
+                                            data-btn-batalkan
+                                            title="Batalkan permintaan dana"
+                                            aria-label="Batalkan permintaan dana"
+                                            onclick="bukaModalBatalkan(this)">
+                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <line x1="15" y1="9" x2="9" y2="15"></line>
+                                                <line x1="9" y1="9" x2="15" y2="15"></line>
+                                            </svg>
+                                        </button>
                                     @endif
                                 </div>
                             </td>
@@ -356,7 +509,7 @@
         @if ($permintaan->total() > 0)
             <div class="pd-table-foot">
                 <div>
-                    Menampilkan {{ $permintaan->firstItem() ?? 0 }}-{{ $permintaan->lastItem() ?? 0 }} dari {{ $permintaan->total() }} permintaan
+                    Menampilkan {{ $permintaan->firstItem() ?? 0 }}-{{ $permintaan->lastItem() ?? 0 }} dari {{$permintaan->total() }} permintaan
                 </div>
                 <div>
                     {{ $permintaan->links() }}
@@ -365,12 +518,62 @@
         @endif
     </div>
 </div>
+
+{{-- Modal Konfirmasi Batalkan Permintaan Dana (T-136 / B-087) --}}
+<div id="modalBatalkan" class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="judulModalBatalkan">
+    <div class="pd-modal-backdrop" onclick="tutupModalBatalkan()"></div>
+    <div class="pd-modal-dialog">
+        <div class="pd-modal-head">
+            <span class="pd-modal-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </span>
+            <div>
+                <h3 id="judulModalBatalkan" class="pd-modal-title serif">Batalkan Permintaan Dana?</h3>
+                <p class="pd-modal-desc">
+                    Permintaan dana yang dibatalkan tidak dapat diajukan kembali melalui pengajuan ini. Pastikan Anda yakin sebelum melanjutkan.
+                </p>
+            </div>
+        </div>
+
+        <div class="pd-modal-summary">
+            <div class="pd-modal-row">
+                <span class="pd-modal-label">Nomor Nota</span>
+                <span id="konfirmasiNota" class="pd-modal-val">-</span>
+            </div>
+            <div class="pd-modal-row">
+                <span class="pd-modal-label">Keperluan</span>
+                <span id="konfirmasiPeruntukan" class="pd-modal-val">-</span>
+            </div>
+            <div class="pd-modal-row">
+                <span class="pd-modal-label">Nominal</span>
+                <span id="konfirmasiNominal" class="pd-modal-val">-</span>
+            </div>
+        </div>
+
+        <form id="formBatalkanPermintaan" method="POST" action="" onsubmit="kunciTombolBatalkan()">
+            @csrf
+            <div class="pd-modal-actions">
+                <button type="button" class="pd-btn pd-btn-secondary" onclick="tutupModalBatalkan()">
+                    Tidak, Kembali
+                </button>
+                <button type="submit" id="btnKonfirmasiBatalkan" class="pd-btn pd-btn-danger">
+                    Ya, Batalkan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
 const BISA_UBAH_PERMINTAAN = document.getElementById('tabelPermintaan')?.dataset.bisaUbah === '1';
 const STATUS_BOLEH_DIUBAH = ['diajukan', 'dikembalikan'];
+const STATUS_BOLEH_DIBATALKAN = ['diajukan'];
 
 function escapeHtml(teks) {
     if (teks === null || teks === undefined) return '';
@@ -397,6 +600,47 @@ function kelasBadgeStatus(status) {
 function statusBolehDiubah(status) {
     return BISA_UBAH_PERMINTAAN && STATUS_BOLEH_DIUBAH.includes(String(status || '').toLowerCase());
 }
+
+function statusBolehDibatalkan(status) {
+    return BISA_UBAH_PERMINTAAN && STATUS_BOLEH_DIBATALKAN.includes(String(status || '').toLowerCase());
+}
+
+function bukaModalBatalkan(tombol) {
+    const baris = tombol.closest('tr');
+    if (!baris) return;
+
+    const id = baris.dataset.permintaanId;
+    document.getElementById('konfirmasiNota').textContent = baris.dataset.nota || '-';
+    document.getElementById('konfirmasiPeruntukan').textContent = baris.dataset.peruntukan || '-';
+    document.getElementById('konfirmasiNominal').textContent = baris.dataset.nominal || '-';
+
+    const form = document.getElementById('formBatalkanPermintaan');
+    form.action = `/permintaan-dana/${id}/batalkan`;
+
+    const btnSubmit = document.getElementById('btnKonfirmasiBatalkan');
+    btnSubmit.disabled = false;
+    btnSubmit.textContent = 'Ya, Batalkan';
+
+    document.getElementById('modalBatalkan').classList.add('is-open');
+}
+
+function tutupModalBatalkan() {
+    document.getElementById('modalBatalkan').classList.remove('is-open');
+}
+
+function kunciTombolBatalkan() {
+    const btnSubmit = document.getElementById('btnKonfirmasiBatalkan');
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Membatalkan...';
+    }
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        tutupModalBatalkan();
+    }
+});
 
 function filterTabel() {
     const kata = document.getElementById('cariPermintaan').value.toLowerCase();
@@ -425,7 +669,12 @@ function muatUlangStatus() {
             if (!baris) return;
 
             const statusLower = String(item.status || '').toLowerCase();
+            const nominalStr = 'Rp ' + Number(item.nominal || 0).toLocaleString('id-ID');
+
             baris.dataset.status = statusLower;
+            baris.dataset.nota = item.nomor_nota ?? '-';
+            baris.dataset.peruntukan = item.peruntukan ?? '';
+            baris.dataset.nominal = nominalStr;
 
             const colNota = baris.querySelector('[data-col-nota]');
             if (colNota) {
@@ -439,7 +688,7 @@ function muatUlangStatus() {
 
             const colNominal = baris.querySelector('[data-col-nominal]');
             if (colNominal) {
-                colNominal.textContent = 'Rp ' + Number(item.nominal || 0).toLocaleString('id-ID');
+                colNominal.textContent = nominalStr;
             }
 
             const badge = baris.querySelector('[data-status-badge]');
@@ -451,6 +700,11 @@ function muatUlangStatus() {
             const btnUbah = baris.querySelector('[data-btn-ubah]');
             if (btnUbah) {
                 btnUbah.classList.toggle('pd-hidden', !statusBolehDiubah(statusLower));
+            }
+
+            const btnBatalkan = baris.querySelector('[data-btn-batalkan]');
+            if (btnBatalkan) {
+                btnBatalkan.classList.toggle('pd-hidden', !statusBolehDibatalkan(statusLower));
             }
         });
     })
