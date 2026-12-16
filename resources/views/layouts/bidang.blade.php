@@ -32,9 +32,9 @@
         [
             'label' => 'Dasbor',
             'icon' => 'dashboard',
-            'href' => '#',
-            'route' => null,
-            'disabled' => true,
+            'href' => auth()->user()->peran->nama_peran === 'Anggota Bidang' ? 'dasbor.bidang' : '#',
+            'route' => 'dasbor.bidang',
+            'disabled' => auth()->user()->peran->nama_peran !== 'Anggota Bidang',
         ],
         [
             'label' => 'Struktur Organisasi',
