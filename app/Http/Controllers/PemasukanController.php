@@ -34,6 +34,9 @@ class PemasukanController extends Controller
                 ->leftJoin('kategori_keuangan', 'kategori_keuangan.id_kategori_keuangan', '=', 'transaksi_keuangan.id_kategori_keuangan')
                 ->where('transaksi_keuangan.jenis', 'masuk')
                 ->whereNull('transaksi_keuangan.dihapus_pada')
+                ->when(! $request->boolean('tampilkan_batal'), function ($query) {
+                    $query->where('transaksi_keuangan.status_posting', '!=', 'batal');
+                })
                 ->when($request->filled('cari'), function ($query) use ($request) {
                     $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], trim((string) $request->input('cari')));
                     $query->where('transaksi_keuangan.keterangan', 'like', '%' . $aman . '%');

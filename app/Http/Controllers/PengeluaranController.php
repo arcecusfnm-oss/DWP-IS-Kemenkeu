@@ -32,6 +32,9 @@ class PengeluaranController extends Controller
                 ->leftJoin('kategori_keuangan as k', 'k.id_kategori_keuangan', '=', 't.id_kategori_keuangan')
                 ->where('t.jenis', 'keluar')
                 ->whereNull('t.dihapus_pada')
+                ->when(! $request->boolean('tampilkan_batal'), function ($query) {
+                    $query->where('t.status_posting', '!=', 'batal');
+                })
                 ->when($request->filled('cari'), function ($query) use ($request) {
                     $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], trim((string) $request->input('cari')));
                     $query->where('t.keterangan', 'like', '%' . $aman . '%');

@@ -1,0 +1,137 @@
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
+
+@section('title', 'Daftar Pengeluaran Organisasi')
+
+@section('content')
+    <link rel="stylesheet" href="{{ asset('css/bidang.css') }}?v={{ filemtime(public_path('css/bidang.css')) }}">
+
+    <div class="content bidang-page">
+        <div class="bidang-header-card">
+            <div class="bidang-header">
+                <div class="program-header-info">
+                    <h1>Pengeluaran Organisasi</h1>
+                    @php
+                        $desimalTotal = fmod((float) $totalPengeluaran, 1.0) !== 0.0 ? 2 : 0;
+                    @endphp
+                    <span class="program-bidang-badge">
+                        Total Pengeluaran: Rp {{ number_format((float) $totalPengeluaran, $desimalTotal, ',', '.') }}
+                    </span>
+                </div>
+
+                <div class="trx-header-aksi">
+                    <form action="{{ route('keuangan.pengeluaran.index') }}" method="GET">
+                        @if (request()->filled('cari'))
+                            <input type="hidden" name="cari" value="{{ request('cari') }}">
+                        @endif
+                        <label class="trx-filter-batal">
+                            <input type="checkbox" name="tampilkan_batal" value="1"
+                                @checked(request()->boolean('tampilkan_batal'))
+                                onchange="this.form.submit()">
+                            Tampilkan transaksi batal
+                        </label>
+                    </form>
+
+                    <a href="{{ route('keuangan.pengeluaran.create') }}" class="btn-primary">
+                        + Catat Pengeluaran
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <x-pesan-konfirmasi :galat="false" tutup />
+        <x-pesan-konfirmasi :sukses="false" tutup />
+
+        <div class="bidang-card program-daftar-card">
+            <div class="program-card-heading">
+                <div>
+                    <h2>Daftar Transaksi Pengeluaran</h2>
+                    <p>Seluruh pengeluaran organisasi yang tercatat oleh Bendahara.</p>
+                </div>
+
+                <form action="{{ route('keuangan.pengeluaran.index') }}" method="GET" class="program-search">
+                    @if (request()->boolean('tampilkan_batal'))
+                        <input type="hidden" name="tampilkan_batal" value="1">
+                    @endif
+                    <input type="search" name="cari" value="{{ request('cari') }}" maxlength="100"
+                        placeholder="Cari keterangan..." aria-label="Cari keterangan pengeluaran">
+                    <button type="submit" aria-label="Cari">Cari</button>
+                </form>
+            </div>
+
+            <div class="bidang-table-wrapper">
+                <table class="bidang-table program-table">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Tanggal</th>
+                            <th>Rekening</th>
+                            <th>Keterangan</th>
+                            <th>Bidang</th>
+                            <th>Mata Anggaran</th>
+                            <th>Nomor Nota</th>
+                            <th>Nominal</th>
+                            <th>Jenis</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($pengeluaran as $index => $item)
+                            @php
+                                $nominalAngka = (float) $item->nominal;
+                                $desimalItem  = fmod($nominalAngka, 1.0) !== 0.0 ? 2 : 0;
+                                $labelStatus  = match ($item->status_posting) {
+                                    'diposting' => 'Diposting',
+                                    'batal'     => 'Batal',
+                                    default     => 'Belum diposting',
+                                };
+                                $bisaHapus = $item->status_posting === 'belum_diposting';
+                            @endphp
+                            <tr @class(['trx-baris-batal' => $item->status_posting === 'batal'])>
+                                <td>{{ $pengeluaran->firstItem() + $index }}</td>
+                                <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('d-m-Y') }}</td>
+                                <td>{{ $item->nama_rekening }}</td>
+                                <td>{{ $item->keterangan }}</td>
+                                <td>{{ $item->nama_bidang ?? '-' }}</td>
+                                <td>{{ $item->nama_kategori ?? '-' }}</td>
+                                <td>{{ $item->nomor_nota ?? '-' }}</td>
+                                <td><strong class="trx-nominal">Rp {{ number_format($nominalAngka, $desimalItem, ',', '.') }}</strong></td>
+                                <td><span class="program-bidang-badge">Keluar</span></td>
+                                <td><span class="trx-status" data-status="{{ $item->status_posting }}">{{ $labelStatus }}</span></td>
+                                <td>
+                                    {{-- Tombol Ubah (T-060) dan Posting (T-093) ditaruh di dalam .trx-aksi ini --}}
+                                    <div class="trx-aksi">
+                                        @if ($bisaHapus)
+                                            <button type="button" class="trx-btn trx-btn-hapus"
+                                                data-url="{{ route('keuangan.transaksi.destroy', $item->id_transaksi_keuangan) }}">Hapus</button>
+                                        @else
+                                            <span class="trx-tanpa-aksi">-</span>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="11" class="bidang-kosong">
+                                    {{ $pesan ?? 'Belum ada catatan pengeluaran.' }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($pengeluaran->hasPages())
+                <div class="program-pagination">
+                    <span>
+                        Menampilkan {{ $pengeluaran->firstItem() }}-{{ $pengeluaran->lastItem() }}
+                        dari {{ $pengeluaran->total() }} transaksi
+                    </span>
+                    {{ $pengeluaran->links() }}
+                </div>
+            @endif
+        </div>
+    </div>
+
+    @include('keuangan.transaksi._aksi')
+@endsection
