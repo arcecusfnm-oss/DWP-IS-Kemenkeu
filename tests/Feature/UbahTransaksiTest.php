@@ -1,0 +1,188 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Pengguna;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * B-069 T-061: feature test ubah transaksi sebelum diposting (US-171).
+ *
+ * Yang dicek: sukses, diposting ditolak, batal ditolak, validasi, non-Bendahara.
+ */
+class UbahTransaksiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Pengguna $bendahara;
+    private int $idRekening;
+
+    // Dijalankan otomatis sebelum setiap test.
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->bendahara = $this->buatPengguna('Bendahara', 'bendahara_t061');
+
+        $this->idRekening = DB::table('rekening')->insertGetId([
+            'nama_rekening' => 'Rekening Uji T061',
+            'jenis'         => 'bank',
+            'aktif'         => true,
+        ]);
+    }
+
+    // ---------- Fungsi bantu ----------
+
+    private function buatPengguna(string $peran, string $username): Pengguna
+    {
+        // Pakai peran yang sudah ada. Kalau belum ada, buat baru.
+        $idPeran = DB::table('peran')->where('nama_peran', $peran)->value('id_peran')
+            ?? DB::table('peran')->insertGetId(['nama_peran' => $peran]);
+
+        return Pengguna::create([
+            'nama_lengkap'           => 'Nama ' . $username,
+            'nama_pengguna'          => $username,
+            'kata_sandi_hash'        => 'Password123!',
+            'status'                 => 'aktif',
+            'perlu_ganti_kata_sandi' => false,
+            'id_peran'               => $idPeran,
+        ]);
+    }
+
+    private function buatTransaksi(string $status = 'belum_diposting'): int
+    {
+        return DB::table('transaksi_keuangan')->insertGetId([
+            'tanggal'        => '2026-12-01',
+            'id_rekening'    => $this->idRekening,
+            'jenis'          => 'masuk',
+            'keterangan'     => 'Keterangan lama',
+            'nominal'        => 100000,
+            'status_posting' => $status,
+            'dicatat_oleh'   => $this->bendahara->id_pengguna,
+        ]);
+    }
+
+    // Isian form yang benar. Bisa diganti sebagian lewat $ganti.
+    private function isian(array $ganti = []): array
+    {
+        return array_merge([
+            'tanggal'     => '2026-12-05',
+            'id_rekening' => $this->idRekening,
+            'nominal'     => 250000,
+            'keterangan'  => 'Keterangan baru',
+        ], $ganti);
+    }
+
+    private function ubah(int $idTransaksi, array $isian, ?Pengguna $pelaku = null)
+    {
+        return $this->actingAs($pelaku ?? $this->bendahara)
+            ->putJson(route('keuangan.transaksi.update', $idTransaksi), $isian);
+    }
+
+    private function pastikanTidakBerubah(int $idTransaksi): void
+    {
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'id_transaksi_keuangan' => $idTransaksi,
+            'keterangan'            => 'Keterangan lama',
+            'nominal'               => 100000,
+        ]);
+    }
+
+    // ---------- 1. Sukses ----------
+
+    public function test_bendahara_berhasil_mengubah_transaksi(): void
+    {
+        // Siapkan
+        $id = $this->buatTransaksi();
+
+        // Jalankan
+        $respons = $this->ubah($id, $this->isian());
+
+        // Cek
+        $respons->assertOk();
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'id_transaksi_keuangan' => $id,
+            'keterangan'            => 'Keterangan baru',
+            'nominal'               => 250000,
+            'status_posting'        => 'belum_diposting',
+        ]);
+    }
+
+    // ---------- 2. Sudah diposting ----------
+
+    public function test_transaksi_diposting_tidak_bisa_diubah(): void
+    {
+        $id = $this->buatTransaksi('diposting');
+
+        $respons = $this->ubah($id, $this->isian());
+
+        $respons->assertStatus(409);
+        $this->pastikanTidakBerubah($id);
+    }
+
+    // ---------- 3. Sudah batal ----------
+
+    public function test_transaksi_batal_tidak_bisa_diubah(): void
+    {
+        $id = $this->buatTransaksi('batal');
+
+        $respons = $this->ubah($id, $this->isian());
+
+        $respons->assertStatus(409);
+        $this->pastikanTidakBerubah($id);
+    }
+
+    // ---------- 4. Validasi ----------
+
+    public function test_kolom_wajib_kosong_ditolak(): void
+    {
+        $id = $this->buatTransaksi();
+
+        $respons = $this->ubah($id, []);
+
+        $respons->assertStatus(422)
+            ->assertJsonValidationErrors(['tanggal', 'id_rekening', 'nominal', 'keterangan']);
+        $this->pastikanTidakBerubah($id);
+    }
+
+    public function test_nominal_nol_ditolak(): void
+    {
+        $id = $this->buatTransaksi();
+
+        $respons = $this->ubah($id, $this->isian(['nominal' => 0]));
+
+        $respons->assertStatus(422)->assertJsonValidationErrors('nominal');
+        $this->pastikanTidakBerubah($id);
+    }
+
+    public function test_kategori_yang_tidak_sesuai_jenis_ditolak(): void
+    {
+        // Transaksi masuk tidak boleh pakai kategori keluar.
+        $id = $this->buatTransaksi();
+        $idKategori = DB::table('kategori_keuangan')->insertGetId([
+            'nama_kategori' => 'Kategori Keluar T061',
+            'jenis'         => 'keluar',
+            'aktif'         => true,
+        ]);
+
+        $respons = $this->ubah($id, $this->isian(['id_kategori_keuangan' => $idKategori]));
+
+        $respons->assertStatus(422)->assertJsonValidationErrors('id_kategori_keuangan');
+        $this->pastikanTidakBerubah($id);
+    }
+
+    // ---------- 5. Bukan Bendahara ----------
+
+    public function test_non_bendahara_ditolak(): void
+    {
+        $id = $this->buatTransaksi();
+        $admin = $this->buatPengguna('Admin', 'admin_t061');
+
+        $respons = $this->ubah($id, $this->isian(), $admin);
+
+        $respons->assertForbidden();
+        $this->pastikanTidakBerubah($id);
+    }
+}
