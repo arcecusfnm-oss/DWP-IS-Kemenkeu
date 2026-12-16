@@ -13,8 +13,15 @@ class DetailPermintaanDanaController extends Controller
             ->join('bidang as b', 'b.id_bidang', '=', 'p.id_bidang')
             ->join('kegiatan as k', 'k.id_kegiatan', '=', 'p.id_kegiatan')
             ->join('kategori_keuangan as kk', 'kk.id_kategori_keuangan', '=', 'p.id_kategori_keuangan')
+            ->leftJoin('pengguna as verif', 'verif.id_pengguna', '=', 'p.diverifikasi_oleh')
             ->where('p.id_permintaan_dana', $idPermintaan)
-            ->first(['p.*', 'b.nama_bidang', 'k.nama_kegiatan', 'kk.nama_kategori']);
+            ->first([
+                'p.*',
+                'b.nama_bidang',
+                'k.nama_kegiatan',
+                'kk.nama_kategori',
+                'verif.nama_lengkap as nama_pemverifikasi',
+            ]);
 
         abort_if(! $permintaan, 404, 'Permintaan dana tidak ditemukan.');
 
