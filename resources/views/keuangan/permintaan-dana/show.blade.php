@@ -29,11 +29,13 @@
     .pdd .pd-badge svg, .pdd .pd-aksi svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; }
     .pdd .pd-aksi .pd-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; font-size: 11px; }
     .pdd .pdd-tolak { color: #9b2c17; border-color: #b4533a; }
+    .pdd .pdd-tolak-utama { background: #b42318; border-color: #b42318; color: #fff; }
     .pdd .pdd-revisi { color: #9a4a12; border-color: #e8a23c; }
-    .pdd dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(380px, 92vw); padding: 24px 21px; box-sizing: border-box; }
+    .pdd .pdd-kotak-tolak { margin-top: 4px; padding: 10px 12px; background: #fef2f2; border: 1px solid #f3b5a5; border-radius: 8px; color: #7f1d1d; line-height: 1.5; white-space: pre-line; }
+    .pdd dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(390px, 92vw); padding: 24px 21px; box-sizing: border-box; }
     .pdd dialog::backdrop { background: rgba(60, 35, 20, .45); backdrop-filter: blur(2px); }
     .pdd dialog h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 14px; padding-bottom: 14px; font-size: 14px; border-bottom: 1px solid #ecd5c6; }
-    .pdd dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600; }
+    .pdd dialog label { display: block; margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: #24140d; }
     .pdd dialog label em, .pdd .pdd-form em { color: #b91c1c; font-style: normal; }
     .pdd dialog textarea { font-size: 11px; background: #fffaf7; border-color: #f0cdb8; }
     .pdd dialog p { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: #3b2f2a; }
@@ -111,6 +113,13 @@
             </div>
         @endif
 
+        @if ($p->alasan_penolakan)
+            <div class="pdd-f">
+                <div class="pd-label">Alasan Penolakan</div>
+                <div class="pdd-kotak-tolak">{{ $p->alasan_penolakan }}</div>
+            </div>
+        @endif
+
         @if ($p->status !== 'disetujui')
         <div class="pdd-f"><div class="pd-label">Keterangan / Rincian Penggunaan</div>{{ $p->peruntukan }}</div>
         <div class="pdd-f"><div class="pd-label">Lampiran Proposal / RAB</div><span class="pdd-berkas">Belum ada lampiran</span></div>
@@ -145,22 +154,41 @@
                 </form>
             </dialog>
 
-            @foreach ([['dlgTolak', 'tolak', 'alasan_penolakan', 'Alasan Penolakan'], ['dlgKembali', 'kembalikan', 'catatan', 'Alasan Pengembalian']] as [$id, $aksi, $field, $judul])
-                <dialog id="{{ $id }}">
-                    <form method="POST" action="{{ route('permintaan-dana.' . $aksi, $p->id_permintaan_dana) }}">
-                        @csrf
-                        <h3 class="serif">Alasan Pengembalian / Penolakan
-                            <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
-                        </h3>
-                        <label>Catatan untuk Bidang <em>*</em></label>
-                        <textarea name="{{ $field }}" rows="4" maxlength="2000" placeholder="Tuliskan alasan atau bagian yang perlu diperbaiki..." required></textarea>
-                        <div class="pd-aksi">
-                            <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
-                            <button class="pd-btn pd-utama">Kirim Keputusan</button>
-                        </div>
-                    </form>
-                </dialog>
-            @endforeach
+            <dialog id="dlgTolak">
+                <form method="POST" action="{{ route('permintaan-dana.tolak', $p->id_permintaan_dana) }}" onsubmit="const ta = this.querySelector('textarea[name=alasan_penolakan]'); if (!ta.value.trim()) { ta.setCustomValidity('Alasan penolakan wajib diisi.'); ta.reportValidity(); return false; } ta.setCustomValidity('');">
+                    @csrf
+                    <h3 class="serif">Tolak Permintaan Dana
+                        <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
+                    </h3>
+                    <p>Permintaan dana yang ditolak tidak dapat diproses lebih lanjut. Tuliskan alasan penolakan agar dapat dilihat oleh bidang pengaju.</p>
+                    <div class="pdd-ringkasan">
+                        <div><span>Bidang</span><strong>{{ $p->nama_bidang }}</strong></div>
+                        <div><span>Kegiatan</span><strong>{{ $p->nama_kegiatan }}</strong></div>
+                        <div><span>Nominal</span><strong>Rp {{ number_format((float) $p->nominal, 0, ',', '.') }}</strong></div>
+                    </div>
+                    <label for="alasanPenolakan">Alasan Penolakan <em>*</em></label>
+                    <textarea id="alasanPenolakan" name="alasan_penolakan" rows="4" maxlength="2000" placeholder="Tuliskan alasan penolakan permintaan dana..." oninput="this.setCustomValidity('')" required>{{ old('alasan_penolakan') }}</textarea>
+                    <div class="pd-aksi">
+                        <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
+                        <button type="submit" class="pd-btn pdd-tolak-utama">Tolak Permintaan</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="dlgKembali">
+                <form method="POST" action="{{ route('permintaan-dana.kembalikan', $p->id_permintaan_dana) }}">
+                    @csrf
+                    <h3 class="serif">Alasan Pengembalian
+                        <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
+                    </h3>
+                    <label>Catatan untuk Bidang <em>*</em></label>
+                    <textarea name="catatan" rows="4" maxlength="2000" placeholder="Tuliskan bagian yang perlu diperbaiki..." required></textarea>
+                    <div class="pd-aksi">
+                        <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
+                        <button class="pd-btn pd-utama">Kirim Keputusan</button>
+                    </div>
+                </form>
+            </dialog>
         @endif
     </div>
 
