@@ -198,6 +198,21 @@ class KategoriKeuanganTest extends TestCase
             });
     }
 
+    public function test_kategori_baru_langsung_muncul_di_pilihan_formulir_pengeluaran_sesuai_jenis(): void
+    {
+        $this->simpan($this->dataValid(['nama_kategori' => 'Baru Masuk', 'jenis' => 'masuk']))->assertStatus(201);
+        $this->simpan($this->dataValid(['nama_kategori' => 'Baru Keduanya', 'jenis' => 'keduanya']))->assertStatus(201);
+        $this->simpan($this->dataValid(['nama_kategori' => 'Baru Keluar', 'jenis' => 'keluar']))->assertStatus(201);
+
+        // assertSee jalan baik formulirnya sudah view maupun masih JSON
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.pengeluaran.create'))
+            ->assertOk()
+            ->assertSee('Baru Keluar')
+            ->assertSee('Baru Keduanya')
+            ->assertDontSee('Baru Masuk');
+    }
+
     // ---------- Daftar awal (AC #3) ----------
 
     public function test_daftar_awal_berisi_donasi_dan_biaya_operasional_saja(): void
