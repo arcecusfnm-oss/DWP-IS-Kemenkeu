@@ -169,6 +169,29 @@ class BatalkanPermintaanDanaTest extends TestCase
         ]);
     }
 
+    public function test_status_lainnya_juga_tidak_dapat_dibatalkan(): void
+    {
+        $s = $this->siapkan();
+
+        // Coba satu per satu
+        foreach (['dikembalikan', 'ditolak', 'dicairkan', 'selesai', 'dibatalkan'] as $status) {
+            // Siapkan: permintaan dengan status tersebut
+            $id = $this->buatPermintaan($s);
+            DB::table('permintaan_dana')->where('id_permintaan_dana', $id)->update(['status' => $status]);
+
+            // Jalankan dan cek: ditolak
+            $this->actingAs($s['anggota'])
+                ->postJson(route('permintaan-dana.batalkan', $id))
+                ->assertStatus(409);
+
+            // Cek: status tidak berubah
+            $this->assertDatabaseHas('permintaan_dana', [
+                'id_permintaan_dana' => $id,
+                'status' => $status,
+            ]);
+        }
+    }
+
     public function test_anggota_bidang_tidak_dapat_membatalkan_permintaan_bidang_lain(): void
     {
         $pemilik = $this->siapkan('Pendidikan', 'pemilik_batal001');
