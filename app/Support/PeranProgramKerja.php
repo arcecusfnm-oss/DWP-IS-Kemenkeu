@@ -52,6 +52,10 @@ class PeranProgramKerja
             return 'layouts.penasihat';
         }
 
+        if (strtolower((string) $namaPeran) === 'bendahara') {
+            return 'layouts.bendahara';
+        }
+
         return in_array($namaPeran, self::LIHAT_BIDANG_SENDIRI, true)
             ? 'layouts.bidang'
             : 'layouts.admin';

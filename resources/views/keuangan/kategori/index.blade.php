@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Kategori Transaksi')
 
