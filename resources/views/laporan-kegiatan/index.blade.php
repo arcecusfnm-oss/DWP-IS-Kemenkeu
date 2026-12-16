@@ -259,6 +259,19 @@
         white-space: nowrap;
     }
     .lk-status-kolom { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .lk-status-baris { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lk-badge-baru {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #fff;
+        background: #C8643B;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
     .lk-kurang-tag {
         display: inline-block;
         padding: 2px 8px;
@@ -331,9 +344,9 @@
     .lk-modal-box { width: 100%; max-width: 640px; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border: 2px solid #F4B997; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.18); overflow: hidden; }
     .lk-modal-kirim-box { max-width: 460px; }
     .lk-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #F4B997; background: linear-gradient(135deg, #FDF1EA 0%, #FCE5D8 100%); }
-    .lk-modal-header h3 { margin: 0 0 6px; font-size: 17px; color: #2D221D; }
+    .lk-modal-header h3 { margin: 0 0 6px; font-size: 17px; color: #2D221D; overflow-wrap: anywhere; }
     .lk-kirim-sub { font-size: 12px; color: #7d4328; }
-    .lk-modal-tutup { background: #fff; border: 1px solid #F4B997; border-radius: 8px; font-size: 20px; line-height: 1; color: #C8643B; cursor: pointer; padding: 2px 8px; }
+    .lk-modal-tutup { background: #fff; border: 1px solid #F4B997; border-radius: 8px; font-size: 20px; line-height: 1; color: #C8643B; cursor: pointer; padding: 2px 8px; flex-shrink: 0; }
     .lk-modal-tutup:hover { background: #FDF1EA; }
     .lk-modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: #3B2F2A; background: #FFFCFA; }
     .lk-kirim-teks { margin: 0; line-height: 1.55; font-size: 13px; color: #3B2F2A; }
@@ -346,9 +359,11 @@
     .lk-detail-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #C8643B; }
     .lk-detail-nilai { line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
     .lk-catatan-box { padding: 12px 14px; background: #FDF1EA; border: 1px solid #F4B997; border-radius: 10px; }
-    .lk-catatan-item { padding: 8px 0; border-bottom: 1px dashed #E8C5B0; font-size: 13px; }
+    .lk-catatan-item { padding: 8px 0; border-bottom: 1px dashed #E8C5B0; font-size: 13px; overflow-wrap: anywhere; }
     .lk-catatan-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .lk-catatan-meta { font-size: 11px; color: #7d4328; margin-bottom: 2px; }
+    .lk-catatan-meta { font-size: 11px; color: #7d4328; margin-bottom: 3px; }
+    .lk-catatan-isi { line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .lk-catatan-kosong { font-size: 13px; color: #7d4328; font-style: italic; }
     .lk-modal-footer { padding: 14px 20px; border-top: 1px solid #F4B997; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; background: #FDF1EA; }
     .lk-btn-tutup { padding: 8px 18px; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #C8643B; border: none; border-radius: 8px; cursor: pointer; }
     .lk-btn-tutup:hover { background: #b15430; }
@@ -421,6 +436,17 @@
     const daftarKolomKurang = (data) => kolomWajibKirim
         .filter((k) => String(data[k.kunci] ?? '').trim() === '')
         .map((k) => k.label);
+
+    const punyaCatatanBaru = (item) => {
+        const jumlah = Number(
+            item.catatan_belum_dibaca_count ??
+            item.catatan_belum_dibaca ??
+            item.jumlah_catatan_belum_dibaca ??
+            item.jumlah_catatan_baru ??
+            0
+        );
+        return jumlah > 0 || Boolean(item.ada_catatan_baru || item.catatan_baru);
+    };
 
     const tanggal = (t) => {
         const [y, m, d] = String(t || '').slice(0, 10).split('-');
@@ -638,7 +664,7 @@
             if (!res.ok) throw new Error(data.pesan || 'Detail laporan belum bisa dimuat.');
 
             const l = data.laporan || data;
-            const catatan = data.catatan || [];
+            const catatan = Array.isArray(data.catatan) ? data.catatan : [];
             const isDraf = l.status === 'Draf';
             const kurang = isDraf ? daftarKolomKurang(l) : [];
 
@@ -669,36 +695,54 @@
                 buatDetailItem('Diperiksa Pada', waktu(l.diperiksa_pada))
             );
 
-            if (l.dikembalikan_pada || l.catatan_terakhir || catatan.length) {
-                const box = document.createElement('div');
-                box.className = 'lk-catatan-box';
-                const judulCat = document.createElement('div');
-                judulCat.className = 'lk-detail-label';
-                judulCat.style.marginBottom = '6px';
-                judulCat.textContent = 'Catatan Pemeriksaan / Pengembalian';
-                box.append(judulCat);
+            // Bagian Catatan Sekretariat (selalu tampil sesuai AC 1 & AC 4)
+            const box = document.createElement('div');
+            box.className = 'lk-catatan-box';
+            const judulCat = document.createElement('div');
+            judulCat.className = 'lk-detail-label';
+            judulCat.style.marginBottom = '6px';
+            judulCat.textContent = 'Catatan Sekretariat';
+            box.append(judulCat);
 
-                if (catatan.length) {
-                    catatan.forEach((c) => {
-                        const item = document.createElement('div');
-                        item.className = 'lk-catatan-item';
-                        const meta = document.createElement('div');
-                        meta.className = 'lk-catatan-meta';
-                        meta.textContent = `${c.nama_pembuat || 'Admin'} • ${waktu(c.created_at)}`;
-                        const isi = document.createElement('div');
-                        isi.textContent = c.isi;
-                        item.append(meta, isi);
-                        box.append(item);
-                    });
-                } else if (l.catatan_terakhir) {
+            if (catatan.length) {
+                catatan.forEach((c) => {
+                    const item = document.createElement('div');
+                    item.className = 'lk-catatan-item';
+                    const meta = document.createElement('div');
+                    meta.className = 'lk-catatan-meta';
+                    meta.textContent = `${c.nama_pembuat || 'Sekretariat'} • ${waktu(c.created_at)}`;
                     const isi = document.createElement('div');
-                    isi.textContent = l.catatan_terakhir;
-                    box.append(isi);
+                    isi.className = 'lk-catatan-isi';
+                    isi.textContent = c.isi;
+                    item.append(meta, isi);
+                    box.append(item);
+                });
+            } else if (l.catatan_terakhir) {
+                const item = document.createElement('div');
+                item.className = 'lk-catatan-item';
+                if (l.dikembalikan_pada) {
+                    const meta = document.createElement('div');
+                    meta.className = 'lk-catatan-meta';
+                    meta.textContent = `Sekretariat • ${waktu(l.dikembalikan_pada)}`;
+                    item.append(meta);
                 }
-                frag.append(box);
+                const isi = document.createElement('div');
+                isi.className = 'lk-catatan-isi';
+                isi.textContent = l.catatan_terakhir;
+                item.append(isi);
+                box.append(item);
+            } else {
+                const kosong = document.createElement('div');
+                kosong.className = 'lk-catatan-kosong';
+                kosong.textContent = 'Belum ada catatan';
+                box.append(kosong);
             }
 
+            frag.append(box);
             modalBody.replaceChildren(frag);
+
+            // Segarkan daftar laporan agar penanda 'Baru' langsung hilang setelah laporan dibuka (AC 3)
+            muatDaftar(halamanKini);
         } catch (e) {
             const err = document.createElement('p');
             err.className = 'bidang-kosong';
@@ -743,10 +787,22 @@
                 const statusWrap = document.createElement('div');
                 statusWrap.className = 'lk-status-kolom';
 
+                const statusBaris = document.createElement('div');
+                statusBaris.className = 'lk-status-baris';
+
                 const label = document.createElement('span');
                 label.className = 'lk-status';
                 aturBadgeStatus(label, l.status);
-                statusWrap.append(label);
+                statusBaris.append(label);
+
+                if (punyaCatatanBaru(l)) {
+                    const badgeBaru = document.createElement('span');
+                    badgeBaru.className = 'lk-badge-baru';
+                    badgeBaru.textContent = 'Baru';
+                    statusBaris.append(badgeBaru);
+                }
+
+                statusWrap.append(statusBaris);
 
                 if (kurang.length) {
                     const tagKurang = document.createElement('span');
