@@ -714,10 +714,16 @@ Route::view('/laporan-kegiatan/seluruh-bidang', 'laporan-kegiatan.seluruh-bidang
     ->middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
     ->name('laporan-kegiatan.seluruh-bidang');
 
+// Halaman laporan bidang lain, mode baca (B-054, T-082)
+Route::view('/laporan-kegiatan/bidang-lain', 'laporan-kegiatan.bidang-lain')
+    ->middleware(['auth', NoCache::class])
+    ->name('laporan-kegiatan.bidang-lain');
+
 // Halaman riwayat laporan kegiatan, semua peran yang masuk (B-055, T-125)
 Route::get('/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, 'halamanRiwayat'])
     ->middleware(['auth', NoCache::class])
     ->name('laporan-kegiatan.riwayat');
+    
 // Detail permintaan dana untuk Bendahara
 Route::get('/keuangan/permintaan-dana/{idPermintaan}', [\App\Http\Controllers\DetailPermintaanDanaController::class, 'show'])
     ->whereNumber('idPermintaan')

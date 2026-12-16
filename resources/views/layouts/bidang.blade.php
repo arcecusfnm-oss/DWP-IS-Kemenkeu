@@ -82,8 +82,15 @@
             'label' => 'Laporan Kegiatan',
             'icon' => 'file',
             'href' => 'laporan-kegiatan.index',
-            'route' => 'laporan-kegiatan.index',
+            'route' => ['laporan-kegiatan.index', 'laporan-kegiatan.ubah'],
             'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
+        ],
+        [
+            'label' => 'Laporan Bidang Lain',
+            'icon' => 'list',
+            'href' => 'laporan-kegiatan.bidang-lain',
+            'route' => 'laporan-kegiatan.bidang-lain',
+            'disabled' => false,
         ],
         [
             'label' => 'Permintaan Dana',
@@ -176,7 +183,5 @@
     @include('components.konfirmasi-keluar')
     <script src="{{ asset('js/admin.js') }}"></script>
     @stack('scripts')
-</body>
-
 </body>
 </html>
