@@ -1,8 +1,9 @@
-@extends(optional(auth()->user())->peran === 'Admin' ? 'layouts.admin' : 'layouts.penasihat')
+@extends(auth()->user()?->peran?->nama_peran === 'Admin' ? 'layouts.admin' : 'layouts.penasihat')
 
 @section('title', 'Laporan Kegiatan')
 
 @php
+    $adalahAdmin = auth()->user()?->peran?->nama_peran === 'Admin';
     $daftarBidang = \Illuminate\Support\Facades\DB::table('bidang')
         ->orderBy('nama_bidang')
         ->get(['id_bidang', 'nama_bidang']);
