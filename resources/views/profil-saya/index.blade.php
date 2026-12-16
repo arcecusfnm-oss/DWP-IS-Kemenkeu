@@ -1,4 +1,4 @@
-@extends('layouts.bidang')
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 @section('title', 'Profil Saya')
 
 @section('content')
