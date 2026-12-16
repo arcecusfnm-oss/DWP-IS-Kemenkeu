@@ -718,3 +718,8 @@ Route::view('/laporan-kegiatan/seluruh-bidang', 'laporan-kegiatan.seluruh-bidang
 Route::get('/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, 'halamanRiwayat'])
     ->middleware(['auth', NoCache::class])
     ->name('laporan-kegiatan.riwayat');
+// Detail permintaan dana untuk Bendahara
+Route::get('/keuangan/permintaan-dana/{idPermintaan}', [\App\Http\Controllers\DetailPermintaanDanaController::class, 'show'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.permintaan-dana.show');

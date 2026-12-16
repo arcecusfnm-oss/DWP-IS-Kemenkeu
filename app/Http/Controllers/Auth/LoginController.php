@@ -267,6 +267,7 @@ class LoginController extends Controller
             'Penasihat'        => redirect()->route('penasihat.program-kerja.index'),
             'Pimpinan Bidang',
             'Anggota Bidang'   => redirect()->route('program-kerja.bidang-saya'),
+            'Bendahara' => redirect('/struktur-organisasi'),
             default            => redirect()->route('beranda'),
         };
     }
