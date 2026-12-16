@@ -43,10 +43,11 @@
         </div>
 
         <div class="pl-detail-grid" id="detailGrid"></div>
+        <p id="pesanAksi" class="pl-msg-sukses" role="status" hidden></p>
 
         <div class="pl-aksi-bar">
             <button type="button" class="pl-btn pl-btn-primary" id="btnTandaiDiperiksa">Tandai Diperiksa</button>
-            <button type="button" class="pl-btn pl-btn-warn" id="btnKembalikan">Kembalikan</button>
+            <button type="button" class="pl-btn pl-btn-warn" id="btnKembalikan">Kembalikan ke Bidang</button>
         </div>
 
         <div class="pl-catatan-box" id="kotakCatatanAdmin" hidden>
@@ -65,6 +66,26 @@
             </form>
         </div>
     </div>
+    <dialog class="kb-dialog" id="kbDialog" aria-labelledby="kbJudul">
+    <div class="kb-kepala">
+        <span class="kb-ikon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        </span>
+        <div>
+            <h2 id="kbJudul">Kembalikan laporan ke bidang?</h2>
+            <p class="kb-sub">Status laporan menjadi Dikembalikan dan dapat diubah kembali oleh bidang pengisi.</p>
+        </div>
+    </div>
+
+    <label for="kbAlasan" class="kb-label">Alasan pengembalian</label>
+    <textarea id="kbAlasan" rows="3" maxlength="1000" placeholder="Tulis alasan agar bidang tahu apa yang perlu diperbaiki"></textarea>
+    <p id="kbGalat" class="kb-galat" role="alert" hidden></p>
+
+    <div class="kb-aksi">
+        <button type="button" class="kb-batal" id="kbBatal">Batal</button>
+        <button type="button" class="kb-ya" id="kbYa">Kembalikan</button>
+    </div>
+</dialog>
 </div>
 @endsection
 
@@ -230,6 +251,31 @@
     }
 </style>
 @endpush
+@push('styles')
+<style>
+    .pl-badge-dikembalikan { background: #fff1db; color: #8a5300; }
+
+    .kb-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(480px, calc(100vw - 24px)); box-sizing: border-box; padding: 24px; color: #3a2a22; background: #fff; border: 1px solid #f1d5c7; border-radius: 18px; box-shadow: 0 18px 48px rgba(60, 30, 15, .22); }
+    .kb-dialog::backdrop { background: rgba(40, 20, 10, .45); }
+    .kb-kepala { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #f1d5c7; }
+    .kb-ikon { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fde3d6; color: #8d3812; }
+    .kb-dialog h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+    .kb-sub { margin: 4px 0 0; font-size: 13px; color: #877368; }
+    .kb-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    .kb-dialog textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 14px; border: 1px solid #dfb79f; border-radius: 8px; resize: vertical; }
+    .kb-dialog textarea.kb-invalid { border-color: #b42318; }
+    .kb-galat { margin: 6px 0 0; font-size: 13px; color: #b42318; overflow-wrap: anywhere; }
+    .kb-aksi { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .kb-batal, .kb-ya { padding: 10px 22px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; }
+    .kb-batal { color: #8d3812; background: #fff; border: 1px solid #8d3812; }
+    .kb-ya { color: #fff; background: #8d3812; border: 1px solid #8d3812; }
+    .kb-batal:disabled, .kb-ya:disabled { opacity: .6; cursor: not-allowed; }
+    @media (max-width: 480px) {
+        .kb-dialog { padding: 18px; }
+        .kb-aksi .kb-batal, .kb-aksi .kb-ya { flex: 1; }
+    }
+</style>
+@endpush
 
 @push('scripts')
 <script>
@@ -248,12 +294,19 @@
         const btnKirimCatatan = document.getElementById('btnKirimCatatan');
         const pesanGalatCatatan = document.getElementById('pesanGalatCatatan');
         const pesanSuksesCatatan = document.getElementById('pesanSuksesCatatan');
+        const pesanAksi = document.getElementById('pesanAksi');
+        const dialogKembalikan = document.getElementById('kbDialog');
+        const kbAlasan = document.getElementById('kbAlasan');
+        const kbGalat = document.getElementById('kbGalat');
+        const kbBatal = document.getElementById('kbBatal');
+        const kbYa = document.getElementById('kbYa');
 
         let laporanAktif = null;
 
         function setStatusBadge(status) {
             detailStatus.textContent = status || '-';
             detailStatus.classList.toggle('pl-badge-diperiksa', status === 'Diperiksa');
+            detailStatus.classList.toggle('pl-badge-dikembalikan', status === 'Dikembalikan');
         }
 
         function aturVisibilitasCatatan(status) {
@@ -344,6 +397,7 @@
 
         async function bukaDetail(id) {
             panelDetail.hidden = false;
+            pesanAksi.hidden = true;
             detailJudul.textContent = 'Memuat detail laporan...';
             setStatusBadge('');
             aturVisibilitasCatatan('');
@@ -410,16 +464,41 @@
             }
         });
 
-        btnKembalikan.addEventListener('click', async () => {
+        function resetDialogKembalikan() {
+            kbAlasan.value = '';
+            kbAlasan.classList.remove('kb-invalid');
+            kbGalat.hidden = true;
+            kbYa.disabled = false;
+            kbBatal.disabled = false;
+            kbYa.textContent = 'Kembalikan';
+        }
+
+        btnKembalikan.addEventListener('click', () => {
+            if (!laporanAktif || laporanAktif.status !== 'Terkirim') return;
+            resetDialogKembalikan();
+            dialogKembalikan.showModal();
+            kbAlasan.focus();
+        });
+
+        kbBatal.addEventListener('click', () => dialogKembalikan.close());
+        dialogKembalikan.addEventListener('cancel', (e) => { if (kbYa.disabled) e.preventDefault(); });
+
+        kbYa.addEventListener('click', async () => {
             if (!laporanAktif) return;
-            const alasan = window.prompt('Masukkan alasan pengembalian laporan:');
-            if (alasan === null) return;
-            if (!alasan.trim()) {
-                window.alert('Alasan pengembalian laporan wajib diisi.');
+
+            const alasan = kbAlasan.value.trim();
+            if (!alasan) {
+                kbAlasan.classList.add('kb-invalid');
+                kbGalat.textContent = 'Alasan pengembalian wajib diisi.';
+                kbGalat.hidden = false;
+                kbAlasan.focus();
                 return;
             }
 
-            btnKembalikan.disabled = true;
+            kbYa.disabled = true;
+            kbBatal.disabled = true;
+            kbYa.textContent = 'Memproses...';
+
             try {
                 const res = await fetch(`/api/pemeriksaan-laporan/${laporanAktif.id_laporan_kegiatan}/kembalikan`, {
                     method: 'POST',
@@ -429,19 +508,26 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
                     },
-                    body: JSON.stringify({ catatan: alasan.trim() }),
+                    body: JSON.stringify({ catatan: alasan }),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.pesan || 'Gagal mengembalikan laporan.');
 
+                dialogKembalikan.close();
                 laporanAktif.status = 'Dikembalikan';
                 setStatusBadge('Dikembalikan');
                 aturVisibilitasCatatan('Dikembalikan');
                 btnTandaiDiperiksa.disabled = true;
+                btnKembalikan.disabled = true;
+                pesanAksi.textContent = data.pesan || 'Laporan berhasil dikembalikan.';
+                pesanAksi.hidden = false;
                 muatAntrean();
             } catch (err) {
-                window.alert(err.message || 'Gagal mengembalikan laporan.');
-                btnKembalikan.disabled = false;
+                kbGalat.textContent = err.message || 'Gagal mengembalikan laporan.';
+                kbGalat.hidden = false;
+                kbYa.disabled = false;
+                kbBatal.disabled = false;
+                kbYa.textContent = 'Kembalikan';
             }
         });
 

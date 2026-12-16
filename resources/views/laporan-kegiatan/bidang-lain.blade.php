@@ -31,6 +31,7 @@
                     <select id="lkblFilterStatus" class="lk-filter-select" aria-label="Filter Status">
                         <option value="">Semua Status</option>
                         <option value="Terkirim">Terkirim</option>
+                        <option value="Dikembalikan">Dikembalikan</option>
                         <option value="Diperiksa">Diperiksa</option>
                     </select>
                 </div>
@@ -140,6 +141,7 @@
     }
     .lk-status[data-status="Terkirim"] { background: #e0f1fc; border-color: #b5ddf5; color: #14608c; }
     .lk-status[data-status="Diperiksa"] { background: #c6efbd; border-color: #9edb92; color: #1f5c1a; }
+    .lk-status[data-status="Dikembalikan"] { background: #fdebd8; border-color: #f7cfa6; color: #9a4a12; }
 
     .lk-btn-detail {
         display: inline-flex;
