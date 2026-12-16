@@ -18,13 +18,29 @@
                     </span>
                 </div>
 
-                <a href="{{ route('keuangan.pemasukan.create') }}" class="btn-primary">
-                    + Catat Pemasukan
-                </a>
+                <div class="trx-header-aksi">
+                    {{-- T-151: filter tampilan transaksi batal (default disembunyikan) --}}
+                    <form action="{{ route('keuangan.pemasukan.index') }}" method="GET">
+                        @if (request()->filled('cari'))
+                            <input type="hidden" name="cari" value="{{ request('cari') }}">
+                        @endif
+                        <label class="trx-filter-batal">
+                            <input type="checkbox" name="tampilkan_batal" value="1"
+                                @checked(request()->boolean('tampilkan_batal'))
+                                onchange="this.form.submit()">
+                            Tampilkan transaksi batal
+                        </label>
+                    </form>
+
+                    <a href="{{ route('keuangan.pemasukan.create') }}" class="btn-primary">
+                        + Catat Pemasukan
+                    </a>
+                </div>
             </div>
         </div>
 
-        <x-pesan-konfirmasi :galat="false" />
+        <x-pesan-konfirmasi :galat="false" tutup />
+        <x-pesan-konfirmasi :sukses="false" tutup />
 
         <div class="bidang-card program-daftar-card">
             <div class="program-card-heading">
@@ -34,6 +50,9 @@
                 </div>
 
                 <form action="{{ route('keuangan.pemasukan.index') }}" method="GET" class="program-search">
+                    @if (request()->boolean('tampilkan_batal'))
+                        <input type="hidden" name="tampilkan_batal" value="1">
+                    @endif
                     <input type="search" name="cari" value="{{ request('cari') }}" maxlength="100"
                         placeholder="Cari keterangan..." aria-label="Cari keterangan pemasukan">
                     <button type="submit" aria-label="Cari">Cari</button>
@@ -54,6 +73,7 @@
                             <th>Nominal</th>
                             <th>Jenis</th>
                             <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,8 +86,9 @@
                                     'batal'     => 'Batal',
                                     default     => 'Belum diposting',
                                 };
+                                $bisaHapus = $item->status_posting === 'belum_diposting';
                             @endphp
-                            <tr>
+                            <tr @class(['trx-baris-batal' => $item->status_posting === 'batal'])>
                                 <td>{{ $pemasukan->firstItem() + $index }}</td>
                                 <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('d-m-Y') }}</td>
                                 <td>{{ $item->nama_rekening }}</td>
@@ -75,13 +96,24 @@
                                 <td>{{ $item->nama_bidang ?? '-' }}</td>
                                 <td>{{ $item->nama_kategori ?? '-' }}</td>
                                 <td>{{ $item->nomor_nota ?? '-' }}</td>
-                                <td><strong>Rp {{ number_format($nominalAngka, $desimalItem, ',', '.') }}</strong></td>
+                                <td><strong class="trx-nominal">Rp {{ number_format($nominalAngka, $desimalItem, ',', '.') }}</strong></td>
                                 <td><span class="program-bidang-badge">Masuk</span></td>
-                                <td><span class="program-bidang-badge">{{ $labelStatus }}</span></td>
+                                <td><span class="trx-status" data-status="{{ $item->status_posting }}">{{ $labelStatus }}</span></td>
+                                <td>
+                                    {{-- Tombol Ubah (T-060) dan Posting (T-093) ditaruh di dalam .trx-aksi ini --}}
+                                    <div class="trx-aksi">
+                                        @if ($bisaHapus)
+                                            <button type="button" class="trx-btn trx-btn-hapus"
+                                                data-url="{{ route('keuangan.transaksi.destroy', $item->id_transaksi_keuangan) }}">Hapus</button>
+                                        @else
+                                            <span class="trx-tanpa-aksi">-</span>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="bidang-kosong">
+                                <td colspan="11" class="bidang-kosong">
                                     {{ $pesan ?? 'Belum ada catatan pemasukan.' }}
                                 </td>
                             </tr>
@@ -93,7 +125,7 @@
             @if ($pemasukan->hasPages())
                 <div class="program-pagination">
                     <span>
-                        Menampilkan {{ $pemasukan->firstItem() }}–{{ $pemasukan->lastItem() }}
+                        Menampilkan {{ $pemasukan->firstItem() }}-{{ $pemasukan->lastItem() }}
                         dari {{ $pemasukan->total() }} transaksi
                     </span>
                     {{ $pemasukan->links() }}
@@ -101,4 +133,6 @@
             @endif
         </div>
     </div>
+
+    @include('keuangan.transaksi._aksi')
 @endsection
