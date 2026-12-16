@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    <div class="bidang-alert bidang-alert-sukses" id="lkSukses" role="status" hidden></div>
+    <div class="bidang-alert bidang-alert-sukses" id="lkSukses" role="status" @if (! session('sukses')) hidden @endif>{{ session('sukses') }}</div>
     <div class="bidang-alert" id="lkGalat" role="alert" hidden></div>
 
     <form class="akun-form pk-form" id="lkForm" novalidate
@@ -136,6 +136,8 @@
         </div>
 
         <div class="lk-modal-footer">
+            <a href="#" class="lk-btn-ubah" id="lkModalUbah"
+            data-dasar="{{ url('/laporan-kegiatan') }}" hidden>Ubah</a>
             <button type="button" class="lk-btn-tutup" id="lkModalBtnTutup">Tutup</button>
         </div>
     </div>
@@ -195,6 +197,10 @@
     .lk-modal-footer { padding: 14px 20px; border-top: 1px solid #F4B997; display: flex; justify-content: flex-end; background: #FDF1EA; }
     .lk-btn-tutup { padding: 8px 18px; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #C8643B; border: none; border-radius: 8px; cursor: pointer; }
     .lk-btn-tutup:hover { background: #b15430; }
+    .lk-modal-footer { gap: 8px; }
+    .lk-btn-ubah { padding: 8px 18px; font: inherit; font-size: 13px; font-weight: 600; color: #7d4328; background: #fdf1ea; border: 1px solid #f4b997; border-radius: 8px; text-decoration: none; }
+    .lk-btn-ubah:hover { background: #fbe3d5; }
+    .lk-btn-ubah[hidden] { display: none; }
 </style>
 @endpush
 
@@ -219,6 +225,7 @@
     const modalBody = document.getElementById('lkModalBody');
     const modalTutup = document.getElementById('lkModalTutup');
     const modalBtnTutup = document.getElementById('lkModalBtnTutup');
+    const modalUbah = document.getElementById('lkModalUbah');
 
     let halamanKini = 1;
     let timerSukses;
@@ -311,6 +318,7 @@
     }
 
     async function bukaDetail(id) {
+        modalUbah.hidden = true;
         modalJudul.textContent = 'Detail Laporan Kegiatan';
         modalStatus.textContent = '';
         modalBody.innerHTML = '<p class="bidang-kosong">Memuat detail laporan...</p>';
@@ -325,6 +333,10 @@
 
             modalJudul.textContent = l.judul_kegiatan || 'Detail Laporan Kegiatan';
             modalStatus.textContent = l.status || '-';
+            if (l.status === 'Draf') {
+                modalUbah.href = `${modalUbah.dataset.dasar}/${l.id_laporan_kegiatan}/ubah`;
+                modalUbah.hidden = false;
+            }
 
             const frag = document.createDocumentFragment();
             frag.append(
