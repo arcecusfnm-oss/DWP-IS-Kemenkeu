@@ -386,8 +386,8 @@ class LaporanKegiatanController extends Controller
                     return ['status' => 404, 'pesan' => 'Laporan tidak ditemukan.'];
                 }
 
-                if ($laporan->status !== 'Draf') {
-                    return ['status' => 422, 'pesan' => 'Hanya laporan berstatus Draf yang dapat diubah.'];
+                if (! in_array($laporan->status, ['Draf', 'Dikembalikan'], true)) {
+                    return ['status' => 422, 'pesan' => 'Hanya laporan berstatus Draf atau Dikembalikan yang dapat diubah.'];
                 }
 
                 $kegiatan = DB::table('kegiatan')

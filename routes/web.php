@@ -126,7 +126,7 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
 Route::view('/admin/pemeriksaan-laporan', 'admin.pemeriksaan-laporan.index')
     ->middleware(['auth', 'role:Admin', NoCache::class])
     ->name('admin.pemeriksaan-laporan.index');
-    
+
 // Halaman profil admin (tambahan)
 Route::view('/admin/profil', 'admin.profil')
     ->middleware(['auth', 'role:Admin', NoCache::class])
@@ -728,7 +728,6 @@ Route::view('/laporan-kegiatan/bidang-lain', 'laporan-kegiatan.bidang-lain')
 Route::get('/laporan-kegiatan/riwayat', [LaporanKegiatanController::class, 'halamanRiwayat'])
     ->middleware(['auth', NoCache::class])
     ->name('laporan-kegiatan.riwayat');
-
 // Detail permintaan dana untuk Bendahara
 Route::get('/keuangan/permintaan-dana/{idPermintaan}', [\App\Http\Controllers\DetailPermintaanDanaController::class, 'show'])
     ->whereNumber('idPermintaan')

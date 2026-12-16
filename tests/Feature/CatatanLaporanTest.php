@@ -230,6 +230,31 @@ class CatatanLaporanTest extends TestCase
         );
     }
 
+    public function test_catatan_admin_tampil_ke_pengisi_laporan(): void
+    {
+        // Siapkan: Admin, laporan, dan akun pengisinya
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan();
+        $pengisi = Pengguna::find(
+            DB::table('laporan_kegiatan')->where('id_laporan_kegiatan', $id)->value('dibuat_oleh')
+        );
+
+        // Jalankan: Admin memberi catatan
+        $this->tambahCatatan($admin, $id, 'Mohon lengkapi foto kegiatan.')->assertCreated();
+
+        // Cek: pengisi melihat tanda catatan baru di daftar
+        $this->actingAs($pengisi)
+            ->getJson(route('api.laporan-kegiatan.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.ada_catatan_baru', 1);
+
+        // Cek: isi catatan tampil saat pengisi membuka laporan
+        $this->actingAs($pengisi)
+            ->getJson(route('api.laporan-kegiatan.show', ['id' => $id]))
+            ->assertOk()
+            ->assertJsonPath('catatan.0.isi', 'Mohon lengkapi foto kegiatan.');
+    }
+
     public function test_tamu_tanpa_sesi_ditolak(): void
     {
         $id = $this->buatLaporan();
