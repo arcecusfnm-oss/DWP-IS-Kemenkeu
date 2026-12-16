@@ -471,6 +471,11 @@ Route::get('/api/bidang/{idBidang}', [BidangDetailController::class, 'show'])
     ->middleware(['auth', NoCache::class])
     ->name('api.bidang.show');
 
+Route::get('/bidang/{idBidang}', [\App\Http\Controllers\HalamanBidangController::class, 'show'])
+    ->whereNumber('idBidang')
+    ->middleware(['auth', NoCache::class])
+    ->name('bidang.halaman');
+
 // Beranda/Dasbor bidang (Pimpinan Bidang dan Anggota Bidang)
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::LIHAT_BIDANG_SENDIRI), NoCache::class])
     ->get('/dasbor-bidang', [\App\Http\Controllers\DasborBidangController::class, 'index'])

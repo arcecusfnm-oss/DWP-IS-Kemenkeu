@@ -94,8 +94,7 @@
             <p class="db-sapaan">Selamat datang, <strong>{{ $namaPengguna }}</strong>. Berikut ringkasan kinerja dan kegiatan terbaru hari ini.</p>
         </div>
         <div class="db-baris">
-            {{-- Aktifkan setelah T-169 selesai --}}
-            <a class="db-tombol" aria-disabled="true" title="Segera hadir">Lihat Halaman Bidang ›</a>
+            <a class="db-tombol" href="{{ route('bidang.halaman', auth()->user()->id_bidang) }}">Lihat Halaman Bidang ›</a>
             <form method="GET" action="{{ route('dasbor.bidang') }}">
                 <label class="db-tombol">
                     {{ $svg('kalender') }}
