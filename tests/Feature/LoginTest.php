@@ -158,12 +158,12 @@ class LoginTest extends TestCase
         $this->post('/login', [
             'username' => 'anggota.uji',
             'password' => 'password123',
-        ])->assertRedirect(route('program-kerja.bidang-saya'));
+        ])->assertRedirect(route('dasbor.bidang'));
 
         $this->assertAuthenticated();
 
         // Ikuti halaman tujuan setelah login.
-        $response = $this->get(route('program-kerja.bidang-saya'));
+        $response = $this->get(route('dasbor.bidang'));
 
         $response->assertOk()
             ->assertDontSee('Pesan sukses lama')
