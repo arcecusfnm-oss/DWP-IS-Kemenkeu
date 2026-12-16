@@ -33,7 +33,7 @@
             'label' => 'Dasbor',
             'icon' => 'dashboard',
             'href' => auth()->user()->peran->nama_peran === 'Anggota Bidang' ? 'dasbor.bidang' : '#',
-            'route' => 'dasbor.bidang',
+            'route' => ['dasbor.bidang', 'bidang.halaman'],
             'disabled' => auth()->user()->peran->nama_peran !== 'Anggota Bidang',
         ],
         [
