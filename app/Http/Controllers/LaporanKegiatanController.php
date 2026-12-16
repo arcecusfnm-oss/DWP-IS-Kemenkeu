@@ -341,7 +341,7 @@ class LaporanKegiatanController extends Controller
     }
 
     /**
-     * T-031 (B-059): kirim laporan Draf ke Sekretariat.
+     * T-064 (B-081): ubah laporan Draf.
      */
     public function update(Request $request, int $id)
     {
@@ -351,12 +351,29 @@ class LaporanKegiatanController extends Controller
             return $this->gagal($request, 'Akun Anda belum terhubung dengan bidang.', 403);
         }
 
-        $data = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'id_kegiatan'        => ['required', 'integer'],
             'judul_kegiatan'     => ['nullable', 'string', 'max:255'],
             'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:today'],
             'penjelasan_singkat' => ['nullable', 'string', 'max:' . self::MAKS_PENJELASAN],
-        ])->validate();
+        ], [
+            'id_kegiatan.required'             => 'Pilih kegiatan terlebih dahulu',
+            'id_kegiatan.integer'              => 'Kegiatan tidak valid',
+            'judul_kegiatan.string'            => 'Judul kegiatan tidak valid',
+            'judul_kegiatan.max'               => 'Judul kegiatan maksimal 255 karakter',
+            'tanggal_kegiatan.date_format'     => 'Format tanggal kegiatan tidak valid',
+            'tanggal_kegiatan.before_or_equal' => 'Tanggal kegiatan tidak boleh lebih dari hari ini',
+            'penjelasan_singkat.string'        => 'Penjelasan singkat tidak valid',
+            'penjelasan_singkat.max'           => 'Penjelasan singkat maksimal ' . self::MAKS_PENJELASAN . ' karakter',
+        ]);
+
+        // Form biasa: kembali ke form dengan pesan error di bawah kolom.
+        // Permintaan JSON (API): tetap dibalas error 422 seperti sebelumnya.
+        if ($validator->fails() && ! $request->expectsJson()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $data = $validator->validate();
 
         try {
             $hasil = DB::transaction(function () use ($id, $idBidang, $data) {
@@ -430,7 +447,7 @@ class LaporanKegiatanController extends Controller
             return response()->json(['pesan' => $hasil['pesan']]);
         }
 
-        return redirect()->back()->with('sukses', $hasil['pesan']);
+        return redirect()->route('laporan-kegiatan.index')->with('sukses', $hasil['pesan']);
     }
 
     public function kirim(int $id)
@@ -935,6 +952,46 @@ class LaporanKegiatanController extends Controller
             'foto'    => $foto,
         ]);
     }
+
+    /**
+ * T-065 (B-081): halaman ubah laporan Draf.
+ */
+public function halamanUbah(int $id)
+{
+    $idBidang = $this->idBidangAkun();
+
+    if (! $idBidang) {
+        abort(403, 'Akun Anda belum terhubung dengan bidang.');
+    }
+
+    $laporan = DB::table('laporan_kegiatan')
+        ->where('id_laporan_kegiatan', $id)
+        ->where('id_bidang', $idBidang)
+        ->first();
+
+    // Bukan milik bidang lu atau tidak ada: sama-sama 404
+    if (! $laporan) {
+        abort(404);
+    }
+
+    // Status terkunci: tolak
+    if ($laporan->status !== 'Draf') {
+        abort(403, 'Hanya laporan berstatus Draf yang dapat diubah.');
+    }
+
+    $kegiatan = DB::table('kegiatan')
+        ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
+        ->where('program_kerja.id_bidang', $idBidang)
+        ->where('program_kerja.status', 'Disetujui')
+        ->whereNull('kegiatan.dihapus_pada')
+        ->orderByDesc('kegiatan.tanggal_mulai')
+        ->get(['kegiatan.id_kegiatan', 'kegiatan.nama_kegiatan', 'program_kerja.nama_program']);
+
+    return view('laporan-kegiatan.ubah', [
+        'laporan'  => $laporan,
+        'kegiatan' => $kegiatan,
+    ]);
+}
 
     private function idBidangAkun(): ?int
     {

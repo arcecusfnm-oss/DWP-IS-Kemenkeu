@@ -703,6 +703,12 @@ Route::view('/laporan-kegiatan', 'laporan-kegiatan.index')
     ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
     ->name('laporan-kegiatan.index');
 
+// Halaman ubah laporan Draf (B-081, T-065)
+Route::get('/laporan-kegiatan/{id}/ubah', [LaporanKegiatanController::class, 'halamanUbah'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('laporan-kegiatan.ubah');
+
 // Halaman laporan seluruh bidang mode baca (B-056, T-087): Penasihat dan Admin
 Route::view('/laporan-kegiatan/seluruh-bidang', 'laporan-kegiatan.seluruh-bidang')
     ->middleware(['auth', 'role:Penasihat,Admin', NoCache::class])
