@@ -11,7 +11,7 @@
         <div class="bidang-header">
             <div>
                 <h1>Laporan Kegiatan</h1>
-                <p>Isi laporan kegiatan bidang Anda. Laporan tersimpan sebagai Draf.</p>
+                <p>Isi laporan kegiatan bidang Anda. Laporan dapat disimpan sebagai Draf walau belum semua kolom terisi.</p>
             </div>
         </div>
     </div>
@@ -27,7 +27,7 @@
 
         <div class="akun-form-judul">
             <h2><i></i> Isi Laporan Kegiatan</h2>
-            <span>* Kolom wajib diisi</span>
+            <span>* Kegiatan wajib untuk Draf; kolom lain wajib sebelum dikirim</span>
         </div>
 
         <div class="akun-field" data-field="id_kegiatan">
@@ -37,20 +37,26 @@
                     <option value="">-- Pilih Kegiatan --</option>
                 </select>
             </div>
-            <p class="akun-hint" id="lkKosongKegiatan" hidden>Belum ada kegiatan pada program kerja bidang Anda.</p>
+            <p class="akun-hint" id="lkKosongKegiatan" hidden>Belum ada kegiatan pada program kerja bidang Anda yang Disetujui.</p>
             <p class="akun-error" hidden></p>
         </div>
 
         <div class="akun-field" data-field="judul_kegiatan">
-            <label for="judul_kegiatan"><span data-label="judul_kegiatan">Judul Kegiatan</span> <em>*</em></label>
+            <div class="lk-label-baris">
+                <label for="judul_kegiatan"><span data-label="judul_kegiatan">Judul Kegiatan</span> <em>*</em></label>
+                <span class="lk-tanda-kolom" data-tanda="judul_kegiatan">Belum diisi</span>
+            </div>
             <div class="akun-input">
-                <input type="text" id="judul_kegiatan" name="judul_kegiatan" maxlength="255">
+                <input type="text" id="judul_kegiatan" name="judul_kegiatan" maxlength="255" placeholder="Masukkan judul laporan kegiatan">
             </div>
             <p class="akun-error" hidden></p>
         </div>
 
         <div class="akun-field" data-field="tanggal_kegiatan">
-            <label for="tanggal_kegiatan"><span data-label="tanggal_kegiatan">Tanggal Kegiatan</span> <em>*</em></label>
+            <div class="lk-label-baris">
+                <label for="tanggal_kegiatan"><span data-label="tanggal_kegiatan">Tanggal Kegiatan</span> <em>*</em></label>
+                <span class="lk-tanda-kolom" data-tanda="tanggal_kegiatan">Belum diisi</span>
+            </div>
             <div class="akun-input">
                 <input type="date" id="tanggal_kegiatan" name="tanggal_kegiatan">
             </div>
@@ -58,9 +64,12 @@
         </div>
 
         <div class="akun-field" data-field="penjelasan_singkat">
-            <label for="penjelasan_singkat"><span data-label="penjelasan_singkat">Penjelasan Singkat</span> <em>*</em></label>
+            <div class="lk-label-baris">
+                <label for="penjelasan_singkat"><span data-label="penjelasan_singkat">Penjelasan Singkat</span> <em>*</em></label>
+                <span class="lk-tanda-kolom" data-tanda="penjelasan_singkat">Belum diisi</span>
+            </div>
             <div class="akun-input">
-                <textarea id="penjelasan_singkat" name="penjelasan_singkat" rows="5" maxlength="2000"></textarea>
+                <textarea id="penjelasan_singkat" name="penjelasan_singkat" rows="5" maxlength="2000" placeholder="Tuliskan ringkasan pelaksanaan kegiatan..."></textarea>
             </div>
             <p class="akun-hint" id="lkHitung"></p>
             <p class="akun-error" hidden></p>
@@ -72,7 +81,7 @@
         </div>
 
         <div class="akun-form-aksi">
-            <button type="submit" class="akun-btn-simpan" id="lkSimpan" disabled>Simpan sebagai Draf</button>
+            <button type="submit" class="akun-btn-simpan" id="lkSimpan" disabled>Simpan Draf</button>
         </div>
     </form>
     </div>
@@ -201,8 +210,75 @@
         background-color: #FAD8C5;
     }
 
-    .lk-gulir { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .lk-page, .lk-page .kartu-besar, .lk-page .bidang-card { max-width: 100%; box-sizing: border-box; }
+    .lk-page .akun-input input,
+    .lk-page .akun-input select,
+    .lk-page .akun-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+    .lk-page .akun-input select { text-overflow: ellipsis; }
+
+    /* Penanda Kolom Belum Lengkap pada Form */
+    .lk-label-baris {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+    .lk-label-baris label { margin-bottom: 0; }
+    .lk-tanda-kolom {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 999px;
+        background: #fef3c4;
+        border: 1px solid #f7df86;
+        color: #8a5a00;
+        white-space: nowrap;
+    }
+    .lk-tanda-kolom.is-terisi {
+        background: #e6f4ea;
+        border-color: #b7dfc2;
+        color: #1f5c1a;
+    }
+
+    /* Penanda Sel & Status Belum Lengkap pada Tabel */
+    .lk-gulir { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .lk-aksi-grup { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .lk-sel-kosong {
+        display: inline-block;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #9a4a12;
+        background: #fdebd8;
+        border: 1px dashed #e8a23c;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+    .lk-status-kolom { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .lk-kurang-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #9a4a12;
+        background: #fff5eb;
+        border: 1px solid #f7cfa6;
+        border-radius: 6px;
+        line-height: 1.35;
+    }
+    .lk-peringatan-draf {
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #8a5a00;
+        background: #fef9e6;
+        border: 1px solid #f7df86;
+        border-radius: 10px;
+    }
 
     /* Label Status */
     .lk-status {
@@ -285,6 +361,9 @@
     .lk-btn-ubah[hidden] { display: none; }
 
     @media (max-width: 640px) {
+        .lk-page .akun-form-judul { flex-direction: column; align-items: flex-start; gap: 4px; }
+        .lk-page .akun-form-aksi { display: flex; flex-direction: column; align-items: stretch; }
+        .lk-page .akun-form-aksi .akun-btn-simpan { width: 100%; text-align: center; box-sizing: border-box; }
         .lk-daftar-head { flex-direction: column; align-items: stretch; gap: 10px; }
         .lk-filter-wrap, #lkFilterStatus { width: 100%; min-width: 0; box-sizing: border-box; }
         .lk-modal-backdrop { padding: 10px; }
@@ -303,6 +382,8 @@
     const sukses = document.getElementById('lkSukses');
     const galat = document.getElementById('lkGalat');
     const pilih = document.getElementById('id_kegiatan');
+    const judulInput = document.getElementById('judul_kegiatan');
+    const tanggalInput = document.getElementById('tanggal_kegiatan');
     const penjelasan = document.getElementById('penjelasan_singkat');
     const baris = document.getElementById('lkBaris');
     const halaman = document.getElementById('lkHalaman');
@@ -331,9 +412,19 @@
     let timerSukses;
     let laporanDipilihKirim = null;
 
+    const kolomWajibKirim = [
+        { kunci: 'judul_kegiatan', label: 'Judul Kegiatan' },
+        { kunci: 'tanggal_kegiatan', label: 'Tanggal Kegiatan' },
+        { kunci: 'penjelasan_singkat', label: 'Penjelasan Singkat' },
+    ];
+
+    const daftarKolomKurang = (data) => kolomWajibKirim
+        .filter((k) => String(data[k.kunci] ?? '').trim() === '')
+        .map((k) => k.label);
+
     const tanggal = (t) => {
         const [y, m, d] = String(t || '').slice(0, 10).split('-');
-        return d ? `${d}-${m}-${y}` : '-';
+        return d ? `${d}-${m}-${y}` : '';
     };
 
     const waktu = (w) => {
@@ -355,6 +446,20 @@
             delete el.dataset.status;
         }
     };
+
+    function perbaruiPenandaForm() {
+        [
+            ['judul_kegiatan', judulInput.value],
+            ['tanggal_kegiatan', tanggalInput.value],
+            ['penjelasan_singkat', penjelasan.value],
+        ].forEach(([kunci, nilai]) => {
+            const tanda = form.querySelector(`[data-tanda="${kunci}"]`);
+            if (!tanda) return;
+            const terisi = String(nilai || '').trim() !== '';
+            tanda.textContent = terisi ? 'Terisi' : 'Belum diisi';
+            tanda.classList.toggle('is-terisi', terisi);
+        });
+    }
 
     async function ambil(url, opsi = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...opsi, headers: { Accept: 'application/json', ...(opsi.headers || {}) } });
@@ -390,15 +495,18 @@
             data.kolom.forEach((k) => {
                 const label = form.querySelector(`[data-label="${k.kunci}"]`);
                 if (label) label.textContent = k.label;
+                const def = kolomWajibKirim.find((item) => item.kunci === k.kunci);
+                if (def && k.label) def.label = k.label;
             });
             data.kegiatan.forEach((k) => {
                 pilih.add(new Option(`${k.nama_kegiatan} (${k.nama_program}, ${tanggal(k.tanggal_mulai)})`, k.id_kegiatan));
             });
             penjelasan.maxLength = data.batas_penjelasan;
-            document.getElementById('tanggal_kegiatan').max = data.tanggal_maks;
+            tanggalInput.max = data.tanggal_maks;
             document.getElementById('lkKosongKegiatan').hidden = data.kegiatan.length > 0;
             simpan.disabled = data.kegiatan.length === 0;
             hitung();
+            perbaruiPenandaForm();
         } catch (e) {
             pesan(galat, e.message || 'Formulir belum bisa dimuat.');
         }
@@ -414,7 +522,23 @@
         baris.replaceChildren(tr);
     }
 
-    function buatDetailItem(label, nilai) {
+    function buatSelNilai(nilai, tandaKosong = false) {
+        const td = document.createElement('td');
+        const bersih = String(nilai ?? '').trim();
+        if (bersih !== '') {
+            td.textContent = bersih;
+        } else if (tandaKosong) {
+            const badge = document.createElement('span');
+            badge.className = 'lk-sel-kosong';
+            badge.textContent = 'Belum diisi';
+            td.append(badge);
+        } else {
+            td.textContent = '-';
+        }
+        return td;
+    }
+
+    function buatDetailItem(label, nilai, tandaKosong = false) {
         const wrap = document.createElement('div');
         wrap.className = 'lk-detail-item';
         const lbl = document.createElement('div');
@@ -422,7 +546,17 @@
         lbl.textContent = label;
         const val = document.createElement('div');
         val.className = 'lk-detail-nilai';
-        val.textContent = nilai || '-';
+        const bersih = String(nilai ?? '').trim();
+        if (bersih !== '') {
+            val.textContent = bersih;
+        } else if (tandaKosong) {
+            const badge = document.createElement('span');
+            badge.className = 'lk-sel-kosong';
+            badge.textContent = 'Belum diisi';
+            val.append(badge);
+        } else {
+            val.textContent = '-';
+        }
         wrap.append(lbl, val);
         return wrap;
     }
@@ -431,7 +565,7 @@
         laporanDipilihKirim = laporan;
         kirimNamaJudul.textContent = laporan.judul_kegiatan || '(Tanpa judul)';
         kirimNamaKegiatan.textContent = laporan.nama_kegiatan || '-';
-        kirimTanggal.textContent = tanggal(laporan.tanggal_kegiatan);
+        kirimTanggal.textContent = tanggal(laporan.tanggal_kegiatan) || '-';
         kirimKonfirmasi.disabled = false;
         modalKirim.hidden = false;
     }
@@ -465,6 +599,10 @@
                 tutupModal();
                 pesan(galat, 'Sesi berakhir. Muat ulang halaman lalu coba kembali.');
                 galat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (res.status === 422) {
+                sessionStorage.setItem('lk_galat_ubah', data.pesan || 'Lengkapi kolom wajib sebelum mengirim laporan.');
+                window.location.href = `${modalUbah.dataset.dasar}/${target.id_laporan_kegiatan}/ubah`;
+                return;
             } else if (!res.ok) {
                 tutupModal();
                 pesan(galat, data.pesan || 'Laporan belum bisa dikirim.');
@@ -501,11 +639,13 @@
 
             const l = data.laporan || data;
             const catatan = data.catatan || [];
+            const isDraf = l.status === 'Draf';
+            const kurang = isDraf ? daftarKolomKurang(l) : [];
 
-            modalJudul.textContent = l.judul_kegiatan || 'Detail Laporan Kegiatan';
+            modalJudul.textContent = l.judul_kegiatan || '(Draf Tanpa Judul)';
             aturBadgeStatus(modalStatus, l.status);
 
-            if (l.status === 'Draf') {
+            if (isDraf) {
                 modalUbah.href = `${modalUbah.dataset.dasar}/${l.id_laporan_kegiatan}/ubah`;
                 modalUbah.hidden = false;
                 modalBtnKirim.hidden = false;
@@ -513,10 +653,18 @@
             }
 
             const frag = document.createDocumentFragment();
+
+            if (kurang.length) {
+                const infoKurang = document.createElement('div');
+                infoKurang.className = 'lk-peringatan-draf';
+                infoKurang.textContent = `Draf belum lengkap. Lengkapi dulu kolom berikut sebelum dikirim ke Sekretariat: ${kurang.join(', ')}.`;
+                frag.append(infoKurang);
+            }
+
             frag.append(
                 buatDetailItem('Kegiatan Program Kerja', l.nama_kegiatan),
-                buatDetailItem('Tanggal Kegiatan', tanggal(l.tanggal_kegiatan)),
-                buatDetailItem('Penjelasan Singkat', l.penjelasan_singkat),
+                buatDetailItem('Tanggal Kegiatan', tanggal(l.tanggal_kegiatan), isDraf),
+                buatDetailItem('Penjelasan Singkat', l.penjelasan_singkat, isDraf),
                 buatDetailItem('Dikirim Pada', waktu(l.dikirim_pada)),
                 buatDetailItem('Diperiksa Pada', waktu(l.diperiksa_pada))
             );
@@ -581,22 +729,33 @@
 
             baris.replaceChildren(...data.data.map((l) => {
                 const tr = document.createElement('tr');
-                [
-                    l.judul_kegiatan || '(Tanpa judul)',
-                    l.nama_kegiatan,
-                    tanggal(l.tanggal_kegiatan),
-                    l.penjelasan_singkat || '-',
-                ].forEach((isi) => {
-                    const td = document.createElement('td');
-                    td.textContent = isi;
-                    tr.append(td);
-                });
+                const isDraf = l.status === 'Draf';
+                const kurang = isDraf ? daftarKolomKurang(l) : [];
+
+                tr.append(
+                    buatSelNilai(l.judul_kegiatan, isDraf),
+                    buatSelNilai(l.nama_kegiatan, false),
+                    buatSelNilai(tanggal(l.tanggal_kegiatan), isDraf),
+                    buatSelNilai(l.penjelasan_singkat, isDraf)
+                );
 
                 const tdStatus = document.createElement('td');
+                const statusWrap = document.createElement('div');
+                statusWrap.className = 'lk-status-kolom';
+
                 const label = document.createElement('span');
                 label.className = 'lk-status';
                 aturBadgeStatus(label, l.status);
-                tdStatus.append(label);
+                statusWrap.append(label);
+
+                if (kurang.length) {
+                    const tagKurang = document.createElement('span');
+                    tagKurang.className = 'lk-kurang-tag';
+                    tagKurang.textContent = `Belum lengkap: ${kurang.join(', ')}`;
+                    statusWrap.append(tagKurang);
+                }
+
+                tdStatus.append(statusWrap);
                 tr.append(tdStatus);
 
                 const tdAksi = document.createElement('td');
@@ -610,7 +769,7 @@
                 btnDetail.addEventListener('click', () => bukaDetail(l.id_laporan_kegiatan));
                 aksiGrup.append(btnDetail);
 
-                if (l.status === 'Draf') {
+                if (isDraf) {
                     const btnKirim = document.createElement('button');
                     btnKirim.type = 'button';
                     btnKirim.className = 'lk-btn-kirim-tabel';
@@ -641,6 +800,7 @@
         try {
             const token = form.querySelector('[name="_token"]').value;
             const isian = Object.fromEntries(new FormData(form));
+            const kurangSebelumSimpan = daftarKolomKurang(isian);
             delete isian._token;
 
             const { res, data } = await ambil(form.dataset.simpan, {
@@ -659,7 +819,13 @@
             } else {
                 form.reset();
                 hitung();
-                pesan(sukses, data.pesan);
+                perbaruiPenandaForm();
+
+                const pesanSukses = kurangSebelumSimpan.length
+                    ? `Draf berhasil disimpan. Kolom yang masih perlu dilengkapi sebelum dikirim: ${kurangSebelumSimpan.join(', ')}.`
+                    : (data.pesan || 'Draf berhasil disimpan.');
+                pesan(sukses, pesanSukses);
+                sukses.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 clearTimeout(timerSukses);
                 timerSukses = setTimeout(() => pesan(sukses, ''), 8000);
                 await muatDaftar(1);
@@ -671,7 +837,13 @@
         }
     });
 
-    penjelasan.addEventListener('input', hitung);
+    judulInput.addEventListener('input', perbaruiPenandaForm);
+    tanggalInput.addEventListener('input', perbaruiPenandaForm);
+    tanggalInput.addEventListener('change', perbaruiPenandaForm);
+    penjelasan.addEventListener('input', () => {
+        hitung();
+        perbaruiPenandaForm();
+    });
     filterStatus.addEventListener('change', () => muatDaftar(1));
     sebelum.addEventListener('click', () => muatDaftar(halamanKini - 1));
     lanjut.addEventListener('click', () => muatDaftar(halamanKini + 1));
