@@ -126,6 +126,42 @@ class CatatanLaporanTest extends TestCase
         $this->assertSame($admin->id_pengguna, (int) $catatan->dibuat_oleh);
     }
 
+    public function test_catatan_tepat_2000_karakter_diterima(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan();
+        $isi = str_repeat('A', 2000);
+
+        $this->tambahCatatan($admin, $id, $isi)->assertCreated();
+
+        $isiTersimpan = DB::table('catatan_laporan')
+            ->where('id_laporan_kegiatan', $id)
+            ->value('isi');
+
+        $this->assertSame(2000, mb_strlen($isiTersimpan));
+    }
+
+    public function test_catatan_2001_karakter_ditolak_dengan_pesan_yang_jelas(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan();
+        $isi = str_repeat('A', 2001);
+
+        $this->tambahCatatan($admin, $id, $isi)
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.isi.0',
+                'Catatan laporan maksimal 2000 karakter'
+            );
+
+        $this->assertSame(
+            0,
+            DB::table('catatan_laporan')
+                ->where('id_laporan_kegiatan', $id)
+                ->count()
+        );
+    }
+
     public function test_catatan_dipangkas_dan_dicatat_di_log_tanpa_mencatat_isinya(): void
     {
         $admin = $this->buatPengguna('Admin');

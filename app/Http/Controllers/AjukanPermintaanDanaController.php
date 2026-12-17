@@ -250,11 +250,32 @@ class AjukanPermintaanDanaController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (! $permintaan || (int) $permintaan->id_bidang !== (int) $idBidang) {
+                if (! $permintaan) {
+                    abort(404, 'Permintaan dana tidak ditemukan.');
+                }
+
+                if ((int) $permintaan->id_bidang !== (int) $idBidang) {
+                    Log::warning('Penolakan ubah permintaan dana lintas bidang', [
+                        'pelaku_id' => Auth::id(),
+                        'id_permintaan_dana' => $idPermintaan,
+                        'id_bidang_pelaku' => (int) $idBidang,
+                        'id_bidang_permintaan' => (int) $permintaan->id_bidang,
+                        'status_http' => 404,
+                        'dicatat_pada' => now()->toDateTimeString(),
+                    ]);
+
                     abort(404, 'Permintaan dana tidak ditemukan.');
                 }
 
                 if (! in_array($permintaan->status, ['diajukan', 'dikembalikan'], true)) {
+                    Log::warning('Penolakan ubah permintaan dana karena status terkunci', [
+                        'pelaku_id' => Auth::id(),
+                        'id_permintaan_dana' => $idPermintaan,
+                        'status_permintaan' => $permintaan->status,
+                        'status_http' => 409,
+                        'dicatat_pada' => now()->toDateTimeString(),
+                    ]);
+
                     abort(409, 'Permintaan dana tidak dapat diubah karena statusnya bukan diajukan atau dikembalikan.');
                 }
 
@@ -324,6 +345,9 @@ class AjukanPermintaanDanaController extends Controller
                         'nominal'              => $data['nominal'],
                         'peruntukan'           => $data['peruntukan'],
                         'id_kategori_keuangan' => (int) $data['id_kategori_keuangan'],
+                        'status'                => $permintaan->status === 'dikembalikan'
+                            ? 'diajukan'
+                            : $permintaan->status,
                         'updated_at'            => now(),
                     ]);
 

@@ -74,7 +74,12 @@ class NonaktifkanAkunTest extends TestCase
             ]);
         }
 
-        $this->assertDatabaseCount('sessions', 2);
+        $this->assertSame(
+            2,
+            DB::table('sessions')
+                ->where('user_id', $target->id_pengguna)
+                ->count()
+        );
 
         $this->actingAs($admin)
             ->post(route('admin.akun.nonaktifkan', $target->id_pengguna));

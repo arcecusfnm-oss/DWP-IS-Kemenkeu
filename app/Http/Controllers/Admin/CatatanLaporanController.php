@@ -17,10 +17,11 @@ class CatatanLaporanController extends Controller
     public function store(Request $request, int $id)
     {
         $data = $request->validate([
-            'isi' => ['required', 'string'],
+            'isi' => ['required', 'string', 'max:2000'],
         ], [
             'isi.required' => 'Catatan laporan wajib diisi.',
             'isi.string'   => 'Catatan laporan tidak valid.',
+            'isi.max'      => 'Catatan laporan maksimal 2000 karakter',
         ]);
 
         $isi = trim($data['isi']);

@@ -143,6 +143,24 @@ class UbahPermintaanDanaTest extends TestCase
         $this->pastikanTidakBerubah();
     }
 
+    public function test_status_dikembalikan_menjadi_diajukan_setelah_diubah(): void
+    {
+        DB::table('permintaan_dana')
+            ->where('id_permintaan_dana', $this->idPermintaan)
+            ->update(['status' => 'dikembalikan']);
+
+        $this->ubah()
+            ->assertOk()
+            ->assertJsonPath('pesan', 'Permintaan dana berhasil diubah.');
+
+        $this->assertDatabaseHas('permintaan_dana', [
+            'id_permintaan_dana' => $this->idPermintaan,
+            'status' => 'diajukan',
+            'nomor_nota' => 'NOTA-BARU',
+            'nominal' => 250000,
+        ]);
+    }
+
     // ---------- Validasi ----------
 
     public function test_kolom_wajib_kosong_ditolak(): void

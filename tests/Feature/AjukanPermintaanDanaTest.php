@@ -486,7 +486,7 @@ class AjukanPermintaanDanaTest extends TestCase
 
         $this->assertDatabaseHas('permintaan_dana', [
             'id_permintaan_dana' => $id,
-            'status' => 'dikembalikan',
+            'status' => 'diajukan',
             'nomor_nota' => 'NOTA-SETELAH-KEMBALI',
         ]);
     }
