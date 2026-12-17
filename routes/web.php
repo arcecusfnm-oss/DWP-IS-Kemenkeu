@@ -267,6 +267,11 @@ Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
     ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
     ->name('keuangan.laporan.index');
 
+// Form ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-011)
+Route::get('/permintaan-dana/tambah', [AjukanPermintaanDanaController::class, 'create'])
+    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->name('permintaan-dana.create');
+
 // Ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-010)
 Route::post('/permintaan-dana', [AjukanPermintaanDanaController::class, 'store'])
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
@@ -277,11 +282,6 @@ Route::post('/permintaan-dana/{idPermintaan}/batalkan', [BatalkanPermintaanDanaC
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
     ->name('permintaan-dana.batalkan');
-
-Route::put('/permintaan-dana/{idPermintaan}', [AjukanPermintaanDanaController::class, 'update'])
-    ->whereNumber('idPermintaan')
-    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
-    ->name('permintaan-dana.update');
 
 Route::put('/permintaan-dana/{idPermintaan}', [AjukanPermintaanDanaController::class, 'update'])
     ->whereNumber('idPermintaan')
@@ -625,7 +625,9 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
             ->name('show');
         Route::post('/', [LaporanKegiatanController::class, 'store'])->name('store');
         Route::put('/{id}', [LaporanKegiatanController::class, 'update'])
-            ->whereNumber('id')->name('update');
+            ->whereNumber('id')
+            ->middleware('role:Anggota Bidang')
+            ->name('update');
 
         Route::post('/{id}/kirim', [LaporanKegiatanController::class, 'kirim'])
             ->whereNumber('id')

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -79,6 +80,21 @@ class PengeluaranTest extends TestCase
             'id_kategori_keuangan' => $this->idKategori,
             'nomor_nota' => 'NOTA-T026-001',
         ], $ubah);
+    }
+
+    public function test_bendahara_dapat_membuka_form_pengeluaran(): void
+    {
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.pengeluaran.create'))
+            ->assertOk()
+            ->assertSee('Catat Pengeluaran')
+            ->assertSee('Informasi Pengeluaran')
+            ->assertSee('name="tanggal"', false)
+            ->assertSee('name="id_rekening"', false)
+            ->assertSee('name="nominal"', false)
+            ->assertSee('name="keterangan"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('Simpan Pengeluaran');
     }
 
     public function test_bendahara_berhasil_mencatat_pengeluaran(): void
@@ -196,4 +212,91 @@ class PengeluaranTest extends TestCase
 
         $this->assertDatabaseCount('transaksi_keuangan', 0);
     }
+
+    // ---------- Autentikasi (AC) ----------
+
+    public function test_pengeluaran_tanpa_session_ditolak(): void
+    {
+        $this->postJson(route('keuangan.pengeluaran.store'), $this->dataValid())
+            ->assertUnauthorized();
+
+        $this->assertDatabaseCount('transaksi_keuangan', 0);
+    }
+
+    // ---------- Logging (AC) ----------
+
+    public function test_pencatatan_pengeluaran_tercatat_di_log_tanpa_data_sensitif(): void
+    {
+        Log::spy();
+
+        $respons = $this->actingAs($this->bendahara)
+            ->postJson(route('keuangan.pengeluaran.store'), $this->dataValid([
+                'keterangan' => 'Rahasia pembayaran vendor',
+                'nominal' => 987654,
+            ]));
+
+        $respons->assertCreated();
+
+        $idTransaksi = $respons->json('id_transaksi_keuangan');
+        $idPelaku = (int) $this->bendahara->id_pengguna;
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function ($pesan, $konteks = []) use ($idTransaksi, $idPelaku) {
+                return $pesan === 'Pengeluaran organisasi dicatat'
+                    && (int) ($konteks['pelaku_id'] ?? 0) === $idPelaku
+                    && (int) ($konteks['id_transaksi_keuangan'] ?? 0) === (int) $idTransaksi
+                    && ($konteks['peran'] ?? null) === 'Bendahara'
+                    && isset($konteks['dicatat_pada'])
+                    && ! array_key_exists('nominal', $konteks)
+                    && ! array_key_exists('keterangan', $konteks)
+                    && ! str_contains(json_encode($konteks), 'Rahasia pembayaran vendor')
+                    && ! str_contains(json_encode($konteks), '987654');
+            })
+            ->once();
+    }
+
+    // ---------- CSRF ----------
+
+    public function test_pengeluaran_tanpa_token_csrf_ditolak(): void
+    {
+        // CSRF dilewati otomatis saat env testing, aktifkan dengan env local.
+        $this->app['env'] = 'local';
+
+        $this->actingAs($this->bendahara)
+            ->post(route('keuangan.pengeluaran.store'), $this->dataValid())
+            ->assertStatus(419);
+
+        $this->assertDatabaseCount('transaksi_keuangan', 0);
+    }
+
+    public function test_pengeluaran_dengan_token_csrf_salah_ditolak(): void
+    {
+        $this->app['env'] = 'local';
+
+        $this->actingAs($this->bendahara)
+            ->withSession(['_token' => 'token-benar'])
+            ->post(
+                route('keuangan.pengeluaran.store'),
+                $this->dataValid(['_token' => 'token-salah'])
+            )
+            ->assertStatus(419);
+
+        $this->assertDatabaseCount('transaksi_keuangan', 0);
+    }
+
+    public function test_pengeluaran_dengan_token_csrf_benar_diterima(): void
+    {
+        $this->app['env'] = 'local';
+
+        $this->actingAs($this->bendahara)
+            ->withSession(['_token' => 'token-benar'])
+            ->post(
+                route('keuangan.pengeluaran.store'),
+                $this->dataValid(['_token' => 'token-benar'])
+            )
+            ->assertRedirect(route('keuangan.pengeluaran.index'));
+
+        $this->assertDatabaseCount('transaksi_keuangan', 1);
+    }
+
 }

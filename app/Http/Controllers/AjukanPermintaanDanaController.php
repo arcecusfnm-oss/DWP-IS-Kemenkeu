@@ -28,6 +28,49 @@ class AjukanPermintaanDanaController extends Controller
 {
     private const AKSI_LOG = 'ajukan_permintaan_dana';
 
+    /** T-011 (B-061): halaman formulir pengajuan permintaan dana. */
+    public function create(Request $request)
+    {
+        $idBidang = DB::table('pengguna')
+            ->where('id_pengguna', Auth::id())
+            ->whereNull('dihapus_pada')
+            ->value('id_bidang');
+
+        if (! $idBidang) {
+            abort(403, 'Akun Anda belum terhubung dengan bidang.');
+        }
+
+        $daftarKegiatan = DB::table('kegiatan as k')
+            ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+            ->where('pk.id_bidang', $idBidang)
+            ->where('pk.status', 'Disetujui')
+            ->whereNull('k.dihapus_pada')
+            ->whereNull('pk.dihapus_pada')
+            ->orderBy('pk.nama_program')
+            ->orderBy('k.nama_kegiatan')
+            ->get([
+                'k.id_kegiatan',
+                'k.nama_kegiatan',
+                'pk.nama_program',
+            ]);
+
+        $daftarKategori = DB::table('kategori_keuangan')
+            ->where('aktif', true)
+            ->whereIn('jenis', ['keluar', 'keduanya'])
+            ->orderBy('nama_kategori')
+            ->get(['id_kategori_keuangan', 'nama_kategori']);
+
+        $namaBidang = DB::table('bidang')
+            ->where('id_bidang', $idBidang)
+            ->value('nama_bidang');
+
+        return view('permintaan-dana.tambah', [
+            'daftarKegiatan' => $daftarKegiatan,
+            'daftarKategori' => $daftarKategori,
+            'namaBidang' => $namaBidang,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $idBidang = DB::table('pengguna')
@@ -88,7 +131,12 @@ class AjukanPermintaanDanaController extends Controller
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                 ->where('kegiatan.id_kegiatan', (int) $data['id_kegiatan'])
                 ->whereNull('kegiatan.dihapus_pada')
-                ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang']);
+                ->whereNull('program_kerja.dihapus_pada')
+                ->first([
+                    'kegiatan.id_kegiatan',
+                    'program_kerja.id_bidang',
+                    'program_kerja.status as status_program',
+                ]);
         } catch (QueryException $e) {
             Log::error('Gagal memuat kegiatan untuk permintaan dana', [
                 'pelaku_id'    => Auth::id(),
@@ -113,6 +161,12 @@ class AjukanPermintaanDanaController extends Controller
             ]);
 
             abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        if ($kegiatan->status_program !== 'Disetujui') {
+            throw ValidationException::withMessages([
+                'id_kegiatan' => 'Kegiatan hanya dapat diajukan dari program kerja yang telah Disetujui.',
+            ]);
         }
 
         try {

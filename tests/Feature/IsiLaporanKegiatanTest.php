@@ -771,6 +771,34 @@ class IsiLaporanKegiatanTest extends TestCase
         ]);
     }
 
+    public function test_pimpinan_bidang_tidak_dapat_mengubah_laporan_draf(): void
+    {
+        $bidang = $this->buatBidang('Bidang Update Pimpinan');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'update_pimpinan_anggota');
+        $pimpinan = $this->buatPengguna('Pimpinan Bidang', $bidang, 'update_pimpinan');
+
+        $kegiatan = $this->buatKegiatan(
+            $this->buatProgram($bidang, $anggota->id_pengguna),
+            $anggota->id_pengguna
+        );
+
+        $id = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated()->json('id_laporan_kegiatan');
+
+        $this->actingAs($pimpinan)
+            ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
+                'id_kegiatan' => $kegiatan,
+                'judul_kegiatan' => 'Judul Diubah Pimpinan',
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $id,
+            'status' => 'Draf',
+        ]);
+    }
+
     public function test_laporan_terkirim_tidak_dapat_diubah(): void
     {
         $bidang = $this->buatBidang('Bidang Update Terkirim');
