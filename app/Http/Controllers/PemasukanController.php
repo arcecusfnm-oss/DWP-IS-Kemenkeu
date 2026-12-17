@@ -32,6 +32,7 @@ class PemasukanController extends Controller
                 ->join('rekening', 'rekening.id_rekening', '=', 'transaksi_keuangan.id_rekening')
                 ->leftJoin('bidang', 'bidang.id_bidang', '=', 'transaksi_keuangan.id_bidang')
                 ->leftJoin('kategori_keuangan', 'kategori_keuangan.id_kategori_keuangan', '=', 'transaksi_keuangan.id_kategori_keuangan')
+                ->leftJoin('pengguna as pemosting', 'pemosting.id_pengguna', '=', 'transaksi_keuangan.diposting_oleh')
                 ->where('transaksi_keuangan.jenis', 'masuk')
                 ->whereNull('transaksi_keuangan.dihapus_pada')
                 ->when(! $request->boolean('tampilkan_batal'), function ($query) {
@@ -56,6 +57,8 @@ class PemasukanController extends Controller
                     'kategori_keuangan.id_kategori_keuangan',
                     'kategori_keuangan.nama_kategori',
                     'transaksi_keuangan.status_pembayaran',
+                    'transaksi_keuangan.diposting_pada',
+                    'pemosting.nama_lengkap as nama_pemosting',
                 ])
                 ->orderByDesc('transaksi_keuangan.tanggal')
                 ->orderByDesc('transaksi_keuangan.id_transaksi_keuangan')

@@ -30,6 +30,7 @@ class PengeluaranController extends Controller
                 ->join('rekening as r', 'r.id_rekening', '=', 't.id_rekening')
                 ->leftJoin('bidang as b', 'b.id_bidang', '=', 't.id_bidang')
                 ->leftJoin('kategori_keuangan as k', 'k.id_kategori_keuangan', '=', 't.id_kategori_keuangan')
+                ->leftJoin('pengguna as pemosting', 'pemosting.id_pengguna', '=', 't.diposting_oleh')
                 ->where('t.jenis', 'keluar')
                 ->whereNull('t.dihapus_pada')
                 ->when(! $request->boolean('tampilkan_batal'), function ($query) {
@@ -45,6 +46,7 @@ class PengeluaranController extends Controller
                     'r.id_rekening', 'r.nama_rekening',
                     'b.id_bidang', 'b.nama_bidang',
                     'k.id_kategori_keuangan', 'k.nama_kategori',
+                    't.diposting_pada', 'pemosting.nama_lengkap as nama_pemosting',
                 ])
                 ->orderByDesc('t.tanggal')
                 ->orderByDesc('t.id_transaksi_keuangan')

@@ -71,8 +71,11 @@
                             <th>Kategori</th>
                             <th>Nomor Nota</th>
                             <th>Nominal</th>
+                            <th>Status Pembayaran</th>
                             <th>Jenis</th>
                             <th>Status</th>
+                            <th>Pemosting</th>
+                            <th>Waktu Posting</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -97,12 +100,24 @@
                                 <td>{{ $item->nama_kategori ?? '-' }}</td>
                                 <td>{{ $item->nomor_nota ?? '-' }}</td>
                                 <td><strong class="trx-nominal">Rp {{ number_format($nominalAngka, $desimalItem, ',', '.') }}</strong></td>
+                                <td>
+                                    <span class="trx-status" data-status-pembayaran="{{ $item->status_pembayaran }}">
+                                        {{ $item->status_pembayaran === 'lunas' ? 'Lunas' : 'Belum Lunas' }}
+                                    </span>
+                                </td>
                                 <td><span class="program-bidang-badge">Masuk</span></td>
                                 <td><span class="trx-status" data-status="{{ $item->status_posting }}">{{ $labelStatus }}</span></td>
+                                <td>{{ $item->nama_pemosting ?? '-' }}</td>
                                 <td>
-                                    {{-- Tombol Ubah (T-060) dan Posting (T-093) ditaruh di dalam .trx-aksi ini --}}
+                                    {{ $item->diposting_pada ? \Carbon\Carbon::parse($item->diposting_pada)->format('d-m-Y H:i') : '-' }}
+                                </td>
+                                <td>
                                     <div class="trx-aksi">
-                                        @if ($bisaHapus)
+                                        @if ($bisaHapus && auth()->user()?->peran?->nama_peran === 'Bendahara')
+                                            @if ($item->status_pembayaran === 'lunas')
+                                                <button type="button" class="trx-btn trx-btn-posting"
+                                                    data-url="{{ route('keuangan.transaksi.posting', $item->id_transaksi_keuangan) }}">Posting</button>
+                                            @endif
                                             <button type="button" class="trx-btn trx-btn-hapus"
                                                 data-url="{{ route('keuangan.transaksi.destroy', $item->id_transaksi_keuangan) }}">Hapus</button>
                                         @else
@@ -113,7 +128,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="bidang-kosong">
+                                <td colspan="14" class="bidang-kosong">
                                     {{ $pesan ?? 'Belum ada catatan pemasukan.' }}
                                 </td>
                             </tr>

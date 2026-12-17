@@ -15,6 +15,20 @@
     </form>
 </dialog>
 
+{{-- T-093: dialog konfirmasi posting transaksi. --}}
+<dialog class="trx-dialog" id="trxPostingDialog" aria-labelledby="trxPostingJudul">
+    <h2 id="trxPostingJudul">Posting transaksi?</h2>
+    <p>Transaksi akan dikunci sebagai transaksi yang sudah diposting ke laporan keuangan.</p>
+
+    <form method="POST" id="trxPostingForm">
+        @csrf
+        <div class="trx-dialog-aksi">
+            <button type="button" class="trx-dialog-batal" id="trxPostingBatal">Batal</button>
+            <button type="submit" class="trx-dialog-posting" id="trxPostingYa">Ya, Posting</button>
+        </div>
+    </form>
+</dialog>
+
 <style>
    .trx-header-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .trx-header-aksi form { margin: 0; }
@@ -68,6 +82,9 @@
     .trx-btn { padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; white-space: nowrap; }
     .trx-btn-hapus { color: #fff; background: #8d3812; border: 1px solid #8d3812; }
     .trx-btn-hapus:hover { background: #762d0d; border-color: #762d0d; }
+
+    .trx-btn-posting { color: #fff; background: #256b36; border: 1px solid #256b36; }
+    .trx-btn-posting:hover { background: #1d542a; border-color: #1d542a; }
     .trx-tanpa-aksi { color: #8a8a8a; }
 
     .trx-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(420px, calc(100vw - 24px)); box-sizing: border-box; padding: 24px; color: #3a2a22; background: #fff; border: 1px solid #f1d5c7; border-radius: 16px; box-shadow: 0 18px 48px rgba(60, 30, 15, .22); }
@@ -78,7 +95,8 @@
     .trx-dialog-batal, .trx-dialog-hapus { padding: 10px 22px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; }
     .trx-dialog-batal { color: #8d3812; background: #fff; border: 1px solid #8d3812; }
     .trx-dialog-hapus { color: #fff; background: #8d3812; border: 1px solid #8d3812; }
-    .trx-dialog-batal:disabled, .trx-dialog-hapus:disabled { opacity: .6; cursor: not-allowed; }
+    .trx-dialog-posting { padding: 10px 22px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; cursor: pointer; color: #fff; background: #256b36; border: 1px solid #256b36; }
+    .trx-dialog-batal:disabled, .trx-dialog-hapus:disabled, .trx-dialog-posting:disabled { opacity: .6; cursor: not-allowed; }
     @media (max-width: 480px) {
         .trx-dialog { padding: 18px; }
         .trx-dialog-aksi .trx-dialog-batal, .trx-dialog-aksi .trx-dialog-hapus { flex: 1; }
@@ -87,6 +105,32 @@
 
 <script>
     (() => {
+        const postingDialog = document.getElementById('trxPostingDialog');
+        const postingForm = document.getElementById('trxPostingForm');
+        const postingYa = document.getElementById('trxPostingYa');
+        const postingBatal = document.getElementById('trxPostingBatal');
+
+        document.querySelectorAll('.trx-btn-posting').forEach((tombol) => {
+            tombol.addEventListener('click', () => {
+                postingForm.action = tombol.dataset.url;
+                postingYa.disabled = false;
+                postingYa.textContent = 'Ya, Posting';
+                postingBatal.disabled = false;
+                postingDialog.showModal();
+            });
+        });
+
+        postingBatal.addEventListener('click', () => postingDialog.close());
+        postingDialog.addEventListener('cancel', (e) => {
+            if (postingYa.disabled) e.preventDefault();
+        });
+
+        postingForm.addEventListener('submit', () => {
+            postingYa.disabled = true;
+            postingBatal.disabled = true;
+            postingYa.textContent = 'Memproses...';
+        });
+
         const dialog = document.getElementById('trxHapusDialog');
         const form = document.getElementById('trxHapusForm');
         const ya = document.getElementById('trxHapusYa');

@@ -68,6 +68,7 @@ class AjukanPermintaanDanaTest extends TestCase
             'tempat'          => 'Aula Kemenkeu',
             'anggaran'        => 5000000,
             'keterangan'      => null,
+            'status'          => 'Disetujui',
             'dibuat_oleh'     => $dibuatOleh,
             'created_at'      => now(),
             'updated_at'      => now(),
@@ -583,6 +584,39 @@ class AjukanPermintaanDanaTest extends TestCase
             'id_permintaan_dana' => $idKedua,
             'nomor_nota' => 'NOTA-002',
         ]);
+    }
+
+
+    public function test_halaman_form_pengajuan_dana_menampilkan_kegiatan_program_disetujui(): void
+    {
+        $s = $this->siapkan();
+
+        $this->actingAs($s['anggota'])
+            ->get(route('permintaan-dana.create'))
+            ->assertOk()
+            ->assertViewIs('permintaan-dana.tambah')
+            ->assertSee('Ajukan Permintaan Dana')
+            ->assertSee('Workshop Manajemen Keuangan')
+            ->assertSee('name="_token"', false);
+    }
+
+    public function test_pengajuan_dari_program_yang_belum_disetujui_ditolak(): void
+    {
+        $s = $this->siapkan();
+
+        $idProgram = DB::table('kegiatan')
+            ->where('id_kegiatan', $s['kegiatan'])
+            ->value('id_program_kerja');
+
+        DB::table('program_kerja')
+            ->where('id_program_kerja', $idProgram)
+            ->update(['status' => 'Diajukan']);
+
+        $this->kirimJson($s['anggota'], $this->dataValid($s))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['id_kegiatan']);
+
+        $this->assertSame(0, DB::table('permintaan_dana')->count());
     }
 
 }

@@ -385,7 +385,15 @@
                 <h1 class="pd-title serif">Permintaan Dana Bidang Saya</h1>
                 <span class="pd-bidang-pill">{{ $namaBidang ?? '-' }}</span>
             </div>
-            <span class="pd-live-note" id="infoPollingStatus">Status diperbarui otomatis tiap 15 detik</span>
+            <div class="pd-header-actions" style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+                <span class="pd-live-note" id="infoPollingStatus">Status diperbarui otomatis tiap 15 detik</span>
+                @if ($bisaUbah)
+                    <a href="{{ route('permintaan-dana.create') }}"
+                       style="display:inline-flex;align-items:center;justify-content:center;padding:.65rem 1rem;border-radius:10px;background:#9a4c24;color:#fff;text-decoration:none;font-size:.875rem;font-weight:600;">
+                        + Ajukan Permintaan Dana
+                    </a>
+                @endif
+            </div>
         </div>
     </div>
 
