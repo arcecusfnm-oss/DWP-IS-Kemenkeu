@@ -56,7 +56,7 @@
                 <label for="inputCatatanAdmin" style="display:block; font-size:13px; margin-bottom:6px;">
                     Isi Catatan (minimal 1 karakter)
                 </label>
-                <textarea id="inputCatatanAdmin" name="isi" rows="3"
+                <textarea id="inputCatatanAdmin" name="isi" maxlength="2000" rows="3"
                     placeholder="Tuliskan catatan umpan balik untuk laporan yang sudah diperiksa..."></textarea>
                 <div class="pl-aksi-bar">
                     <button type="submit" class="pl-btn pl-btn-primary" id="btnKirimCatatan">Simpan Catatan</button>
