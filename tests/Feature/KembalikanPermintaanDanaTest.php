@@ -316,7 +316,9 @@ class KembalikanPermintaanDanaTest extends TestCase
 
     public function test_permintaan_tidak_ditemukan_mengembalikan_404(): void
     {
-        $this->kembalikan($this->bendahara(), 99999)->assertNotFound();
+        $this->kembalikan($this->bendahara(), 99999)
+            ->assertNotFound()
+            ->assertJson(['pesan' => 'Permintaan dana tidak ditemukan.']);
     }
 
     // ---------- 5. Peran dan sesi ----------
