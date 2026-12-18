@@ -965,8 +965,8 @@ class LaporanKegiatanController extends Controller
         ]);
     }
 
-    /**
- * T-065 (B-081): halaman ubah laporan Draf.
+/**
+ * T-065 (B-081): halaman ubah laporan Draf dan Dikembalikan.
  */
 public function halamanUbah(int $id)
 {
