@@ -212,6 +212,7 @@ class StatusPermintaanDanaController extends Controller
             $daftarKegiatan = DB::table('kegiatan as k')
                 ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
                 ->where('pk.id_bidang', $idBidang)
+                ->where('pk.status', 'Disetujui')
                 ->whereNull('k.dihapus_pada')
                 ->whereNull('pk.dihapus_pada')
                 ->orderBy('k.nama_kegiatan')

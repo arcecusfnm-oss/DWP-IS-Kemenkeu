@@ -20,7 +20,7 @@
 <style>
     .ubah-container {
         padding: 1.5rem 2rem 2.25rem;
-        max-width: 1280px;
+        max-width: 1200px;
         margin: 0 auto;
         box-sizing: border-box;
     }
@@ -47,11 +47,17 @@
     }
     .ubah-card {
         background: #ffffff;
-        border-radius: 16px;
-        padding: 1.45rem 1.75rem;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-        border: 1px solid #f1e4dc;
-        margin-bottom: 1.15rem;
+        border-radius: 14px;
+        padding: 1.5rem 1.75rem;
+        border: 1px solid #e7dad1;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    .ubah-header-card {
+        background: #fcf5ef;
+        border-color: #eadad0;
+        padding: 1.35rem 1.65rem;
+        margin-bottom: 1.05rem;
     }
     .ubah-header-row {
         display: flex;
@@ -60,47 +66,64 @@
         gap: 1rem;
         flex-wrap: wrap;
     }
+    .ubah-header-text {
+        min-width: 0;
+    }
     .ubah-title {
-        font-size: 1.6rem;
+        font-size: 1.65rem;
         font-weight: 700;
-        color: #2b1d14;
+        line-height: 1.2;
+        color: #24140d;
         margin: 0;
     }
     .ubah-subtitle {
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         color: #7c6b60;
         margin: 0.3rem 0 0;
+        overflow-wrap: anywhere;
     }
     .ubah-badge {
-        display: inline-block;
-        padding: 0.3rem 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.28rem 0.9rem;
         border-radius: 9999px;
         font-size: 0.78rem;
         font-weight: 600;
         white-space: nowrap;
+        border: 1px solid transparent;
     }
-    .ubah-badge-diajukan { background: #e0e7ff; color: #3730a3; }
-    .ubah-badge-dikembalikan { background: #fde6d8; color: #9a3412; }
+    .ubah-badge-diajukan {
+        background: #eef2ff;
+        color: #3730a3;
+        border-color: #c7d2fe;
+    }
+    .ubah-badge-dikembalikan {
+        background: #fdebd9;
+        color: #9a3412;
+        border-color: #f0be96;
+    }
     .ubah-catatan-banner {
-        background: #fff8f3;
-        border: 1px solid #f1d8c8;
-        border-radius: 14px;
-        padding: 0.9rem 1.25rem;
+        background: #fdf7f2;
+        border: 1px solid #ecdccd;
+        border-radius: 12px;
+        padding: 0.8rem 1.15rem;
         margin-bottom: 1.15rem;
         display: flex;
         align-items: flex-start;
         gap: 0.65rem;
-        font-size: 0.86rem;
-        color: #4a2e1f;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: #8c4a27;
+        overflow-wrap: anywhere;
     }
     .ubah-catatan-icon {
-        color: #b45309;
+        color: #c25e1e;
         flex-shrink: 0;
-        margin-top: 0.08rem;
+        margin-top: 0.1rem;
     }
     .ubah-catatan-label {
         font-weight: 700;
-        color: #9a3412;
+        color: #7c3512;
     }
     .ubah-alert {
         padding: 0.9rem 1.15rem;
@@ -130,121 +153,157 @@
     }
     .ubah-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 310px;
+        grid-template-columns: minmax(0, 1fr) 295px;
         gap: 1.25rem;
         align-items: start;
     }
     .ubah-section-title {
         font-size: 1.12rem;
         font-weight: 700;
-        color: #2b1d14;
+        color: #24140d;
         margin: 0 0 1.2rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid #efe4dc;
     }
     .ubah-row-2 {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.1rem;
+        margin-bottom: 1.05rem;
+    }
+    .ubah-row-2 .ubah-group {
+        margin-bottom: 0;
+        min-width: 0;
     }
     .ubah-group {
         margin-bottom: 1.05rem;
+        min-width: 0;
     }
     .ubah-group:last-child {
         margin-bottom: 0;
     }
     .ubah-label {
         display: block;
-        font-size: 0.83rem;
+        font-size: 0.8rem;
         font-weight: 600;
-        color: #3f281b;
-        margin-bottom: 0.4rem;
+        color: #4a372c;
+        margin-bottom: 0.42rem;
     }
     .ubah-required {
         color: #c2410c;
     }
-    .ubah-input, .ubah-select, .ubah-textarea {
+    .ubah-input,
+    .ubah-select,
+    .ubah-textarea {
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
         box-sizing: border-box;
-        padding: 0.68rem 0.9rem;
-        border: 1px solid #e5d5cb;
+        padding: 0.65rem 0.9rem;
+        border: 1px solid #dcd0c7;
         border-radius: 10px;
         font-size: 0.88rem;
         color: #1f1712;
         background: #ffffff;
         outline: none;
         font-family: inherit;
-        transition: border-color 0.15s;
+        transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .ubah-input:focus, .ubah-select:focus, .ubah-textarea:focus {
+    .ubah-input,
+    .ubah-select {
+        min-height: 44px;
+    }
+    .ubah-select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 2.35rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c493d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.85rem center;
+        background-size: 16px 16px;
+    }
+    .ubah-textarea {
+        resize: vertical;
+        line-height: 1.5;
+    }
+    .ubah-input:focus,
+    .ubah-select:focus,
+    .ubah-textarea:focus {
         border-color: #9a4c24;
+        box-shadow: 0 0 0 3px rgba(154, 76, 36, 0.08);
     }
     .ubah-nominal-wrap {
         display: flex;
         align-items: center;
-        border: 1px solid #e5d5cb;
+        min-height: 44px;
+        border: 1px solid #dcd0c7;
         border-radius: 10px;
-        background: #faf6f3;
+        background: #ffffff;
         overflow: hidden;
+        transition: border-color 0.15s, box-shadow 0.15s;
     }
     .ubah-nominal-wrap:focus-within {
         border-color: #9a4c24;
-        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(154, 76, 36, 0.08);
     }
     .ubah-nominal-prefix {
-        padding: 0.68rem 0.75rem 0.68rem 0.95rem;
+        padding: 0 0.5rem 0 0.9rem;
         font-size: 0.88rem;
-        font-weight: 600;
+        font-weight: 500;
         color: #5c493d;
         user-select: none;
+        flex-shrink: 0;
     }
     .ubah-nominal-input {
         width: 100%;
+        min-width: 0;
         border: none;
         background: transparent;
-        padding: 0.68rem 0.9rem 0.68rem 0.25rem;
-        font-size: 0.88rem;
+        padding: 0.65rem 0.9rem 0.65rem 0.25rem;
+        font-size: 0.9rem;
+        font-weight: 500;
         color: #1f1712;
         outline: none;
         font-family: inherit;
     }
     .ubah-help {
-        font-size: 0.76rem;
+        font-size: 0.74rem;
+        line-height: 1.4;
         color: #7c6b60;
-        margin: 0.35rem 0 0;
+        margin: 0.4rem 0 0;
     }
     .ubah-error {
         font-size: 0.78rem;
         color: #b91c1c;
-        margin: 0.3rem 0 0;
+        margin: 0.35rem 0 0;
     }
     .ubah-info-item {
-        margin-bottom: 0.95rem;
+        margin-bottom: 1.05rem;
     }
     .ubah-info-item:last-child {
         margin-bottom: 0;
     }
     .ubah-info-label {
-        font-size: 0.78rem;
-        color: #7c6b60;
-        margin-bottom: 0.2rem;
+        font-size: 0.76rem;
+        color: #857267;
+        margin-bottom: 0.22rem;
     }
     .ubah-info-val {
-        font-size: 0.92rem;
+        font-size: 0.9rem;
         font-weight: 700;
         color: #1f1712;
-    }
-    .ubah-side-col {
-        display: flex;
-        flex-direction: column;
-        gap: 1.15rem;
+        overflow-wrap: anywhere;
     }
     .ubah-actions {
         display: flex;
         justify-content: flex-end;
         align-items: center;
         gap: 0.75rem;
+        margin-top: 1.35rem;
     }
     .ubah-btn {
-        padding: 0.68rem 1.25rem;
+        min-height: 44px;
+        padding: 0.65rem 1.5rem;
         border-radius: 10px;
         font-size: 0.86rem;
         font-weight: 600;
@@ -254,53 +313,58 @@
         align-items: center;
         justify-content: center;
         border: 1px solid transparent;
+        box-sizing: border-box;
+        font-family: inherit;
         transition: background 0.15s, border-color 0.15s;
     }
     .ubah-btn-secondary {
         background: #ffffff;
-        border-color: #e5d5cb;
+        border-color: #dfd2c8;
         color: #2b1d14;
     }
     .ubah-btn-secondary:hover {
         background: #fdf6f2;
     }
     .ubah-btn-primary {
-        background: #7c3512;
+        background: #7c320b;
         color: #ffffff;
+        padding-inline: 1.65rem;
     }
     .ubah-btn-primary:hover {
-        background: #63290d;
+        background: #632607;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
         .ubah-grid {
             grid-template-columns: 1fr;
-        }
-        .ubah-actions {
-            justify-content: flex-end;
         }
     }
     @media (max-width: 640px) {
         .ubah-container {
-            padding: 0.9rem;
+            padding: 1rem 0.9rem 1.75rem;
         }
-        .ubah-card {
-            padding: 1.05rem;
+        .ubah-card,
+        .ubah-header-card {
+            padding: 1.1rem;
             border-radius: 12px;
         }
+        .ubah-header-row {
+            align-items: flex-start;
+        }
         .ubah-title {
-            font-size: 1.32rem;
+            font-size: 1.35rem;
         }
         .ubah-row-2 {
             grid-template-columns: 1fr;
-            gap: 0;
+            gap: 1.05rem;
+            margin-bottom: 1.05rem;
         }
         .ubah-actions {
             flex-direction: column-reverse;
             width: 100%;
+            margin-top: 1.15rem;
         }
         .ubah-actions .ubah-btn {
             width: 100%;
-            box-sizing: border-box;
         }
     }
 </style>
@@ -311,9 +375,9 @@
     {{-- Breadcrumb --}}
     <nav class="ubah-breadcrumb" aria-label="Breadcrumb">
         <a href="{{ url('/dasbor') }}">Dasbor</a>
-        <span>›</span>
+        <span aria-hidden="true">›</span>
         <a href="{{ route('permintaan-dana.saya') }}">Permintaan Dana</a>
-        <span>›</span>
+        <span aria-hidden="true">›</span>
         <span class="ubah-breadcrumb-current">Ubah</span>
     </nav>
 
@@ -331,9 +395,9 @@
     @endif
 
     {{-- Header Kartu --}}
-    <div class="ubah-card">
+    <div class="ubah-card ubah-header-card">
         <div class="ubah-header-row">
-            <div>
+            <div class="ubah-header-text">
                 <h1 class="ubah-title serif">Ubah Permintaan Dana</h1>
                 <p class="ubah-subtitle">{{ $permintaan->nomor_nota ?? '-' }}</p>
             </div>
@@ -365,7 +429,7 @@
 
         <div class="ubah-grid">
             {{-- Kolom Kiri: Informasi Permintaan Dana --}}
-            <div class="ubah-card" style="margin-bottom: 0;">
+            <div class="ubah-card">
                 <h2 class="ubah-section-title serif">Informasi Permintaan Dana</h2>
 
                 <div class="ubah-row-2">
@@ -482,27 +546,26 @@
                 </div>
             </div>
 
-            {{-- Kolom Kanan: Informasi Pengaju & Tombol Aksi --}}
-            <div class="ubah-side-col">
-                <div class="ubah-card" style="margin-bottom: 0;">
-                    <h2 class="ubah-section-title serif">Informasi Pengaju</h2>
+            {{-- Kolom Kanan: Informasi Pengaju --}}
+            <div class="ubah-card">
+                <h2 class="ubah-section-title serif">Informasi Pengaju</h2>
 
-                    <div class="ubah-info-item">
-                        <div class="ubah-info-label">Bidang</div>
-                        <div class="ubah-info-val">{{ $namaBidang ?? '-' }}</div>
-                    </div>
-
-                    <div class="ubah-info-item">
-                        <div class="ubah-info-label">Pengaju</div>
-                        <div class="ubah-info-val">{{ $permintaan->nama_pengaju ?? '-' }}</div>
-                    </div>
+                <div class="ubah-info-item">
+                    <div class="ubah-info-label">Bidang</div>
+                    <div class="ubah-info-val">{{ $namaBidang ?? '-' }}</div>
                 </div>
 
-                <div class="ubah-actions">
-                    <a href="{{ route('permintaan-dana.saya') }}" class="ubah-btn ubah-btn-secondary">Batal</a>
-                    <button type="submit" class="ubah-btn ubah-btn-primary">Simpan Perubahan</button>
+                <div class="ubah-info-item">
+                    <div class="ubah-info-label">Pengaju</div>
+                    <div class="ubah-info-val">{{ $permintaan->nama_pengaju ?? '-' }}</div>
                 </div>
             </div>
+        </div>
+
+        {{-- Tombol Aksi di Bawah Form --}}
+        <div class="ubah-actions">
+            <a href="{{ route('permintaan-dana.saya') }}" class="ubah-btn ubah-btn-secondary">Batal</a>
+            <button type="submit" class="ubah-btn ubah-btn-primary">Simpan Perubahan</button>
         </div>
     </form>
 </div>

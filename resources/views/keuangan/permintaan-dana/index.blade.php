@@ -174,7 +174,7 @@
         </div>
 
         <div class="pdl-paginasi">
-            {{ $permintaan->links('pagination::simple-default') }}
+            {{ $permintaan->links() }}
         </div>
     </div>
 </div>
