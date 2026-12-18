@@ -434,6 +434,8 @@
         position: relative;
         z-index: 1;
         width: 100%;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
         max-width: 460px;
         background: #ffffff;
         border-radius: 16px;

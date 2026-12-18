@@ -247,6 +247,8 @@
         z-index: 1;
         width: 100%;
         max-width: 460px;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
         background: #ffffff;
         border-radius: 16px;
         border: 1px solid #f1e4dc;

@@ -919,19 +919,31 @@ class LaporanKegiatanController extends Controller
                 return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
             }
 
-            $catatan = DB::table('catatan_laporan')
-                ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
-                ->where('catatan_laporan.id_laporan_kegiatan', $id)
-                ->orderBy('catatan_laporan.created_at')
-                ->orderBy('catatan_laporan.id_catatan_laporan')
-                ->get([
-                    'catatan_laporan.id_catatan_laporan',
-                    'catatan_laporan.isi',
-                    'catatan_laporan.dibuat_oleh',
-                    'pengguna.nama_lengkap as nama_pembuat',
-                    'catatan_laporan.created_at',
-                    'catatan_laporan.dibaca_pada',
-                ]);
+            $namaPeran = DB::table('pengguna')
+                ->join('peran', 'peran.id_peran', '=', 'pengguna.id_peran')
+                ->where('pengguna.id_pengguna', Auth::id())
+                ->value('peran.nama_peran');
+            $adalahAdmin = strtolower(trim((string) $namaPeran)) === 'admin';
+
+            if (! $adalahAdmin) {
+                $laporan->catatan_terakhir = null;
+            }
+
+            $catatan = $adalahAdmin
+                ? DB::table('catatan_laporan')
+                    ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
+                    ->where('catatan_laporan.id_laporan_kegiatan', $id)
+                    ->orderBy('catatan_laporan.created_at')
+                    ->orderBy('catatan_laporan.id_catatan_laporan')
+                    ->get([
+                        'catatan_laporan.id_catatan_laporan',
+                        'catatan_laporan.isi',
+                        'catatan_laporan.dibuat_oleh',
+                        'pengguna.nama_lengkap as nama_pembuat',
+                        'catatan_laporan.created_at',
+                        'catatan_laporan.dibaca_pada',
+                    ])
+                : collect();
 
             $foto = DokumentasiLaporan::daftar($id);
         } catch (QueryException $e) {
