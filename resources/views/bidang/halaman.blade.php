@@ -21,6 +21,7 @@
     .hb-pil.hijau{background:#d9f7e6;color:#166534;border-color:#a7e8c3}
     .hb-pil.biru{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
     .hb-pil.kuning{background:#fef3c7;color:#92400e;border-color:#fde68a}
+    .hb-pil.oranye{background:#fdebd8;color:#9a4a12;border-color:#f7cfa6}
     .hb-pil.abu{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
     .hb-pil.merah{background:#fee2e2;color:#991b1b;border-color:#fecaca}
     .hb-tt{text-align:center;padding:48px 16px}
@@ -28,11 +29,23 @@
     .hb-tt h2{font-family:Gelasio,serif;font-size:24px;color:#3b2417;margin:16px 0 4px}
     .hb-tt p{font-size:13px;color:#7a6558;margin:0 0 18px}
     .hb-tt a{display:inline-block;background:#8c3a14;color:#fff;text-decoration:none;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600}
+    .hb-tabel-bungkus{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #f1dccb;border-radius:10px}
+    .hb-tabel-bungkus .hb-tabel{border:none;border-radius:0;min-width:420px}
+    @media (max-width:640px){
+        .hb-kartu{margin:10px;padding:16px 14px 24px}
+        .hb-kepala{padding:16px}
+        .hb-kepala h1{font-size:22px}
+        .hb-tabel th{padding:10px 12px}
+        .hb-tabel td{padding:10px 12px;white-space:nowrap}
+    }
 </style>
 
 <div class="hb-kartu" id="hb"
      data-url="{{ route('api.bidang.show', $idBidang) }}"
      data-dasbor="{{ $urlDasbor }}">
+    <nav class="hb-remah" aria-label="Breadcrumb">
+        <a href="{{ $urlDasbor }}">Dasbor</a> › <strong>Halaman Bidang</strong>
+    </nav>
     <div id="hb-isi"></div>
 </div>
 
@@ -53,7 +66,7 @@
         return isNaN(d) ? '-' : fmtTgl.format(d);
     }
     function pil(status) {
-        var peta = {Disetujui: 'hijau', Terkirim: 'biru', Diperiksa: 'kuning', Draf: 'abu', Ditolak: 'merah'};
+        var peta = {Disetujui: 'hijau', Terkirim: 'biru', Diperiksa: 'kuning', Dikembalikan: 'oranye', Draf: 'abu', Ditolak: 'merah'};
         return el('span', 'hb-pil ' + (peta[status] || 'abu'), status);
     }
     function bagian(judul, kolom, baris, pesan) {
@@ -79,7 +92,9 @@
             tb.appendChild(tr);
         });
         t.appendChild(tb);
-        s.appendChild(t);
+        var bungkus = el('div', 'hb-tabel-bungkus');
+        bungkus.appendChild(t);
+        s.appendChild(bungkus);
         return s;
     }
     function tidakDitemukan(pesan) {
