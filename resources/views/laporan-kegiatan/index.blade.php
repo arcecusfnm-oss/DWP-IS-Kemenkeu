@@ -957,7 +957,7 @@
             lanjut.disabled = data.current_page >= data.last_page;
             document.getElementById('lkInfo').textContent = `Halaman ${data.current_page} dari ${data.last_page}`;
 
-            if (!data.data.length) return barisKosong('Belum ada laporan kegiatan.');
+            if (!data.data.length) return barisKosong('Belum ada laporan');
 
             baris.replaceChildren(...data.data.map((l) => {
                 const tr = document.createElement('tr');

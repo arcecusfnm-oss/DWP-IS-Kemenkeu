@@ -876,7 +876,7 @@ class LaporanKegiatanController extends Controller
         }
 
         return response()->json($laporan->toArray() + [
-            'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan kegiatan.' : null,
+            'pesan'         => $laporan->total() === 0 ? 'Belum ada laporan' : null,
             'daftar_bidang' => $daftarBidang,
             'daftar_status' => self::STATUS_NON_DRAF,
         ]);

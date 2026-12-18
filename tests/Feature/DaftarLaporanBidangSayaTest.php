@@ -82,18 +82,19 @@ class DaftarLaporanBidangSayaTest extends TestCase
         ], 'id_kegiatan');
     }
 
-    private function buatLaporan(Pengguna $pengguna, string $judul): void
+    private function buatLaporan(Pengguna $pengguna, string $judul): int
     {
         $idKegiatan = $this->buatKegiatan($pengguna->id_bidang, $pengguna->id_pengguna);
 
-        $this->actingAs($pengguna)
+        return (int) $this->actingAs($pengguna)
             ->postJson(route('api.laporan-kegiatan.store'), [
                 'id_kegiatan'        => $idKegiatan,
                 'judul_kegiatan'     => $judul,
                 'tanggal_kegiatan'   => now()->toDateString(),
                 'penjelasan_singkat' => 'Penjelasan untuk ' . $judul,
             ])
-            ->assertCreated();
+            ->assertCreated()
+            ->json('id_laporan_kegiatan');
     }
 
     public function test_pimpinan_hanya_melihat_laporan_bidang_sendiri(): void
@@ -138,5 +139,39 @@ class DaftarLaporanBidangSayaTest extends TestCase
 
         $this->get(route('laporan-kegiatan.index'))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_pimpinan_tidak_dapat_mengakses_laporan_bidang_lain_lewat_parameter_id_bidang(): void
+    {
+        $bidangA   = $this->buatBidang('Bidang Parameter A');
+        $bidangB   = $this->buatBidang('Bidang Parameter B');
+        $pimpinanA = $this->buatPengguna('Pimpinan Bidang', $bidangA);
+        $pimpinanB = $this->buatPengguna('Pimpinan Bidang', $bidangB);
+
+        $this->buatLaporan($pimpinanA, 'Laporan Milik A');
+        $this->buatLaporan($pimpinanB, 'Laporan Rahasia B');
+
+        $response = $this->actingAs($pimpinanA)
+            ->getJson(route('api.laporan-kegiatan.index', ['id_bidang' => $bidangB]))
+            ->assertOk();
+
+        $judul = collect($response->json('data'))->pluck('judul_kegiatan')->all();
+
+        $this->assertNotContains('Laporan Rahasia B', $judul);
+        $this->assertSame(['Laporan Milik A'], $judul);
+    }
+
+    public function test_pimpinan_tidak_dapat_mengakses_laporan_bidang_lain_lewat_id(): void
+    {
+        $bidangA   = $this->buatBidang('Bidang ID A');
+        $bidangB   = $this->buatBidang('Bidang ID B');
+        $pimpinanA = $this->buatPengguna('Pimpinan Bidang', $bidangA);
+        $pimpinanB = $this->buatPengguna('Pimpinan Bidang', $bidangB);
+
+        $idLaporanB = $this->buatLaporan($pimpinanB, 'Laporan Privat Bidang B');
+
+        $this->actingAs($pimpinanA)
+            ->getJson(route('api.laporan-kegiatan.show', $idLaporanB))
+            ->assertNotFound();
     }
 }
