@@ -19,9 +19,12 @@
 @push('styles')
 <style>
     .ubah-container {
-        padding: 1.5rem 2rem 2.25rem;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        padding: 1.5rem 1.75rem 2rem;
         max-width: 1200px;
-        margin: 0 auto;
+        margin: 1rem 1.25rem 2rem;
         box-sizing: border-box;
     }
     .ubah-breadcrumb {
@@ -340,7 +343,9 @@
     }
     @media (max-width: 640px) {
         .ubah-container {
-            padding: 1rem 0.9rem 1.75rem;
+            margin: 0.5rem;
+            padding: 1rem 1rem 1.5rem;
+            border-radius: 14px;
         }
         .ubah-card,
         .ubah-header-card {
