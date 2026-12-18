@@ -207,9 +207,10 @@ class UbahLaporanKegiatanHalamanTest extends TestCase
     public static function peranTidakBerhak(): array
     {
         return [
-            'penasihat' => ['Penasihat'],
-            'bendahara' => ['Bendahara'],
-            'admin'     => ['Admin'],
+            'pimpinan_bidang' => ['Pimpinan Bidang'],
+            'penasihat'       => ['Penasihat'],
+            'bendahara'       => ['Bendahara'],
+            'admin'           => ['Admin'],
         ];
     }
 
