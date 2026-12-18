@@ -90,6 +90,65 @@ class UbahTransaksiTest extends TestCase
         ]);
     }
 
+    // ---------- 0. Form Edit (T-060) ----------
+
+    public function test_bendahara_dapat_membuka_form_edit_transaksi(): void
+    {
+        $id = $this->buatTransaksi();
+
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertOk()
+            ->assertViewIs('keuangan.transaksi.edit')
+            ->assertViewHas('transaksi', function ($transaksi) use ($id) {
+                return (int) $transaksi->id_transaksi_keuangan === $id
+                    && $transaksi->keterangan === 'Keterangan lama';
+            })
+            ->assertViewHas('daftarRekening')
+            ->assertViewHas('daftarBidang')
+            ->assertViewHas('daftarKategori');
+    }
+
+    public function test_form_edit_transaksi_diposting_ditolak(): void
+    {
+        $id = $this->buatTransaksi('diposting');
+
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertStatus(409);
+    }
+
+    public function test_form_edit_transaksi_batal_ditolak(): void
+    {
+        $id = $this->buatTransaksi('batal');
+
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertStatus(409);
+    }
+
+    public function test_form_edit_transaksi_tidak_ditemukan(): void
+    {
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', 999999));
+
+        $respons->assertNotFound();
+    }
+
+    public function test_non_bendahara_tidak_dapat_membuka_form_edit(): void
+    {
+        $id = $this->buatTransaksi();
+        $admin = $this->buatPengguna('Admin', 'admin_form_edit_t061');
+
+        $respons = $this->actingAs($admin)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertForbidden();
+    }
+
     // ---------- 1. Sukses ----------
 
     public function test_bendahara_berhasil_mengubah_transaksi(): void

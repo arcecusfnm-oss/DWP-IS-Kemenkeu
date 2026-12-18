@@ -110,7 +110,7 @@
         const postingYa = document.getElementById('trxPostingYa');
         const postingBatal = document.getElementById('trxPostingBatal');
 
-        document.querySelectorAll('.trx-btn-posting').forEach((tombol) => {
+        document.querySelectorAll('button.trx-btn-posting[data-url]').forEach((tombol) => {
             tombol.addEventListener('click', () => {
                 postingForm.action = tombol.dataset.url;
                 postingYa.disabled = false;

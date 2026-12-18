@@ -215,7 +215,8 @@ class AjukanPermintaanDanaController extends Controller
             ], 201);
         }
 
-        return redirect()->back()->with(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
+        return redirect()->route('permintaan-dana.saya')
+            ->with(PesanHasilSimpan::KUNCI_SUKSES, PesanHasilSimpan::SUKSES);
     }
 
     /**

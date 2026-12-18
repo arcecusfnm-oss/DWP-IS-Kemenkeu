@@ -12,6 +12,15 @@
             </div>
 
             <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <a href="{{ route('admin.pemeriksaan-laporan.index') }}"
+                    style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #8C3B14; border-radius:10px; background:#8C3B14; color:#FFFFFF; font-weight:600; text-decoration:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 11l3 3L22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                    </svg>
+                    Pemeriksaan Laporan
+                </a>
+
                 <a href="{{ route('laporan-kegiatan.riwayat') }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #8C3B14; border-radius:10px; background:#FFF1EC; color:#8C3B14; font-weight:600; text-decoration:none;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     Riwayat

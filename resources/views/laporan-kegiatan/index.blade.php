@@ -77,7 +77,7 @@
 
         <div class="akun-field">
             <label><span data-label="dokumentasi">Dokumentasi</span></label>
-            <div class="lk-slot">Unggah dokumentasi belum tersedia.</div>
+            <div class="lk-slot">Foto dokumentasi dapat diunggah melalui detail laporan setelah Draf berhasil disimpan.</div>
         </div>
 
         <div class="akun-form-aksi">
@@ -148,6 +148,7 @@
             <a href="#" class="lk-btn-ubah" id="lkModalUbah"
                data-dasar="{{ url('/laporan-kegiatan') }}" hidden>Ubah</a>
             <button type="button" class="lk-btn-kirim" id="lkModalBtnKirim" hidden>Kirim ke Sekretariat</button>
+            <button type="button" class="lk-btn-kirim" id="lkModalBtnKirimUlang" hidden>Kirim Ulang</button>
             <button type="button" class="lk-btn-tutup" id="lkModalBtnTutup">Tutup</button>
         </div>
     </div>
@@ -159,13 +160,13 @@
         <div class="lk-modal-header">
             <div>
                 <h3 id="lkKirimJudul">Kirim Laporan ke Sekretariat</h3>
-                <span class="lk-kirim-sub">Konfirmasi pengiriman laporan kegiatan</span>
+                <span class="lk-kirim-sub" id="lkKirimSub">Konfirmasi pengiriman laporan kegiatan</span>
             </div>
             <button type="button" class="lk-modal-tutup" id="lkKirimTutup" aria-label="Tutup">×</button>
         </div>
 
         <div class="lk-modal-body">
-            <p class="lk-kirim-teks">
+            <p class="lk-kirim-teks" id="lkKirimTeks">
                 Setelah dikirim, status laporan berubah menjadi <strong>Terkirim</strong> dan tidak dapat diubah kembali kecuali dikembalikan oleh Sekretariat.
             </p>
             <div class="lk-kirim-ringkasan">
@@ -413,9 +414,13 @@
     const modalTutup = document.getElementById('lkModalTutup');
     const modalBtnTutup = document.getElementById('lkModalBtnTutup');
     const modalBtnKirim = document.getElementById('lkModalBtnKirim');
+    const modalBtnKirimUlang = document.getElementById('lkModalBtnKirimUlang');
     const modalUbah = document.getElementById('lkModalUbah');
 
     const modalKirim = document.getElementById('lkModalKirim');
+    const kirimJudul = document.getElementById('lkKirimJudul');
+    const kirimSub = document.getElementById('lkKirimSub');
+    const kirimTeks = document.getElementById('lkKirimTeks');
     const kirimTutup = document.getElementById('lkKirimTutup');
     const kirimBatal = document.getElementById('lkKirimBatal');
     const kirimKonfirmasi = document.getElementById('lkKirimKonfirmasi');
@@ -426,6 +431,7 @@
     let halamanKini = 1;
     let timerSukses;
     let laporanDipilihKirim = null;
+    let modeKirim = 'draf';
 
     const kolomWajibKirim = [
         { kunci: 'judul_kegiatan', label: 'Judul Kegiatan' },
@@ -587,8 +593,24 @@
         return wrap;
     }
 
-    function bukaKonfirmasiKirim(laporan) {
+    function bukaKonfirmasiKirim(laporan, mode = 'draf') {
         laporanDipilihKirim = laporan;
+        modeKirim = mode;
+
+        const kirimUlang = mode === 'ulang';
+        kirimJudul.textContent = kirimUlang
+            ? 'Kirim Ulang Laporan ke Sekretariat'
+            : 'Kirim Laporan ke Sekretariat';
+        kirimSub.textContent = kirimUlang
+            ? 'Konfirmasi pengiriman ulang laporan yang telah direvisi'
+            : 'Konfirmasi pengiriman laporan kegiatan';
+        kirimTeks.textContent = kirimUlang
+            ? 'Setelah dikirim ulang, status laporan berubah menjadi Terkirim dan laporan akan diperiksa kembali oleh Sekretariat.'
+            : 'Setelah dikirim, status laporan berubah menjadi Terkirim dan tidak dapat diubah kembali kecuali dikembalikan oleh Sekretariat.';
+        kirimKonfirmasi.textContent = kirimUlang
+            ? 'Ya, Kirim Ulang'
+            : 'Ya, Kirim ke Sekretariat';
+
         kirimNamaJudul.textContent = laporan.judul_kegiatan || '(Tanpa judul)';
         kirimNamaKegiatan.textContent = laporan.nama_kegiatan || '-';
         kirimTanggal.textContent = tanggal(laporan.tanggal_kegiatan) || '-';
@@ -611,7 +633,8 @@
 
         try {
             const token = form.querySelector('[name="_token"]').value;
-            const { res, data } = await ambil(`${form.dataset.daftar}/${target.id_laporan_kegiatan}/kirim`, {
+            const endpointKirim = modeKirim === 'ulang' ? 'kirim-ulang' : 'kirim';
+            const { res, data } = await ambil(`${form.dataset.daftar}/${target.id_laporan_kegiatan}/${endpointKirim}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -635,7 +658,9 @@
                 galat.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else {
                 tutupModal();
-                pesan(sukses, 'Laporan kegiatan berhasil dikirim ke Sekretariat.');
+                pesan(sukses, modeKirim === 'ulang'
+                    ? 'Laporan kegiatan berhasil dikirim ulang ke Sekretariat.'
+                    : 'Laporan kegiatan berhasil dikirim ke Sekretariat.');
                 sukses.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 timerSukses = setTimeout(() => pesan(sukses, ''), 8000);
                 await muatDaftar(halamanKini);
@@ -654,6 +679,8 @@
         modalUbah.hidden = true;
         modalBtnKirim.hidden = true;
         modalBtnKirim.onclick = null;
+        modalBtnKirimUlang.hidden = true;
+        modalBtnKirimUlang.onclick = null;
         modalJudul.textContent = 'Detail Laporan Kegiatan';
         aturBadgeStatus(modalStatus, '');
         modalBody.innerHTML = '<p class="bidang-kosong">Memuat detail laporan...</p>';
@@ -666,16 +693,25 @@
             const l = data.laporan || data;
             const catatan = Array.isArray(data.catatan) ? data.catatan : [];
             const isDraf = l.status === 'Draf';
+            const isDikembalikan = l.status === 'Dikembalikan';
             const kurang = isDraf ? daftarKolomKurang(l) : [];
 
-            modalJudul.textContent = l.judul_kegiatan || '(Draf Tanpa Judul)';
+            modalJudul.textContent = l.judul_kegiatan || '(Laporan Tanpa Judul)';
             aturBadgeStatus(modalStatus, l.status);
 
-            if (isDraf) {
+            if (isDraf || isDikembalikan) {
                 modalUbah.href = `${modalUbah.dataset.dasar}/${l.id_laporan_kegiatan}/ubah`;
                 modalUbah.hidden = false;
+            }
+
+            if (isDraf) {
                 modalBtnKirim.hidden = false;
-                modalBtnKirim.onclick = () => bukaKonfirmasiKirim(l);
+                modalBtnKirim.onclick = () => bukaKonfirmasiKirim(l, 'draf');
+            }
+
+            if (isDikembalikan) {
+                modalBtnKirimUlang.hidden = false;
+                modalBtnKirimUlang.onclick = () => bukaKonfirmasiKirim(l, 'ulang');
             }
 
             const frag = document.createDocumentFragment();
@@ -738,6 +774,158 @@
                 box.append(kosong);
             }
 
+            // Galeri dokumentasi foto laporan (B-058 / T-018)
+            const fotoLaporan = Array.isArray(data.foto) ? data.foto : [];
+            const galeriBox = document.createElement('div');
+            galeriBox.className = 'lk-catatan-box';
+            galeriBox.style.marginBottom = '12px';
+
+            const judulGaleri = document.createElement('div');
+            judulGaleri.className = 'lk-detail-label';
+            judulGaleri.style.marginBottom = '10px';
+            judulGaleri.textContent = 'Dokumentasi Foto';
+            galeriBox.append(judulGaleri);
+
+            const pesanGaleri = document.createElement('p');
+            pesanGaleri.className = 'lk-catatan-kosong';
+            pesanGaleri.style.marginBottom = '10px';
+            galeriBox.append(pesanGaleri);
+
+            const daftarFoto = document.createElement('div');
+            daftarFoto.style.display = 'grid';
+            daftarFoto.style.gridTemplateColumns = 'repeat(auto-fill, minmax(110px, 1fr))';
+            daftarFoto.style.gap = '10px';
+            galeriBox.append(daftarFoto);
+
+            function tampilkanFoto(fotoList) {
+                daftarFoto.replaceChildren();
+
+                if (!fotoList.length) {
+                    pesanGaleri.textContent = 'Belum ada dokumentasi foto.';
+                } else {
+                    pesanGaleri.textContent = `${fotoList.length} foto dokumentasi`;
+                }
+
+                fotoList.forEach((foto) => {
+                    const tautan = document.createElement('a');
+                    tautan.href = foto.url;
+                    tautan.target = '_blank';
+                    tautan.rel = 'noopener noreferrer';
+                    tautan.title = foto.nama_file_asli || 'Buka foto dokumentasi';
+
+                    const gambar = document.createElement('img');
+                    gambar.src = foto.url;
+                    gambar.alt = foto.nama_file_asli || 'Foto dokumentasi laporan';
+                    gambar.loading = 'lazy';
+                    gambar.style.width = '100%';
+                    gambar.style.height = '110px';
+                    gambar.style.objectFit = 'cover';
+                    gambar.style.borderRadius = '8px';
+                    gambar.style.border = '1px solid #F4B997';
+
+                    tautan.append(gambar);
+                    daftarFoto.append(tautan);
+                });
+            }
+
+            tampilkanFoto(fotoLaporan);
+
+            if (isDraf) {
+                const formUnggah = document.createElement('div');
+                formUnggah.style.display = 'flex';
+                formUnggah.style.flexWrap = 'wrap';
+                formUnggah.style.gap = '8px';
+                formUnggah.style.alignItems = 'center';
+                formUnggah.style.marginTop = '12px';
+
+                const inputFoto = document.createElement('input');
+                inputFoto.type = 'file';
+                inputFoto.name = 'foto';
+                inputFoto.accept = 'image/jpeg,image/png,.jpg,.jpeg,.png';
+                inputFoto.setAttribute('aria-label', 'Pilih foto dokumentasi JPG atau PNG');
+                inputFoto.style.maxWidth = '100%';
+
+                const tombolUnggah = document.createElement('button');
+                tombolUnggah.type = 'button';
+                tombolUnggah.className = 'akun-btn-simpan';
+                tombolUnggah.textContent = 'Unggah Foto';
+
+                const statusUnggah = document.createElement('p');
+                statusUnggah.setAttribute('role', 'status');
+                statusUnggah.style.width = '100%';
+                statusUnggah.style.margin = '0';
+                statusUnggah.style.fontSize = '13px';
+
+                tombolUnggah.addEventListener('click', async () => {
+                    const berkas = inputFoto.files?.[0];
+
+                    if (!berkas) {
+                        statusUnggah.textContent = 'Pilih foto terlebih dahulu.';
+                        return;
+                    }
+
+                    if (berkas.size > 5 * 1024 * 1024) {
+                        statusUnggah.textContent = 'Ukuran foto maksimal 5 MB.';
+                        return;
+                    }
+
+                    if (!['image/jpeg', 'image/png'].includes(berkas.type)) {
+                        statusUnggah.textContent = 'Foto harus berformat JPG atau PNG.';
+                        return;
+                    }
+
+                    const token = form.querySelector('[name="_token"]')?.value;
+                    if (!token) {
+                        statusUnggah.textContent = 'Token keamanan tidak ditemukan. Muat ulang halaman.';
+                        return;
+                    }
+
+                    const dataFoto = new FormData();
+                    dataFoto.append('foto', berkas);
+
+                    tombolUnggah.disabled = true;
+                    inputFoto.disabled = true;
+                    statusUnggah.textContent = 'Sedang mengunggah foto...';
+
+                    try {
+                        const { res, data } = await ambil(
+                            `${form.dataset.daftar}/${id}/dokumentasi`,
+                            {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': token },
+                                body: dataFoto,
+                            }
+                        );
+
+                        if (res.status === 422) {
+                            const errors = data.errors || {};
+                            statusUnggah.textContent =
+                                errors.foto?.[0] || data.pesan || 'Foto tidak memenuhi ketentuan.';
+                        } else if (res.status === 419 || res.status === 401) {
+                            statusUnggah.textContent = 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
+                        } else if (!res.ok) {
+                            statusUnggah.textContent = data.pesan || 'Foto gagal diunggah.';
+                        } else if (data.foto) {
+                            fotoLaporan.push(data.foto);
+                            tampilkanFoto(fotoLaporan);
+                            inputFoto.value = '';
+                            statusUnggah.textContent = data.pesan || 'Foto berhasil diunggah.';
+                        } else {
+                            statusUnggah.textContent = 'Unggahan berhasil, tetapi data foto tidak ditemukan.';
+                        }
+                    } catch (e) {
+                        statusUnggah.textContent = 'Foto gagal diunggah. Periksa koneksi Anda.';
+                    } finally {
+                        tombolUnggah.disabled = false;
+                        inputFoto.disabled = false;
+                    }
+                });
+
+                formUnggah.append(inputFoto, tombolUnggah, statusUnggah);
+                galeriBox.append(formUnggah);
+            }
+
+            frag.append(galeriBox);
             frag.append(box);
             modalBody.replaceChildren(frag);
 
@@ -825,13 +1013,18 @@
                 btnDetail.addEventListener('click', () => bukaDetail(l.id_laporan_kegiatan));
                 aksiGrup.append(btnDetail);
 
-                if (isDraf) {
+                if (isDraf || l.status === 'Dikembalikan') {
                     const btnKirim = document.createElement('button');
                     btnKirim.type = 'button';
                     btnKirim.className = 'lk-btn-kirim-tabel';
-                    btnKirim.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Kirim</span>`;
-                    btnKirim.title = 'Kirim ke Sekretariat';
-                    btnKirim.addEventListener('click', () => bukaKonfirmasiKirim(l));
+                    btnKirim.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${l.status === 'Dikembalikan' ? 'Kirim Ulang' : 'Kirim'}</span>`;
+                    btnKirim.title = l.status === 'Dikembalikan'
+                        ? 'Kirim ulang ke Sekretariat'
+                        : 'Kirim ke Sekretariat';
+                    btnKirim.addEventListener('click', () => bukaKonfirmasiKirim(
+                        l,
+                        l.status === 'Dikembalikan' ? 'ulang' : 'draf'
+                    ));
                     aksiGrup.append(btnKirim);
                 }
 
@@ -905,6 +1098,9 @@
     lanjut.addEventListener('click', () => muatDaftar(halamanKini + 1));
     modalTutup.addEventListener('click', tutupModal);
     modalBtnTutup.addEventListener('click', tutupModal);
+    modalBtnKirimUlang.addEventListener('click', () => {
+        if (modalBtnKirimUlang.onclick) modalBtnKirimUlang.onclick();
+    });
     modal.addEventListener('click', (e) => {
         if (e.target === modal) tutupModal();
     });

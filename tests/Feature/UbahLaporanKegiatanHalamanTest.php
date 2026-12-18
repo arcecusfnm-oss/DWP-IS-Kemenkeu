@@ -142,12 +142,22 @@ class UbahLaporanKegiatanHalamanTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_halaman_ubah_laporan_dikembalikan_dapat_dibuka(): void
+    {
+        [$anggota, $idLaporan] = $this->siapkan('Dikembalikan', 'Judul Revisi');
+
+        $this->actingAs($anggota)
+            ->get(route('laporan-kegiatan.ubah', $idLaporan))
+            ->assertOk()
+            ->assertSee('Ubah Laporan Kegiatan')
+            ->assertSee('Judul Revisi');
+    }
+
     public static function statusTerkunci(): array
     {
         return [
-            'terkirim'     => ['Terkirim'],
-            'dikembalikan' => ['Dikembalikan'],
-            'diperiksa'    => ['Diperiksa'],
+            'terkirim'  => ['Terkirim'],
+            'diperiksa' => ['Diperiksa'],
         ];
     }
 

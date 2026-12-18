@@ -114,6 +114,8 @@
                                 <td>
                                     <div class="trx-aksi">
                                         @if ($bisaHapus && auth()->user()?->peran?->nama_peran === 'Bendahara')
+                                            <a href="{{ route('keuangan.transaksi.edit', $item->id_transaksi_keuangan) }}"
+                                                class="trx-btn trx-btn-posting">Edit</a>
                                             @if ($item->status_pembayaran === 'lunas')
                                                 <button type="button" class="trx-btn trx-btn-posting"
                                                     data-url="{{ route('keuangan.transaksi.posting', $item->id_transaksi_keuangan) }}">Posting</button>

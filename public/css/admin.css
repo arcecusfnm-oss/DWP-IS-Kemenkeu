@@ -2738,3 +2738,26 @@ body::before {
     line-height: 1;
     cursor: pointer;
 }
+
+/* Tabel transaksi pemasukan & pengeluaran dibuat lebih compact */
+.bidang-page .program-daftar-card .bidang-table th {
+    padding: 9px 10px;
+    font-size: 11px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.bidang-page .program-daftar-card .bidang-table td {
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.bidang-page .program-daftar-card .bidang-table td:first-child {
+    width: 40px;
+}
+
+.bidang-page .program-daftar-card .bidang-table td:last-child {
+    width: 150px;
+}
+

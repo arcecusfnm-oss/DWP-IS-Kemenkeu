@@ -37,6 +37,75 @@ class UbahTransaksiKeuanganController extends Controller
         'nomor_nota',
     ];
 
+    /**
+     * T-060 (B-069): Menampilkan formulir edit transaksi yang belum diposting.
+     */
+    public function edit(Request $request, int $idTransaksi)
+    {
+        $transaksi = DB::table('transaksi_keuangan')
+            ->where('id_transaksi_keuangan', $idTransaksi)
+            ->whereNull('dihapus_pada')
+            ->first([
+                'id_transaksi_keuangan',
+                'tanggal',
+                'id_rekening',
+                'jenis',
+                'nominal',
+                'keterangan',
+                'id_bidang',
+                'id_kategori_keuangan',
+                'nomor_nota',
+                'status_posting',
+            ]);
+
+        if (! $transaksi) {
+            abort(404);
+        }
+
+        if ($transaksi->status_posting !== 'belum_diposting') {
+            LogKeamanan::catat('ubah_transaksi_keuangan', 'ditolak', $request, Auth::id(), [
+                'id_transaksi_keuangan' => $idTransaksi,
+                'status_posting'        => $transaksi->status_posting,
+                'aksi'                  => 'akses_form_edit',
+            ]);
+
+            abort(409, self::PESAN_TIDAK_DAPAT_DIUBAH);
+        }
+
+        try {
+            $daftarRekening = DB::table('rekening')
+                ->where('aktif', true)
+                ->orderBy('id_rekening')
+                ->get(['id_rekening', 'nama_rekening', 'jenis']);
+
+            $daftarBidang = DB::table('bidang')
+                ->orderBy('nama_bidang')
+                ->get(['id_bidang', 'nama_bidang']);
+
+            $daftarKategori = DB::table('kategori_keuangan')
+                ->where('aktif', true)
+                ->whereIn('jenis', [$transaksi->jenis, 'keduanya'])
+                ->orderBy('id_kategori_keuangan')
+                ->get(['id_kategori_keuangan', 'nama_kategori']);
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat pilihan formulir edit transaksi', [
+                'pelaku_id'             => Auth::id(),
+                'id_transaksi_keuangan' => $idTransaksi,
+                'kode_galat'            => $e->getCode(),
+                'dicatat_pada'          => now()->toDateTimeString(),
+            ]);
+
+            abort(500, 'Formulir edit transaksi belum bisa dimuat. Silakan coba lagi.');
+        }
+
+        return view('keuangan.transaksi.edit', [
+            'transaksi'      => $transaksi,
+            'daftarRekening' => $daftarRekening,
+            'daftarBidang'   => $daftarBidang,
+            'daftarKategori' => $daftarKategori,
+        ]);
+    }
+
     public function update(Request $request, int $idTransaksi)
     {
         $transaksi = DB::table('transaksi_keuangan')
@@ -241,10 +310,9 @@ class UbahTransaksiKeuanganController extends Controller
 
     private function arahkanSetelahSimpan(string $jenis)
     {
-        // Daftar pengeluaran belum ada; selain pemasukan kembali ke halaman sebelumnya.
         return $jenis === 'masuk'
             ? redirect()->route('keuangan.pemasukan.index')
-            : redirect()->back();
+            : redirect()->route('keuangan.pengeluaran.index');
     }
 
     private function balas(Request $request, string $pesan, int $status)
