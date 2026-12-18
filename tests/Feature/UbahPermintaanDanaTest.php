@@ -78,6 +78,7 @@ class UbahPermintaanDanaTest extends TestCase
             'tanggal_selesai' => '2026-12-31',
             'tempat'          => 'Aula',
             'anggaran'        => 5000000,
+            'status'          => 'Disetujui',
             'dibuat_oleh'     => $anggota->id_pengguna,
         ], 'id_program_kerja');
 

@@ -73,9 +73,8 @@ class KembalikanPermintaanDanaTest extends TestCase
             'tanggal_selesai' => '2026-12-25',
             'tempat'          => 'Aula Kemenkeu',
             'anggaran'        => 5000000,
+            'status'          => 'Disetujui',
             'dibuat_oleh'     => $anggota->id_pengguna,
-            'created_at'      => now(),
-            'updated_at'      => now(),
         ], 'id_program_kerja');
 
         $kegiatan = DB::table('kegiatan')->insertGetId([
