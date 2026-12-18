@@ -136,6 +136,30 @@
         font-size: 18px;
     }
 
+    .kategori-form > .btn-primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-width: 160px;
+        min-height: 42px;
+        margin-left: auto;
+        padding: 10px 20px;
+        border: 1px solid var(--utama);
+        border-radius: 8px;
+        background: var(--utama);
+        color: var(--utama-teks);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    .kategori-form > .btn-primary:hover {
+        background: var(--utama-hover);
+        border-color: var(--utama-hover);
+    }
+
     .kategori-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

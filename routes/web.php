@@ -239,6 +239,12 @@ Route::middleware(['auth', 'role:Bendahara', NoCache::class])
         Route::post('/', [KategoriKeuanganController::class, 'store'])->name('store');
     });
 
+// Form edit transaksi keuangan yang belum diposting (B-069, T-060)
+Route::get('/keuangan/transaksi/{idTransaksi}/edit', [UbahTransaksiKeuanganController::class, 'edit'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.edit');
+
 // Ubah transaksi keuangan yang belum diposting (hanya Bendahara) - B-069 (T-059)
 Route::put('/keuangan/transaksi/{idTransaksi}', [UbahTransaksiKeuanganController::class, 'update'])
     ->whereNumber('idTransaksi')

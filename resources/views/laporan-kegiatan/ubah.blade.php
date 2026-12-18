@@ -24,7 +24,11 @@
         <div class="bidang-header">
             <div>
                 <h1>Ubah Laporan Kegiatan</h1>
-                <p>Ubah isi laporan yang masih berstatus Draf.</p>
+                <p>
+                    {{ $laporan->status === 'Dikembalikan'
+                        ? 'Perbaiki laporan sesuai catatan Sekretariat sebelum dikirim ulang.'
+                        : 'Ubah isi laporan yang masih berstatus Draf.' }}
+                </p>
             </div>
         </div>
     </div>
@@ -47,9 +51,16 @@
         @method('PUT')
 
         <div class="akun-form-judul">
-            <h2><i></i> Ubah Laporan Draf</h2>
+            <h2><i></i> {{ $laporan->status === 'Dikembalikan' ? 'Revisi Laporan Dikembalikan' : 'Ubah Laporan Draf' }}</h2>
             <span>* Kolom wajib diisi sebelum laporan dikirim</span>
         </div>
+
+        @if ($laporan->status === 'Dikembalikan' && trim((string) $laporan->catatan) !== '')
+            <div class="lk-peringatan-draf">
+                <strong>Catatan Sekretariat:</strong>
+                <p style="margin: 6px 0 0; white-space: pre-wrap;">{{ $laporan->catatan }}</p>
+            </div>
+        @endif
 
         @if ($kolomKurang)
             <div class="lk-peringatan-draf" id="lkUbahKurang">

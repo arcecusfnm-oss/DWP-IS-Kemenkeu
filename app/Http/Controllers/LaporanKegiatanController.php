@@ -974,9 +974,9 @@ public function halamanUbah(int $id)
         abort(404);
     }
 
-    // Status terkunci: tolak
-    if ($laporan->status !== 'Draf') {
-        abort(403, 'Hanya laporan berstatus Draf yang dapat diubah.');
+    // Laporan Draf dan Dikembalikan dapat direvisi oleh pemilik bidang.
+    if (! in_array($laporan->status, ['Draf', 'Dikembalikan'], true)) {
+        abort(403, 'Hanya laporan berstatus Draf atau Dikembalikan yang dapat diubah.');
     }
 
     $kegiatan = DB::table('kegiatan')

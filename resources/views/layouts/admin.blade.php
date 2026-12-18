@@ -79,8 +79,17 @@
             ],
             ['label' => 'Kelola Program Kerja', 'icon' => 'clipboard', 'href' => 'admin.program-kerja.index', 'route' => 'admin.program-kerja.*'],
             ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
-            ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'admin.laporan.templat', 'route' => 'admin.laporan.*'],
-            ['label' => 'Pemeriksaan Laporan', 'icon' => 'file', 'href' => 'admin.pemeriksaan-laporan.index', 'route' => 'admin.pemeriksaan-laporan.*'],
+            [
+                'label' => 'Laporan Kegiatan',
+                'icon' => 'file',
+                'href' => 'admin.laporan.templat',
+                'route' => [
+                    'admin.laporan.*',
+                    'admin.template-laporan.*',
+                    'admin.pemeriksaan-laporan.*',
+                    'laporan-kegiatan.riwayat',
+                ],
+            ],
             ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ];
         $profilUrl = route('admin.profil');
