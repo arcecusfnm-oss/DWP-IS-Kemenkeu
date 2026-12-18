@@ -10,14 +10,13 @@ use Tests\TestCase;
 
 /**
  * T-051 (B-062): Pengujian daftar permintaan dana bidang saya.
- * Fokus: isolasi antar bidang, kondisi kosong, dan akses tanpa sesi.
+ * Fokus: isolasi antar bidang, peran Pimpinan Bidang, kondisi kosong, dan akses tanpa sesi.
  */
 class DaftarPermintaanDanaBidangSayaTest extends TestCase
 {
     use DatabaseTransactions;
 
-    // Route saat ini hanya membuka peran ini. Ganti ke 'Pimpinan Bidang'
-    // setelah route permintaan-dana.saya dibuka untuk Pimpinan Bidang (US-109).
+    // Route permintaan-dana.saya terbuka untuk Anggota Bidang dan Pimpinan Bidang.
     private const PERAN = 'Anggota Bidang';
 
     private function buatPeran(string $nama): int
@@ -27,7 +26,7 @@ class DaftarPermintaanDanaBidangSayaTest extends TestCase
     }
 
     /** Satu bidang lengkap: bidang, pengguna, program, kegiatan, kategori. */
-    private function siapkanBidang(string $nama): array
+    private function siapkanBidang(string $nama, string $peran = self::PERAN): array
     {
         $idBidang = DB::table('bidang')->insertGetId([
             'nama_bidang' => $nama . ' ' . Str::random(6),
@@ -42,7 +41,7 @@ class DaftarPermintaanDanaBidangSayaTest extends TestCase
             'kata_sandi_hash'        => 'Password123!',
             'status'                 => 'aktif',
             'perlu_ganti_kata_sandi' => false,
-            'id_peran'               => $this->buatPeran(self::PERAN),
+            'id_peran'               => $this->buatPeran($peran),
             'id_bidang'              => $idBidang,
         ]);
 
@@ -56,6 +55,7 @@ class DaftarPermintaanDanaBidangSayaTest extends TestCase
             'tanggal_selesai' => '2026-12-25',
             'tempat'          => 'Aula Kemenkeu',
             'anggaran'        => 5000000,
+            'status'          => 'Disetujui',
             'dibuat_oleh'     => $pengguna->id_pengguna,
             'created_at'      => now(),
             'updated_at'      => now(),
@@ -122,6 +122,47 @@ class DaftarPermintaanDanaBidangSayaTest extends TestCase
             ->json('data');
 
         $this->assertSame([$notaA], collect($json)->pluck('nomor_nota')->all());
+    }
+
+    public function test_pimpinan_bidang_hanya_melihat_permintaan_dana_bidang_sendiri(): void
+    {
+        $a = $this->siapkanBidang('Bidang Pimpinan A', 'Pimpinan Bidang');
+        $b = $this->siapkanBidang('Bidang Pimpinan B', 'Pimpinan Bidang');
+
+        $notaA = 'NOTA-PA-' . Str::random(6);
+        $notaB = 'NOTA-PB-' . Str::random(6);
+        $this->buatPermintaan($a, $notaA);
+        $this->buatPermintaan($b, $notaB);
+
+        $json = $this->actingAs($a['pengguna'])
+            ->getJson(route('permintaan-dana.saya'))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->json('data');
+
+        $this->assertSame([$notaA], collect($json)->pluck('nomor_nota')->all());
+    }
+
+    public function test_parameter_id_bidang_diabaikan(): void
+    {
+        $a = $this->siapkanBidang('Bidang Param A', 'Pimpinan Bidang');
+        $b = $this->siapkanBidang('Bidang Param B', 'Anggota Bidang');
+
+        $notaA = 'NOTA-A-' . Str::random(6);
+        $notaB = 'NOTA-B-' . Str::random(6);
+        $this->buatPermintaan($a, $notaA);
+        $this->buatPermintaan($b, $notaB);
+
+        $json = $this->actingAs($a['pengguna'])
+            ->getJson(route('permintaan-dana.saya', ['id_bidang' => $b['bidang']]))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->json('data');
+
+        $nomorNota = collect($json)->pluck('nomor_nota')->all();
+
+        $this->assertNotContains($notaB, $nomorNota);
+        $this->assertSame([$notaA], $nomorNota);
     }
 
     public function test_bidang_tanpa_permintaan_menampilkan_daftar_kosong(): void
