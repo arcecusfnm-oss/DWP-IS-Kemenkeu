@@ -131,8 +131,13 @@ class PengembalianLaporanTest extends TestCase
     public function test_non_admin_tidak_bisa_mengembalikan_laporan(): void
     {
         $this->kembalikan($this->anggota)->assertForbidden();
-
         $this->pastikanStatus('Terkirim');
+
+        foreach (['Pimpinan Bidang', 'Penasihat', 'Bendahara'] as $peran) {
+            $pengguna = $this->buatPengguna($peran, 'nonadmin_' . strtolower(str_replace(' ', '_', $peran)), null);
+            $this->kembalikan($pengguna)->assertForbidden();
+            $this->pastikanStatus('Terkirim');
+        }
     }
 
     // ---------- 4. Dapat diubah ----------
@@ -153,6 +158,33 @@ class PengembalianLaporanTest extends TestCase
         $this->assertDatabaseHas('laporan_kegiatan', [
             'id_laporan_kegiatan' => $this->idLaporan,
             'judul_kegiatan'      => 'Judul Revisi',
+            'status'              => 'Dikembalikan',
+        ]);
+    }
+
+    public function test_laporan_yang_dikembalikan_dapat_diubah_lewat_halaman(): void
+    {
+        $this->kembalikan($this->admin)->assertOk();
+
+        $this->actingAs($this->anggota)
+            ->get(route('laporan-kegiatan.ubah', $this->idLaporan))
+            ->assertOk()
+            ->assertSee('Ubah Laporan Kegiatan')
+            ->assertSee('Judul Lama');
+
+        $this->actingAs($this->anggota)
+            ->put(route('api.laporan-kegiatan.update', $this->idLaporan), [
+                'id_kegiatan'        => $this->idKegiatan,
+                'judul_kegiatan'     => 'Judul Revisi Form',
+                'tanggal_kegiatan'   => '2026-11-11',
+                'penjelasan_singkat' => 'Penjelasan revisi dari halaman.',
+            ])
+            ->assertRedirect(route('laporan-kegiatan.index'))
+            ->assertSessionHas('sukses', 'Laporan berhasil diperbarui.');
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $this->idLaporan,
+            'judul_kegiatan'      => 'Judul Revisi Form',
             'status'              => 'Dikembalikan',
         ]);
     }
