@@ -165,7 +165,7 @@ class AjukanPermintaanDanaController extends Controller
 
         if ($kegiatan->status_program !== 'Disetujui') {
             throw ValidationException::withMessages([
-                'id_kegiatan' => 'Kegiatan hanya dapat diajukan dari program kerja yang telah Disetujui.',
+                'id_kegiatan' => 'Kegiatan tidak tersedia.',
             ]);
         }
 
@@ -319,6 +319,8 @@ class AjukanPermintaanDanaController extends Controller
                     ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                     ->where('kegiatan.id_kegiatan', (int) $data['id_kegiatan'])
                     ->whereNull('kegiatan.dihapus_pada')
+                    ->whereNull('program_kerja.dihapus_pada')
+                    ->where('program_kerja.status', 'Disetujui')
                     ->first(['kegiatan.id_kegiatan', 'program_kerja.id_bidang']);
 
                 if (! $kegiatan) {
