@@ -563,7 +563,7 @@
                 buatDetailItem('Diperiksa Oleh / Pada', `${l.nama_pemeriksa || '-'} • ${waktu(l.diperiksa_pada)}`)
             );
 
-            if (l.dikembalikan_pada || l.catatan_terakhir || catatan.length) {
+            if (l.catatan_terakhir || catatan.length) {
                 const box = document.createElement('div');
                 box.className = 'lk-catatan-box';
                 const judulCat = document.createElement('div');
