@@ -41,7 +41,11 @@ class KembalikanPermintaanDanaController extends Controller
             return $this->galatSistem($request, $e);
         }
 
-        if (! $permintaan) {
+       if (! $permintaan) {
+            if ($request->expectsJson()) {
+                return response()->json(['pesan' => 'Permintaan dana tidak ditemukan.'], 404);
+            }
+
             abort(404, 'Permintaan dana tidak ditemukan.');
         }
 
@@ -76,9 +80,13 @@ class KembalikanPermintaanDanaController extends Controller
 
         if ($diperbarui === 0) {
             // Status berubah di antara pengecekan dan update (aksi serentak).
-            $terbaru = DB::table('permintaan_dana')
-                ->where('id_permintaan_dana', $idPermintaan)
-                ->first(['id_permintaan_dana', 'id_bidang', 'status']);
+            try {
+                $terbaru = DB::table('permintaan_dana')
+                    ->where('id_permintaan_dana', $idPermintaan)
+                    ->first(['id_permintaan_dana', 'id_bidang', 'status']);
+            } catch (QueryException $e) {
+                return $this->galatSistem($request, $e);
+            }
 
             return $this->tolakStatus($request, $terbaru ?? $permintaan);
         }
