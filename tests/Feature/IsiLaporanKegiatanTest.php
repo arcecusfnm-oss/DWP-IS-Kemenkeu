@@ -532,6 +532,64 @@ class IsiLaporanKegiatanTest extends TestCase
         ]);
     }
 
+    // 3c. Laporan yang sudah diperiksa tidak dapat dikirim ulang
+    public function test_laporan_status_diperiksa_ditolak_saat_dikirim(): void
+    {
+        $bidang = $this->buatBidang('Bidang Kirim Terkunci T033');
+        $anggota = $this->buatPengguna('Anggota Bidang', $bidang, 'kirim_terkunci_t033');
+        $program = $this->buatProgram($bidang, $anggota->id_pengguna);
+        $kegiatan = $this->buatKegiatan($program, $anggota->id_pengguna);
+
+        $res = $this->simpan($anggota, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated();
+
+        $idLaporan = $res->json('id_laporan_kegiatan');
+
+        DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $idLaporan)
+            ->update(['status' => 'Diperiksa']);
+
+        $this->actingAs($anggota)
+            ->postJson(route('api.laporan-kegiatan.kirim', $idLaporan))
+            ->assertUnprocessable()
+            ->assertJsonPath('pesan', 'Hanya laporan berstatus Draf yang dapat dikirim.');
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $idLaporan,
+            'status' => 'Diperiksa',
+        ]);
+    }
+
+    // 3d. Pengguna dari bidang lain tidak dapat mengirim laporan
+    public function test_pengguna_bidang_lain_ditolak_saat_mengirim_laporan(): void
+    {
+        $bidangPemilik = $this->buatBidang('Bidang Pemilik Kirim T033');
+        $bidangLain = $this->buatBidang('Bidang Lain Kirim T033');
+
+        $pemilik = $this->buatPengguna('Anggota Bidang', $bidangPemilik, 'pemilik_kirim_t033');
+        $penggunaLain = $this->buatPengguna('Anggota Bidang', $bidangLain, 'lain_kirim_t033');
+
+        $program = $this->buatProgram($bidangPemilik, $pemilik->id_pengguna);
+        $kegiatan = $this->buatKegiatan($program, $pemilik->id_pengguna);
+
+        $res = $this->simpan($pemilik, $this->dataValid([
+            'id_kegiatan' => $kegiatan,
+        ]))->assertCreated();
+
+        $idLaporan = $res->json('id_laporan_kegiatan');
+
+        $this->actingAs($penggunaLain)
+            ->postJson(route('api.laporan-kegiatan.kirim', $idLaporan))
+            ->assertNotFound()
+            ->assertJsonPath('pesan', 'Laporan tidak ditemukan.');
+
+        $this->assertDatabaseHas('laporan_kegiatan', [
+            'id_laporan_kegiatan' => $idLaporan,
+            'status' => 'Draf',
+        ]);
+    }
+
     // 4. Tanggal masa depan ditolak
     public function test_tanggal_laporan_di_masa_depan_ditolak(): void
     {
