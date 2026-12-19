@@ -219,6 +219,20 @@ class LaporanKegiatanController extends Controller
                     'catatan_laporan.dibaca_pada',
                 ]);
 
+            // Timestamp database tetap UTC; kirim dengan penanda timezone eksplisit.
+            $catatan->transform(function ($item) {
+                foreach (['created_at', 'dibaca_pada'] as $kolomWaktu) {
+                    if ($item->$kolomWaktu !== null) {
+                        $item->$kolomWaktu = \Carbon\Carbon::parse(
+                            $item->$kolomWaktu,
+                            'UTC'
+                        )->utc()->toIso8601String();
+                    }
+                }
+
+                return $item;
+            });
+
             $foto = DokumentasiLaporan::daftar($id);
         } catch (QueryException $e) {
             Log::error('Gagal memuat detail laporan kegiatan', [
@@ -944,6 +958,20 @@ class LaporanKegiatanController extends Controller
                         'catatan_laporan.dibaca_pada',
                     ])
                 : collect();
+
+            // Timestamp catatan dikirim sebagai ISO 8601 UTC.
+            $catatan->transform(function ($item) {
+                foreach (['created_at', 'dibaca_pada'] as $kolomWaktu) {
+                    if ($item->$kolomWaktu !== null) {
+                        $item->$kolomWaktu = \Carbon\Carbon::parse(
+                            $item->$kolomWaktu,
+                            'UTC'
+                        )->utc()->toIso8601String();
+                    }
+                }
+
+                return $item;
+            });
 
             $foto = DokumentasiLaporan::daftar($id);
         } catch (QueryException $e) {

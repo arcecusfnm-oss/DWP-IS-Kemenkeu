@@ -135,7 +135,12 @@ class KirimUlangLaporanTest extends TestCase
                 ->where('id_laporan_kegiatan', $this->idLaporan)
                 ->update(['status' => $status]);
 
-            $this->kirimUlang($this->anggota)->assertStatus(422);
+            $this->kirimUlang($this->anggota)
+                ->assertStatus(422)
+                ->assertJsonPath(
+                    'pesan',
+                    'Hanya laporan berstatus Dikembalikan yang dapat dikirim ulang.'
+                );
 
             $this->assertDatabaseHas('laporan_kegiatan', [
                 'id_laporan_kegiatan' => $this->idLaporan,
