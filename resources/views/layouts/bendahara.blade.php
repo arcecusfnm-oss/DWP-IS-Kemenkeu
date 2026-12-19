@@ -56,7 +56,7 @@
             <img class="logo" src="{{ asset('images/logo-dwp.png') }}" alt="Logo DWP">
             <div>
                 <div class="brand serif">{{ config('app.nama_sistem') }}</div>
-                <div class="brand-sub">Kementrian Keuangan Republik Indonesia</div>
+                <div class="brand-sub">Kementerian Keuangan Republik Indonesia</div>
             </div>
         </div>
 

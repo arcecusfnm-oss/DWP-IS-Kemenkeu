@@ -310,7 +310,7 @@
         }
 
         function aturVisibilitasCatatan(status) {
-            const bolehCatatan = status === 'Diperiksa';
+            const bolehCatatan = ['Terkirim', 'Diperiksa'].includes(status);
             kotakCatatanAdmin.hidden = !bolehCatatan;
             if (!bolehCatatan) {
                 pesanGalatCatatan.hidden = true;

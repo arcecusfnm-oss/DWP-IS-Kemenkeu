@@ -1,6 +1,6 @@
 @push('styles')
 <style>
-    .pd { padding: 24px; }
+    .pd { padding: 24px; max-height: calc(100vh - 2rem); overflow-y: auto; }
     .pd-card { background: #fff; border: 1px solid #f1e4dc; border-radius: 14px; padding: 20px 24px; margin-bottom: 16px; }
     .pd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .pd h1 { margin: 0; font-size: 28px; }

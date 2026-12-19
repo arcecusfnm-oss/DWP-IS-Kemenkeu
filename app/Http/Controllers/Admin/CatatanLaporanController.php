@@ -43,7 +43,7 @@ class CatatanLaporanController extends Controller
                     abort(404, 'Laporan tidak ditemukan.');
                 }
 
-                if ($laporan->status !== 'Diperiksa') {
+                if (! in_array($laporan->status, ['Terkirim', 'Diperiksa'], true)) {
                     return null;
                 }
 
@@ -57,7 +57,7 @@ class CatatanLaporanController extends Controller
             });
             if ($catatanId === null) {
                 return response()->json([
-                    'pesan' => 'Catatan hanya dapat ditambahkan pada laporan berstatus Diperiksa.',
+                    'pesan' => 'Catatan hanya dapat ditambahkan pada laporan berstatus Terkirim atau Diperiksa.',
                 ], 422);
             }
 

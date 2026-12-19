@@ -120,6 +120,13 @@
             </div>
         @endif
 
+        @if ($p->status === 'dikembalikan' && $p->catatan_pengembalian)
+            <div class="pdd-f">
+                <div class="pd-label">Catatan Pengembalian untuk Revisi</div>
+                <div class="pdd-kotak-tolak">{{ $p->catatan_pengembalian }}</div>
+            </div>
+        @endif
+
         @if ($p->status !== 'disetujui')
         <div class="pdd-f"><div class="pd-label">Keterangan / Rincian Penggunaan</div>{{ $p->peruntukan }}</div>
         <div class="pdd-f"><div class="pd-label">Lampiran Proposal / RAB</div><span class="pdd-berkas">Belum ada lampiran</span></div>
@@ -176,16 +183,17 @@
             </dialog>
 
             <dialog id="dlgKembali">
-                <form method="POST" action="{{ route('permintaan-dana.kembalikan', $p->id_permintaan_dana) }}">
+                <form method="POST" action="{{ route('permintaan-dana.kembalikan', $p->id_permintaan_dana) }}"
+                    onsubmit="const ta = this.querySelector('textarea[name=catatan]'); if (!ta.value.trim()) { ta.setCustomValidity('Catatan pengembalian wajib diisi.'); ta.reportValidity(); return false; } ta.setCustomValidity('');">
                     @csrf
                     <h3 class="serif">Alasan Pengembalian
                         <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
                     </h3>
-                    <label>Catatan untuk Bidang <em>*</em></label>
-                    <textarea name="catatan" rows="4" maxlength="2000" placeholder="Tuliskan bagian yang perlu diperbaiki..." required></textarea>
+                    <label for="catatanPengembalian">Catatan untuk Bidang <em>*</em></label>
+                    <textarea id="catatanPengembalian" name="catatan" rows="4" maxlength="2000" placeholder="Tuliskan bagian yang perlu diperbaiki..." oninput="this.setCustomValidity('')" required>{{ old('catatan') }}</textarea>
                     <div class="pd-aksi">
                         <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
-                        <button class="pd-btn pd-utama">Kirim Keputusan</button>
+                        <button type="submit" class="pd-btn pd-utama">Kirim Keputusan</button>
                     </div>
                 </form>
             </dialog>
