@@ -121,6 +121,17 @@ class CatatanSekretariatTest extends TestCase
         $this->bukaDaftar($this->anggota)->assertJsonPath('data.0.ada_catatan_baru', 0);
     }
 
+    public function test_timestamp_catatan_dikirim_dengan_timezone_utc(): void
+    {
+        $this->buatCatatan();
+
+        $response = $this->bukaDetail($this->anggota)->assertOk();
+        $createdAt = $response->json('catatan.0.created_at');
+
+        $this->assertIsString($createdAt);
+        $this->assertStringEndsWith('+00:00', $createdAt);
+    }
+
     // ---------- 3. Kosong ----------
 
     public function test_laporan_tanpa_catatan(): void

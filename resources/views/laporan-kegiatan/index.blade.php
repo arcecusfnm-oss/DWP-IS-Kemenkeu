@@ -663,9 +663,15 @@
                 pesan(galat, 'Sesi berakhir. Muat ulang halaman lalu coba kembali.');
                 galat.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else if (res.status === 422) {
-                sessionStorage.setItem('lk_galat_ubah', data.pesan || 'Lengkapi kolom wajib sebelum mengirim laporan.');
-                window.location.href = `${modalUbah.dataset.dasar}/${target.id_laporan_kegiatan}/ubah`;
-                return;
+                if (data.galat) {
+                    sessionStorage.setItem('lk_galat_ubah', data.pesan || 'Lengkapi kolom wajib sebelum mengirim laporan.');
+                    window.location.href = `${modalUbah.dataset.dasar}/${target.id_laporan_kegiatan}/ubah`;
+                    return;
+                }
+
+                tutupModal();
+                pesan(galat, data.pesan || 'Laporan tidak dapat dikirim ulang karena statusnya sudah berubah.');
+                galat.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else if (!res.ok) {
                 tutupModal();
                 pesan(galat, data.pesan || 'Laporan belum bisa dikirim.');
