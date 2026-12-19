@@ -16,7 +16,7 @@
             <img src="{{ asset('images/logo-dwp.png') }}" alt="Logo DWP">
             <span>
                 <strong>{{ config('app.nama_sistem') }}</strong>
-                <small>Kementrian Keuangan</small>
+                <small>Kementerian Keuangan</small>
             </span>
         </a>
 
@@ -49,7 +49,7 @@
         <div class="lp-judul reveal">
             <p>Selamat Datang di Organisasi</p>
             <h1>Dharma Wanita Persatuan</h1>
-            <h2>Kementrian Keuangan</h2>
+            <h2>Kementerian Keuangan</h2>
         </div>
 
         <div class="lp-grid">
@@ -57,7 +57,7 @@
                 <img src="{{ asset('images/ketua.png') }}" alt="Ny. Nany Astera Prima">
                 <figcaption>
                     <strong>Ny. Nany Astera Prima</strong>
-                    <span>Ketua Dharma Wanita Persatuan<br>Kementrian Keuangan</span>
+                    <span>Ketua Dharma Wanita Persatuan<br>Kementerian Keuangan</span>
                 </figcaption>
             </figure>
 
@@ -97,7 +97,7 @@
     <footer id="kontak" class="lp-footer">
         <div class="lp-footer-isi">
             <div class="lp-alamat">
-                <h4>Dharma Wanita Persatuan<br>Kementrian Keuangan</h4>
+                <h4>Dharma Wanita Persatuan<br>Kementerian Keuangan</h4>
                 <p>Jl. Dr. GSSJ Ratulangi No.17, RT.2/RW.3, Gondangdia, Kec. Menteng,<br>Kota Jakarta Pusat, Daerah Khusus Ibukota Jakarta 10350</p>
             </div>
             <div class="lp-kontak">

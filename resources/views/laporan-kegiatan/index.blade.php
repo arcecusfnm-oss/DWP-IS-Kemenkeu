@@ -461,8 +461,22 @@
 
     const waktu = (w) => {
         if (!w) return '-';
-        const d = new Date(String(w).replace(' ', 'T'));
-        return Number.isNaN(d.getTime()) ? String(w) : d.toLocaleString('id-ID');
+
+        let nilai = String(w).trim().replace(' ', 'T');
+
+        // Timestamp tanpa zona waktu diasumsikan UTC.
+        if (!/(Z|[+-]\\d{2}:?\\d{2})$/i.test(nilai)) {
+            nilai += 'Z';
+        }
+
+        const d = new Date(nilai);
+        if (Number.isNaN(d.getTime())) return String(w);
+
+        return d.toLocaleString('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        });
     };
 
     const pesan = (el, teks) => {

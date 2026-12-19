@@ -339,6 +339,12 @@ class AjukanPermintaanDanaController extends Controller
                     abort(403, 'Anda tidak memiliki hak akses.');
                 }
 
+                $statusSebelumnya = $permintaan->status;
+                $statusBaru = $statusSebelumnya === 'dikembalikan'
+                    ? 'diajukan'
+                    : $statusSebelumnya;
+                $waktu = now();
+
                 DB::table('permintaan_dana')
                     ->where('id_permintaan_dana', $idPermintaan)
                     ->update([
@@ -348,11 +354,22 @@ class AjukanPermintaanDanaController extends Controller
                         'nominal'              => $data['nominal'],
                         'peruntukan'           => $data['peruntukan'],
                         'id_kategori_keuangan' => (int) $data['id_kategori_keuangan'],
-                        'status'                => $permintaan->status === 'dikembalikan'
-                            ? 'diajukan'
-                            : $permintaan->status,
-                        'updated_at'            => now(),
+                        'status'                => $statusBaru,
+                        'updated_at'            => $waktu,
                     ]);
+
+                if ($statusSebelumnya !== $statusBaru) {
+                    DB::table('riwayat_status_permintaan_dana')->insert([
+                        'id_permintaan_dana' => $idPermintaan,
+                        'status_sebelumnya'  => $statusSebelumnya,
+                        'status_baru'        => $statusBaru,
+                        'keterangan'         => 'Diajukan kembali oleh pengaju setelah permintaan dana dikembalikan.',
+                        'diubah_oleh'        => Auth::id(),
+                        'waktu_perubahan'    => $waktu,
+                        'created_at'         => $waktu,
+                        'updated_at'         => $waktu,
+                    ]);
+                }
 
                 return $data;
             });

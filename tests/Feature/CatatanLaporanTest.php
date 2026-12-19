@@ -106,6 +106,26 @@ class CatatanLaporanTest extends TestCase
         );
     }
 
+    public function test_admin_berhasil_menambahkan_catatan_pada_laporan_terkirim(): void
+    {
+        $admin = $this->buatPengguna('Admin');
+        $id = $this->buatLaporan('Terkirim');
+        $isi = 'Catatan untuk laporan yang baru dikirim.';
+
+        $this->tambahCatatan($admin, $id, $isi)
+            ->assertCreated()
+            ->assertJsonPath('pesan', 'Catatan laporan berhasil ditambahkan.')
+            ->assertJsonPath('id_laporan_kegiatan', $id);
+
+        $catatan = DB::table('catatan_laporan')
+            ->where('id_laporan_kegiatan', $id)
+            ->first();
+
+        $this->assertNotNull($catatan);
+        $this->assertSame($isi, $catatan->isi);
+        $this->assertSame($admin->id_pengguna, (int) $catatan->dibuat_oleh);
+    }
+
     public function test_admin_berhasil_menambahkan_catatan_pada_laporan_diperiksa(): void
     {
         $admin = $this->buatPengguna('Admin');
@@ -214,16 +234,16 @@ class CatatanLaporanTest extends TestCase
         );
     }
 
-    public function test_catatan_pada_laporan_yang_belum_diperiksa_ditolak(): void
+    public function test_catatan_pada_laporan_draf_ditolak(): void
     {
         $admin = $this->buatPengguna('Admin');
-        $id = $this->buatLaporan('Terkirim');
+        $id = $this->buatLaporan('Draf');
 
         $this->tambahCatatan($admin, $id, 'Catatan pengujian')
             ->assertUnprocessable()
             ->assertJsonPath(
                 'pesan',
-                'Catatan hanya dapat ditambahkan pada laporan berstatus Diperiksa.'
+                'Catatan hanya dapat ditambahkan pada laporan berstatus Terkirim atau Diperiksa.'
             );
 
         $this->assertSame(
