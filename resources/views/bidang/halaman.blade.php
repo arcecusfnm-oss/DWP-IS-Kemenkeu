@@ -62,6 +62,7 @@
         return n;
     }
     function tgl(s) {
+        if (!s) return '-';
         var d = new Date(s);
         return isNaN(d) ? '-' : fmtTgl.format(d);
     }
@@ -86,6 +87,8 @@
             kolom.forEach(function (k) {
                 var td = el('td', k.kanan ? 'hb-kanan' : null);
                 var v = k.isi(r);
+                // Draf boleh tanpa judul/tanggal: nilai kosong tampil "-" (bukan membuat halaman gagal).
+                if (v == null || v === '') v = '-';
                 td.appendChild(typeof v === 'string' ? document.createTextNode(v) : v);
                 tr.appendChild(td);
             });
