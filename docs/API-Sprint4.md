@@ -29,6 +29,10 @@ Seluruh endpoint pada dokumen ini memerlukan autentikasi.
 | Bendahara            | Daftar dan tambah kategori transaksi (mata anggaran); ubah transaksi belum diposting; verifikasi dan kembalikan permintaan dana |
 | Bendahara, Penasihat | Daftar permintaan dana seluruh bidang                                                                                           |
 | Anggota Bidang       | Ajukan permintaan dana; daftar status permintaan dana bidang sendiri; riwayat status permintaan dana bidang sendiri             |
+| Semua peran yang login | Halaman bidang dan data bidang; program kerja bidang lain; laporan kegiatan bidang lain (hanya baca) |
+| Pimpinan Bidang, Anggota Bidang | Dasbor bidang; program kerja bidang saya; daftar anggota bidang saya |
+| Penasihat, Admin | Laporan kegiatan seluruh bidang (hanya baca); ringkasan anggota seluruh bidang; statistik anggota per bidang |
+| Penasihat | Halaman daftar anggota bidang (penasihat) |
 
 Akses diperiksa oleh middleware `CheckRole` (alias `role`) di server. Menyembunyikan menu atau tombol pada tampilan tidak menggantikan pemeriksaan hak akses tersebut.
 
@@ -637,3 +641,44 @@ php artisan route:list --path=permintaan-dana -v
 | Sprint 4  | T-145 (B-090): kembalikan permintaan dana dengan catatan                      |
 | Sprint 4  | T-108 (B-063): status dan riwayat status permintaan dana untuk Anggota Bidang |
 | Sprint 4  | T-178 (B-023, lintas PBI): pembaruan dokumentasi API endpoint permintaan dana |
+
+## Halaman Khusus Bidang (B-023)
+
+### Daftar Endpoint
+
+| Method | Endpoint | Route Name | Fungsi | Akses |
+| ------ | -------- | ---------- | ------ | ----- |
+| GET | `/bidang/{idBidang}` | `bidang.halaman` | Halaman khusus satu bidang (Blade) | Semua peran yang login |
+| GET | `/api/bidang/{idBidang}` | `api.bidang.show` | Data JSON halaman bidang | Semua peran yang login |
+| GET | `/dasbor-bidang` | `dasbor.bidang` | Dasbor bidang sendiri | Pimpinan Bidang, Anggota Bidang |
+| GET | `/anggota/bidang-saya` | `anggota.bidang-saya` | Daftar anggota bidang sendiri | Pimpinan Bidang, Anggota Bidang |
+| GET | `/program-kerja/bidang-saya` | `program-kerja.bidang-saya` | Daftar program kerja bidang sendiri | Pimpinan Bidang, Anggota Bidang |
+| GET | `/program-kerja/bidang-lain` | `program-kerja.bidang-lain` | Program kerja bidang lain (hanya baca) | Semua peran yang login |
+| GET | `/laporan-kegiatan/bidang-lain` | `laporan-kegiatan.bidang-lain` | Halaman laporan bidang lain (hanya baca) | Semua peran yang login |
+| GET | `/api/laporan-kegiatan/bidang-lain` | `api.laporan-kegiatan.bidang-lain` | Data laporan bidang lain | Semua peran yang login |
+| GET | `/laporan-kegiatan/seluruh-bidang` | `laporan-kegiatan.seluruh-bidang` | Halaman laporan seluruh bidang (hanya baca) | Penasihat, Admin |
+| GET | `/api/laporan-kegiatan/seluruh-bidang` | `api.laporan-kegiatan.seluruh-bidang.index` | Data laporan seluruh bidang | Penasihat, Admin |
+| GET | `/api/laporan-kegiatan/seluruh-bidang/{id}` | `api.laporan-kegiatan.seluruh-bidang.show` | Detail satu laporan | Penasihat, Admin |
+| GET | `/api/anggota/ringkas-seluruh-bidang` | `api.anggota.ringkas-seluruh-bidang` | Ringkasan anggota seluruh bidang | Admin, Penasihat |
+| GET | `/api/statistik/anggota-per-bidang` | `api.statistik.anggota-per-bidang` | Jumlah anggota aktif per bidang | Admin, Penasihat |
+| GET | `/penasihat/anggota-bidang` | `penasihat.anggota-bidang.index` | Halaman anggota bidang untuk Penasihat | Penasihat |
+
+### GET /bidang/{idBidang}
+
+- Deskripsi: halaman Blade. Layout dan tautan "Dasbor" menyesuaikan peran pengguna. Akses hanya dibatasi middleware `auth`, tanpa `role`.
+- Parameter: `idBidang` harus angka, selain angka ditolak route dengan 404.
+- Respons: 200 jika bidang ada, 404 jika bidang tidak ada (tetap berupa halaman), 302 ke `/login` tanpa sesi.
+- Catatan: peran di luar Admin, Penasihat, Bendahara, Anggota Bidang, dan Pimpinan Bidang memakai layout bidang dengan tautan Dasbor ke `/struktur-organisasi`.
+
+### GET /api/bidang/{idBidang}
+
+- Deskripsi: data JSON halaman bidang. Akses hanya dibatasi middleware `auth`.
+- Respons 200:
+  - `bidang`: `id_bidang`, `nama_bidang`
+  - `penanggung_jawab_sistem`: nama, atau "Belum ditetapkan"
+  - `program_kerja.data`: `id_program_kerja`, `nama_program`, `tujuan`, `sasaran_peserta`, `metode`, `tanggal_mulai`, `tanggal_selesai`, `tempat`, `anggaran`, `keterangan`, `status`
+  - `laporan_kegiatan.data`: `id_laporan_kegiatan`, `judul_kegiatan`, `tanggal_kegiatan`, `penjelasan_singkat`, `status`, `nama_kegiatan`, `nama_program`
+  - `anggota.data`: `id_anggota`, `nama_lengkap`, `nama_panggilan` (anggota aktif saja, data pribadi lain tidak dikirim)
+  - setiap bagian memuat `pesan` bila datanya kosong
+- Respons lain: 404 (`Bidang tidak ditemukan.`), 500 (`Halaman bidang belum bisa dimuat. Silakan coba lagi.`, dicatat ke log tanpa data laporan), 302 tanpa sesi.
+- Catatan: laporan berstatus Draf hanya tampil bila `id_bidang` akun pengguna sama dengan `idBidang`. Program kerja dan kegiatan yang sudah dihapus tidak ikut ditampilkan.
