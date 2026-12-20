@@ -867,10 +867,6 @@
             frag.append(box);
             modalBody.replaceChildren(frag);
 
-            frag.append(galeriBox);
-            frag.append(box);
-            modalBody.replaceChildren(frag);
-
             // Segarkan daftar laporan agar penanda 'Baru' langsung hilang setelah laporan dibuka (AC 3)
             muatDaftar(halamanKini);
         } catch (e) {
