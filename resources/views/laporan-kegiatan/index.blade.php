@@ -465,7 +465,7 @@
         let nilai = String(w).trim().replace(' ', 'T');
 
         // Timestamp tanpa zona waktu diasumsikan UTC.
-        if (!/(Z|[+-]\\d{2}:?\\d{2})$/i.test(nilai)) {
+        if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(nilai)) {
             nilai += 'Z';
         }
 

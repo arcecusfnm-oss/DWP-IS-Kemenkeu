@@ -2761,3 +2761,40 @@ body::before {
     width: 150px;
 }
 
+
+/* T-159: perbaikan header mobile dan kolom judul laporan bidang */
+@media (max-width: 480px) {
+    .topbar .brand {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+    .topbar .brand-sub {
+        display: none;
+    }
+
+    .topbar-left > div {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.bidang-table.lk-tabel {
+    min-width: 1050px;
+}
+
+.bidang-table.lk-tabel th:first-child,
+.bidang-table.lk-tabel td:first-child {
+    width: 220px;
+    min-width: 220px;
+    text-align: left;
+}
+
+.bidang-table.lk-tabel td:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
