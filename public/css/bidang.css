@@ -190,6 +190,7 @@
     opacity: 1 !important;
     color: var(--coklat-tua);
     cursor: default;
+    pointer-events: none;
 }
 
 .bidang-sidebar .side-link.menu-disabled svg {
