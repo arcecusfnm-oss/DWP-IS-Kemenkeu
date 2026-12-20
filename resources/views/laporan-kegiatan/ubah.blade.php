@@ -134,6 +134,33 @@
             @enderror
         </div>
 
+        {{-- Dokumentasi --}}
+        <div class="akun-field">
+            <div class="lk-label-baris">
+                <label for="inputFoto">Dokumentasi</label>
+            </div>
+
+            <div id="lkGaleri" class="lk-galeri">
+                @foreach ($foto as $f)
+                    <a href="{{ $f['url'] }}" target="_blank" rel="noopener" class="lk-foto" title="{{ $f['nama_file_asli'] }}">
+                        <img src="{{ $f['url'] }}" alt="{{ $f['nama_file_asli'] }}" loading="lazy">
+                    </a>
+                @endforeach
+            </div>
+            <p class="akun-hint" id="lkPesanFoto"></p>
+
+            @if ($laporan->status === 'Draf')
+                <div class="lk-unggah">
+                    <input type="file" id="inputFoto" accept="image/jpeg,image/png">
+                    <button type="button" id="tombolUnggahFoto" class="lk-btn-unggah">Unggah Foto</button>
+                </div>
+                <p class="akun-hint">JPG atau PNG, maksimal 5 MB.</p>
+                <p class="akun-error" id="lkGalatFoto" hidden></p>
+            @else
+                <p class="akun-hint">Foto hanya dapat ditambah pada laporan berstatus Draf.</p>
+            @endif
+        </div>
+
         <div class="akun-form-aksi">
             <a href="{{ route('laporan-kegiatan.index') }}" class="lk-btn-batal">Batal</a>
             <button type="submit" class="akun-btn-simpan">Simpan Perubahan</button>
@@ -156,6 +183,14 @@
     .akun-form-aksi { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
     .akun-input input, .akun-input select, .akun-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
     .akun-input select { text-overflow: ellipsis; }
+    .lk-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 8px; }
+    .lk-foto { display: block; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid #f1e4dc; border-radius: 10px; background: #fdf8f4; }
+    .lk-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lk-unggah { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; background: #ffffff; border: 1px solid #f1e4dc; border-radius: 12px; }
+    .lk-unggah input[type="file"] { width: auto; max-width: 100%; flex: 1 1 200px; padding: 0; border: 0; background: transparent; font-size: 14px; }
+    .lk-btn-unggah { padding: 12px 28px; font-size: 14px; font-weight: 700; color: #3b1f10; background: #f5b898; border: 0; border-radius: 12px; cursor: pointer; }
+    .lk-btn-unggah:hover { background: #f0a47d; }
+    .lk-btn-unggah:disabled { opacity: .6; cursor: not-allowed; }
 
     @media (max-width: 640px) {
         .lk-page .akun-form-judul { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -209,6 +244,86 @@
             kotakGalat.textContent = pesanKirimGagal;
             kotakGalat.hidden = false;
         }
+    }
+    // Unggah dokumentasi (endpoint terpisah, hanya laporan Draf)
+    const inputFoto = document.getElementById('inputFoto');
+    const tombolUnggah = document.getElementById('tombolUnggahFoto');
+    if (inputFoto && tombolUnggah) {
+        const galeriFoto = document.getElementById('lkGaleri');
+        const pesanFoto = document.getElementById('lkPesanFoto');
+        const galatFoto = document.getElementById('lkGalatFoto');
+        const urlUnggah = @json(route('api.laporan-kegiatan.dokumentasi.store', $laporan->id_laporan_kegiatan, false));
+        const tokenCsrf = document.querySelector('input[name="_token"]').value;
+
+        const perbaruiJumlahFoto = () => {
+            const n = galeriFoto.children.length;
+            pesanFoto.textContent = n === 0 ? 'Belum ada dokumentasi foto.' : n + ' foto dokumentasi';
+        };
+
+        const tampilkanGalat = (teks) => {
+            galatFoto.textContent = teks || '';
+            galatFoto.hidden = !teks;
+        };
+
+        tombolUnggah.addEventListener('click', async () => {
+            const berkas = inputFoto.files[0];
+            tampilkanGalat('');
+
+            if (!berkas) {
+                tampilkanGalat('Foto wajib dipilih.');
+                return;
+            }
+            if (berkas.size > 5 * 1024 * 1024) {
+                tampilkanGalat('Ukuran foto maksimal 5 MB.');
+                return;
+            }
+
+            const data = new FormData();
+            data.append('foto', berkas);
+            tombolUnggah.disabled = true;
+            tombolUnggah.textContent = 'Mengunggah...';
+
+            try {
+                const res = await fetch(urlUnggah, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': tokenCsrf,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: data,
+                });
+                const hasil = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    tampilkanGalat(
+                        res.status === 419 ? 'Sesi habis. Muat ulang halaman lalu coba lagi.'
+                        : (hasil.errors?.foto?.[0] || hasil.pesan || 'Foto gagal diunggah.')
+                    );
+                } else {
+                    const a = document.createElement('a');
+                    a.href = hasil.foto.url;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    a.className = 'lk-foto';
+                    a.title = hasil.foto.nama_file_asli || '';
+                    const img = document.createElement('img');
+                    img.src = hasil.foto.url;
+                    img.alt = hasil.foto.nama_file_asli || 'Foto dokumentasi';
+                    a.appendChild(img);
+                    galeriFoto.appendChild(a);
+                    inputFoto.value = '';
+                }
+            } catch (e) {
+                tampilkanGalat('Foto gagal diunggah. Periksa koneksi lalu coba lagi.');
+            } finally {
+                tombolUnggah.disabled = false;
+                tombolUnggah.textContent = 'Unggah Foto';
+                perbaruiJumlahFoto();
+            }
+        });
+
+        perbaruiJumlahFoto();
     }
 </script>
 @endpush

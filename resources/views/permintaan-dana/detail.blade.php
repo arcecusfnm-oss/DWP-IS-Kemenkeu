@@ -63,10 +63,21 @@
         display: none !important;
     }
     .dt-container {
-        padding: 1.5rem 2rem 2.25rem;
         max-width: 1280px;
-        margin: 0 auto;
+        width: calc(100% - 20px);
+        margin: 12px auto 16px;
+        padding: 18px;
+        background: #ffffff;
+        border: 1px solid #f1e3dc;
+        border-radius: 24px;
+        box-shadow: 0 6px 24px rgba(90, 45, 28, .08);
         box-sizing: border-box;
+    }
+    .dt-header-card {
+        background: #fdeee6;
+        border: 0;
+        border-radius: 16px;
+        box-shadow: none;
     }
     .dt-alert {
         padding: 0.85rem 1rem;
@@ -518,7 +529,10 @@
     }
     @media (max-width: 640px) {
         .dt-container {
-            padding: 0.9rem;
+            width: calc(100% - 16px);
+            margin: 8px auto;
+            padding: 8px;
+            border-radius: 18px;
         }
         .dt-card, .dt-cair-card {
             padding: 1.05rem;

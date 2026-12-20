@@ -1027,9 +1027,10 @@ public function halamanUbah(int $id)
         ->orderByDesc('kegiatan.tanggal_mulai')
         ->get(['kegiatan.id_kegiatan', 'kegiatan.nama_kegiatan', 'program_kerja.nama_program']);
 
-    return view('laporan-kegiatan.ubah', [
+       return view('laporan-kegiatan.ubah', [
         'laporan'  => $laporan,
         'kegiatan' => $kegiatan,
+        'foto'     => DokumentasiLaporan::daftar($id),
     ]);
 }
 
