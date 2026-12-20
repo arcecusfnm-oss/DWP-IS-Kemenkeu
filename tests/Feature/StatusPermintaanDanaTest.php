@@ -417,13 +417,13 @@ class StatusPermintaanDanaTest extends TestCase
         $this->riwayat($s['anggota'], 99999)->assertNotFound();
     }
 
-    public function test_riwayat_permintaan_bidang_lain_ditolak_403(): void
+    public function test_riwayat_permintaan_bidang_lain_dijawab_404(): void
     {
         $s1 = $this->siapkanBidang('Pendidikan', 'anggota_satu108');
         $s2 = $this->siapkanBidang('Ekonomi', 'anggota_dua108');
         $idLain = $this->buatPermintaan($s2);
 
-        $this->riwayat($s1['anggota'], $idLain)->assertForbidden();
+        $this->riwayat($s1['anggota'], $idLain)->assertNotFound();
     }
 
     public function test_riwayat_akun_tanpa_bidang_ditolak_403(): void
@@ -444,23 +444,17 @@ class StatusPermintaanDanaTest extends TestCase
             'Penasihat'        => ['Penasihat'],
             'Penanggung Jawab' => ['Penanggung Jawab'],
             'Bendahara'        => ['Bendahara'],
-            'Pimpinan Bidang'  => ['Pimpinan Bidang'],
         ];
     }
 
     #[DataProvider('peranYangDitolak')]
-    public function test_peran_selain_anggota_bidang_ditolak(string $peran): void
+    public function test_peran_selain_anggota_dan_pimpinan_bidang_ditolak(string $peran): void
     {
         $s    = $this->siapkanBidang();
         $id   = $this->buatPermintaan($s);
         $akun = $this->buatPengguna($peran, $s['bidang'], 'peran_lain108');
 
-        if ($peran === 'Pimpinan Bidang') {
-            $this->lihat($akun)->assertOk();
-        } else {
-            $this->lihat($akun)->assertForbidden();
-        }
-
+        $this->lihat($akun)->assertForbidden();
         $this->riwayat($akun, $id)->assertForbidden();
     }
 
@@ -483,7 +477,7 @@ class StatusPermintaanDanaTest extends TestCase
         $s2 = $this->siapkanBidang('Ekonomi', 'anggota_dua108');
         $idLain = $this->buatPermintaan($s2);
 
-        $this->riwayat($s1['anggota'], $idLain)->assertForbidden();
+        $this->riwayat($s1['anggota'], $idLain)->assertNotFound();
 
         Log::shouldHaveReceived('warning')
             ->withArgs(function ($pesan, $konteks = []) use ($s1, $idLain) {
@@ -495,5 +489,56 @@ class StatusPermintaanDanaTest extends TestCase
                     && (int) ($konteks['id_permintaan_dana'] ?? 0) === $idLain;
             })
             ->once();
+    }
+
+        public function test_pimpinan_bidang_boleh_membuka_riwayat_bidang_sendiri(): void
+    {
+        $s = $this->siapkanBidang('Pendidikan', 'anggota_pimp108');
+        $pimpinan = $this->buatPengguna('Pimpinan Bidang', $s['bidang'], 'pimpinan_uji108');
+        $id = $this->buatPermintaan($s);
+
+        $this->actingAs($pimpinan)
+            ->getJson("/permintaan-dana/{$id}/riwayat")
+            ->assertOk()
+            ->assertJsonPath('permintaan.id_permintaan_dana', $id);
+    }
+
+    public function test_pimpinan_bidang_tidak_bisa_membuka_riwayat_bidang_lain(): void
+    {
+        $s1 = $this->siapkanBidang('Pendidikan', 'anggota_pimp_satu108');
+        $s2 = $this->siapkanBidang('Ekonomi', 'anggota_pimp_dua108');
+        $pimpinan = $this->buatPengguna('Pimpinan Bidang', $s1['bidang'], 'pimpinan_dua108');
+        $idLain = $this->buatPermintaan($s2);
+
+        $this->actingAs($pimpinan)
+            ->getJson("/permintaan-dana/{$idLain}/riwayat")
+            ->assertNotFound();
+    }
+
+    public function test_id_tidak_ada_dan_bidang_lain_dijawab_sama_persis(): void
+    {
+        $s1 = $this->siapkanBidang('Pendidikan', 'anggota_sama_satu108');
+        $s2 = $this->siapkanBidang('Ekonomi', 'anggota_sama_dua108');
+        $idLain = $this->buatPermintaan($s2);
+
+        $tidakAda = $this->actingAs($s1['anggota'])
+            ->getJson('/permintaan-dana/999999/riwayat');
+        $bidangLain = $this->actingAs($s1['anggota'])
+            ->getJson("/permintaan-dana/{$idLain}/riwayat");
+
+        $tidakAda->assertNotFound();
+        $bidangLain->assertNotFound();
+        $this->assertSame($tidakAda->json('message'), $bidangLain->json('message'));
+        $this->assertSame('Permintaan dana tidak ditemukan.', $bidangLain->json('message'));
+    }
+
+    public function test_detail_bidang_lain_dan_id_tidak_ada_dijawab_sama(): void
+    {
+        $s1 = $this->siapkanBidang('Pendidikan', 'anggota_det_satu108');
+        $s2 = $this->siapkanBidang('Ekonomi', 'anggota_det_dua108');
+        $idLain = $this->buatPermintaan($s2);
+
+        $this->actingAs($s1['anggota'])->get("/permintaan-dana/{$idLain}")->assertNotFound();
+        $this->actingAs($s1['anggota'])->get('/permintaan-dana/999999')->assertNotFound();
     }
 }
