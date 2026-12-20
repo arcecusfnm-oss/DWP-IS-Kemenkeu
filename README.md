@@ -1,7 +1,7 @@
 # DWP-IS-Kemenkeu
 
 Sistem Informasi Dharma Wanita Persatuan Kementerian Keuangan (DWP Kemenkeu).
-Aplikasi ini mendukung pengelolaan akun pengguna, peran, bidang organisasi, data anggota, program kerja dan kegiatan, persuratan, laporan kegiatan, serta pencatatan pemasukan organisasi.
+Aplikasi ini mendukung pengelolaan akun pengguna, peran, bidang organisasi, data anggota, program kerja dan kegiatan, persuratan, laporan kegiatan (isi, kirim, periksa, revisi), permintaan dana, serta pencatatan dan pelaporan keuangan organisasi (pemasukan, pengeluaran, posting, kategori).
 
 ---
 
@@ -78,6 +78,7 @@ DB_PASSWORD=
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
 SESSION_ENCRYPT=false
+SESSION_SECURE_COOKIE=true
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -93,7 +94,9 @@ SEED_USER_PASSWORD=
 > - `SEED_USER_PASSWORD`: Kata sandi untuk akun pengguna uji lainnya.
 > - Pastikan kedua variabel seeder di atas terisi sebelum menjalankan proses *seeding*.
 > - `NAMA_SISTEM`: Nama sistem yang tampil di header, judul tab, halaman masuk, dan halaman galat (404 dan 500). Cukup diubah di sini (misalnya menjadi `DWP Kemenkeu-IS`) tanpa mengubah berkas lain. Jika kosong atau tidak diatur, aplikasi memakai nama bawaan `DWP-IS Kemenkeu`. Setelah mengubah `.env` jalankan `php artisan config:clear`.
-> - `FILESYSTEM_DISK=local`: berkas yang diunggah (foto profil dan PDF surat) disimpan di disk privat. Lihat bagian 7.
+> - `FILESYSTEM_DISK=local`: berkas yang diunggah (foto profil, PDF surat, dan foto dokumentasi laporan) disimpan di disk privat. Lihat bagian 7.
+> - `.env.example` berisi nilai untuk server (`APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `LOG_LEVEL=debug`). Blok di atas adalah contoh untuk lokal. `SESSION_SECURE_COOKIE=true` butuh HTTPS (Herd dengan gembok Secure, lihat `docs/HTTPS-UJI.md`); bila login gagal di `http://127.0.0.1:8000`, ubah ke `false` untuk lokal saja. Di server, naikkan `LOG_LEVEL` (misalnya `warning`).
+> - Sesi, cache, dan antrean memakai driver `database`, jadi tabel `sessions`, `cache`, dan `jobs` harus sudah termigrasi (`php artisan migrate`).
 > - Jangan pernah melakukan commit file `.env` yang berisi kredensial asli ke versi kontrol. Detail lengkap terdapat pada `docs/ENVIRONMENT.md`.
 
 ---
@@ -146,7 +149,18 @@ Struktur database disiapkan menggunakan fitur migrasi Laravel.
 
 - `AnggotaSeeder`: seeder 10 data anggota contoh, tidak otomatis dijalankan oleh `DatabaseSeeder`. Jalankan terpisah dengan `php artisan db:seed --class=AnggotaSeeder`.
 - Untuk mengulang dari nol (menghapus seluruh data): `php artisan migrate:fresh --seed`. Jangan dipakai di lingkungan yang berisi data asli.
+- `AnggotaSeeder` memakai insert biasa, jadi **jalankan sekali saja** pada database yang belum berisi anggota contoh. Tanpa seeder ini daftar anggota di halaman bidang kosong.
 - Seeder lain dapat dijalankan sendiri, misalnya `php artisan db:seed --class=RekeningSeeder`.
+
+### Migrasi Sprint 4 (Desember 2026)
+
+`php artisan migrate` menambahkan, berurutan: tabel `rekening`, `kategori_keuangan`, `transaksi_keuangan`; penanda hapus pada `program_kerja`; `riwayat_perpindahan_bidang`; kolom anggota untuk impor; kolom `status_pembayaran` pada transaksi; pengiriman laporan dan `catatan_laporan`; `permintaan_dana`; kolom pemosting transaksi; kolom pengembalian `permintaan_dana`; kolom laporan kegiatan yang boleh kosong (Draf); kolom `dibaca_pada` pada catatan laporan; `dokumentasi_laporan`; dan `riwayat_status_permintaan_dana`. Cek dengan `php artisan migrate:status`, tidak boleh ada yang `Pending`.
+
+- Migrasi `status_pembayaran` menganggap pemasukan lama sebagai **lunas** (asumsi tim, belum dikonfirmasi klien).
+- **Templat laporan wajib dibuat dulu** sebelum laporan kegiatan bisa diisi (lihat urutan demo di bagian 9). Pemulihan cepat bila templat hilang:
+  ```powershell
+  php artisan tinker --execute="DB::table('template_laporan')->insert(['label_judul_kegiatan'=>'Judul Kegiatan','label_tanggal_kegiatan'=>'Tanggal Kegiatan','label_penjelasan_singkat'=>'Penjelasan Singkat','label_dokumentasi'=>'Dokumentasi','created_at'=>now(),'updated_at'=>now()]);"
+  ```
 
 ## 5. Menjalankan Aplikasi
 
@@ -188,11 +202,13 @@ Semua berkas unggahan disimpan di **disk privat Laravel** (`FILESYSTEM_DISK=loca
 | :--- | :--- | :--- | :--- |
 | PDF surat masuk dan surat keluar | `storage/app/private/berkas-surat/masuk` dan `.../keluar` | Hanya PDF (tipe dan isi diperiksa), maksimal **5 MB**, satu berkas per surat, unggah ulang mengganti berkas lama | Unggah: `POST /surat/{jenis}/{id}/berkas`. Buka: `GET /surat/{jenis}/{id}/berkas`. Keduanya hanya Admin |
 | Foto profil anggota | `storage/app/private/foto-anggota` | JPG atau PNG, maksimal **2 MB** | Unggah: `POST /profil-saya/foto`. Tampil: `GET /profil-saya/foto`. Pemilik akun |
+| Foto dokumentasi laporan kegiatan | `storage/app/private/dokumentasi-laporan/{id_laporan}` | JPG atau PNG (jenis dicek dari isi berkas), maksimal **5 MB**, hanya pada laporan berstatus Draf | Unggah: `POST /api/laporan-kegiatan/{id}/dokumentasi` (Anggota Bidang). Buka: `GET /api/laporan-kegiatan/{id}/dokumentasi/{idFoto}` (yang berhak melihat laporan itu) |
 
 Catatan:
 - Nama berkas di disk diacak. Nama asli hanya disimpan di database sebagai metadata dan selalu di-escape saat ditampilkan.
 - Jika penyimpanan gagal di tengah jalan, berkas yang sudah tertulis dihapus, jadi tidak ada berkas yatim.
 - Batas 5 MB untuk PDF surat adalah asumsi tim dan belum dikonfirmasi klien. Nilainya ada di `UnggahBerkasSuratController::BATAS_KB`.
+- Batas 5 MB untuk foto dokumentasi laporan juga asumsi tim dan belum dikonfirmasi klien. Nilainya ada di `DokumentasiLaporanController::BATAS_KB`. Agar foto sampai 5 MB bisa diterima, `upload_max_filesize` dan `post_max_size` PHP harus lebih besar dari 5 MB (lihat pengaturan di bagian 6).
 - Folder `storage/app/private` harus bisa ditulis oleh server dan **ikut dicadangkan**, karena isinya tidak ada di repositori maupun database.
 - Pada produksi pastikan `APP_DEBUG=false`.
 
@@ -230,7 +246,71 @@ Daftar fitur yang tersedia pada Sprint 3, berikut hak akses utamanya. Untuk alam
 
 ---
 
-## 9. Daftar Endpoint Web (Sprint 1 & 2)
+## 9. Fitur Sprint 4
+
+Sprint 4 (7 sampai 18 Desember 2026) melengkapi dua alur utama: laporan kegiatan sampai diperiksa Sekretariat, dan permintaan dana sampai dicairkan, sementara Bendahara mencatat, memposting, dan melaporkan keuangan. Untuk alamat endpoint dan contoh request/response lihat `docs/API-Sprint4.md`, `docs/API-Keuangan.md`, dan `docs/API-Laporan-Kegiatan-Pemeriksaan.md`.
+
+### 9.1 Laporan kegiatan
+
+Status laporan: **Draf, Terkirim, Diperiksa, Dikembalikan**.
+
+| Fitur (PBI) | Alamat | Akses |
+| :--- | :--- | :--- |
+| Isi, simpan, dan ubah laporan Draf (B-080, B-081) | `/laporan-kegiatan`, `/laporan-kegiatan/{id}/ubah` | Pimpinan Bidang, Anggota Bidang (ubah: Anggota Bidang) |
+| Unggah foto dokumentasi pada Draf (B-058) | `POST /api/laporan-kegiatan/{id}/dokumentasi` | Anggota Bidang |
+| Kirim laporan ke Sekretariat (B-059) | `POST /api/laporan-kegiatan/{id}/kirim` | Pimpinan Bidang, Anggota Bidang |
+| Lihat catatan Sekretariat dan kirim ulang setelah revisi (B-082, B-083) | `POST /api/laporan-kegiatan/{id}/kirim-ulang` | Pimpinan Bidang, Anggota Bidang |
+| Laporan bidang saya (B-057) | `/laporan-kegiatan` | Pimpinan Bidang, Anggota Bidang |
+| Laporan bidang lain (B-054) | `/laporan-kegiatan/bidang-lain` | semua yang masuk |
+| Riwayat laporan periode sebelumnya (B-055) | `/laporan-kegiatan/riwayat` | semua yang masuk |
+| Laporan seluruh bidang (B-056) | `/laporan-kegiatan/seluruh-bidang` | Penasihat, Admin |
+| Periksa laporan, beri catatan umpan balik, kembalikan ke bidang (B-060, B-073, B-074) | `/admin/pemeriksaan-laporan` | Admin (akun Admin berada di bidang Sekretariat) |
+
+### 9.2 Permintaan dana
+
+Status permintaan dana: **diajukan, disetujui (diverifikasi), ditolak, dikembalikan, dicairkan (paid), dibatalkan**.
+
+| Fitur (PBI) | Alamat | Akses |
+| :--- | :--- | :--- |
+| Ajukan permintaan dana (B-061) | `/permintaan-dana/tambah` | Anggota Bidang |
+| Ubah dan batalkan permintaan (B-086, B-087) | `/permintaan-dana/{id}/ubah`, `POST /permintaan-dana/{id}/batalkan` | Anggota Bidang |
+| Daftar dan status permintaan bidang saya, riwayat status (B-062, B-063) | `/permintaan-dana/saya`, `/permintaan-dana/{id}`, `/permintaan-dana/{id}/riwayat` | Pimpinan Bidang, Anggota Bidang |
+| Daftar permintaan seluruh bidang (B-064) | `/permintaan-dana` | Bendahara, Penasihat |
+| Verifikasi, tolak, kembalikan dengan catatan, tandai dicairkan (B-065, B-089, B-090, B-066) | `POST /permintaan-dana/{id}/verifikasi`, `/tolak`, `/kembalikan`, `/cairkan`; detail `/keuangan/permintaan-dana/{id}` | Bendahara |
+
+### 9.3 Keuangan
+
+| Fitur (PBI) | Alamat | Akses |
+| :--- | :--- | :--- |
+| Catat pemasukan (Sprint 3) dan pengeluaran (B-068), dengan status pembayaran lunas atau belum lunas untuk pemasukan | `/keuangan/pemasukan`, `/keuangan/pengeluaran` | Bendahara |
+| Ubah transaksi sebelum diposting (B-069) | `/keuangan/transaksi/{id}/edit` | Bendahara |
+| Posting transaksi (B-070) | `POST /keuangan/transaksi/{id}/posting` | Bendahara |
+| Hapus transaksi sebelum diposting (B-091) | `DELETE /keuangan/transaksi/{id}` | Bendahara |
+| Buat kategori transaksi / mata anggaran (B-092) | `/keuangan/kategori` | Bendahara |
+| Laporan keuangan (B-071): total pemasukan, total pengeluaran, saldo, rincian per rekening; dana dicairkan ditampilkan terpisah dari total pengeluaran | `/keuangan/laporan` | Bendahara, Penasihat |
+
+### 9.4 Halaman khusus bidang
+
+| Fitur (PBI) | Alamat | Akses |
+| :--- | :--- | :--- |
+| Halaman setiap bidang: penanggung jawab, anggota, program kerja, laporan (B-023) | `/bidang/{id}`, `/api/bidang/{id}` | semua yang masuk |
+
+Catatan: nilai kosong (misalnya laporan Draf tanpa judul atau tanggal) tampil sebagai `-`, dan penanggung jawab yang belum dipilih tampil "Belum ditetapkan".
+
+### 9.5 Urutan demo yang disarankan
+
+1. `php artisan migrate --seed`, lalu `php artisan db:seed --class=AnggotaSeeder` (sekali).
+2. Admin membuat **templat laporan** di `/admin/template-laporan` (seeder sengaja kosong). Tanpa templat, `GET /api/laporan-kegiatan/formulir` membalas 404 dan Pimpinan atau Anggota tidak bisa mengisi laporan.
+3. Pastikan ada program kerja berstatus **Disetujui** beserta kegiatannya (laporan hanya bisa diisi untuk kegiatan dari program yang disetujui).
+4. Ikuti alur lengkap di `docs/PANDUAN-DEMO-SPRINT4.md`.
+
+### 9.6 Catatan yang masih perlu konfirmasi klien
+
+Beberapa perilaku Sprint 4 adalah asumsi tim (misalnya isi laporan keuangan, batas foto 5 MB, status lunas data lama). Daftar lengkapnya ada di bagian akhir `docs/PANDUAN-DEMO-SPRINT4.md`.
+
+---
+
+## 10. Daftar Endpoint Web (Sprint 1 & 2)
 
 ### Akses Pengguna & Otentikasi
 | Metode | Alamat | Fungsi |
@@ -274,11 +354,15 @@ Daftar fitur yang tersedia pada Sprint 3, berikut hak akses utamanya. Untuk alam
 
 Inventaris route, HTTP method, middleware, dan endpoint fitur Sprint 2 dijelaskan lebih lengkap di [`docs/API-Sprint2.md`](docs/API-Sprint2.md). Aplikasi menggunakan web route/session, bukan REST API JSON. Untuk melihat route aktual jalankan `php artisan route:list -v`.
 
+### Dokumentasi endpoint Sprint 4
+
+Endpoint Sprint 4 (laporan kegiatan, foto dokumentasi, pemeriksaan, permintaan dana, keuangan, dan halaman bidang) ada di [`docs/API-Sprint4.md`](docs/API-Sprint4.md), dengan rincian tambahan di [`docs/API-Keuangan.md`](docs/API-Keuangan.md) dan [`docs/API-Laporan-Kegiatan-Pemeriksaan.md`](docs/API-Laporan-Kegiatan-Pemeriksaan.md).
+
 ### Dokumentasi endpoint Sprint 3
 
 Endpoint JSON Sprint 3 (laporan kegiatan, surat keputusan, tautan surat ke program kerja, statistik anggota, struktur organisasi, dan lainnya) dijelaskan di [`docs/API-Sprint3.md`](docs/API-Sprint3.md). Draf desain skema dan kontrak Sprint 3 ada di [`docs/DESAIN-SPRINT3.md`](docs/DESAIN-SPRINT3.md).
 
-## 10. Pengujian (Testing)
+## 11. Pengujian (Testing)
 
 Proyek ini dilengkapi dengan pengujian otomatis (*Feature & Unit Testing*).
 
@@ -286,11 +370,13 @@ Untuk menjalankan seluruh suite pengujian:
 ```bash
 php artisan test
 ```
+
+> **Pengaman data:** `phpunit.xml` menunjuk ke database `dwp_is_kemenkeu_test`, tetapi nilai itu tidak dipaksa (`force="true"`), dan 79 berkas test memakai `RefreshDatabase`. Sebelum menjalankan `php artisan test` pertama kali di laptop, cadangkan database kerja dan pastikan database `dwp_is_kemenkeu_test` sudah dibuat. Jangan jalankan test pada database yang berisi data demo atau data asli.
 Detail lengkap mengenai struktur pengujian dapat dilihat pada `docs/TESTING.md`.
 
 ---
 
-## 11. Dokumentasi Tambahan
+## 12. Dokumentasi Tambahan
 
 Dokumen teknis pendukung yang tersedia pada direktori `docs/`:
 
@@ -301,13 +387,18 @@ Dokumen teknis pendukung yang tersedia pada direktori `docs/`:
 - `TESTING.md` - Panduan penulisan & eksekusi pengujian.
 - `API-Sprint2.md` - Dokumentasi endpoint web Sprint 2.
 - `API-Sprint3.md` - Dokumentasi endpoint JSON Sprint 3.
+- `API-Sprint4.md` - Dokumentasi endpoint Sprint 4 (laporan, permintaan dana, keuangan, halaman bidang).
+- `API-Keuangan.md` - Dokumentasi endpoint keuangan (pemasukan, pengeluaran, posting, kategori, laporan).
+- `API-Laporan-Kegiatan-Pemeriksaan.md` - Dokumentasi isi, kirim, dan pemeriksaan laporan kegiatan.
+- `PANDUAN-DEMO-SPRINT4.md` - Panduan demo Sprint 4 dan daftar asumsi untuk klien.
 - `DESAIN-SPRINT3.md` - Draf desain skema dan kontrak Sprint 3.
 - `API.md` - Ringkasan dokumentasi API.
 
 ---
 
-## 12. Panduan Kontribusi
+## 13. Panduan Kontribusi
 
 1. Buat branch baru untuk setiap pengerjaan fitur/perbaikan (`feat/nama-fitur` atau `fix/nama-perbaikan`).
 2. Pastikan seluruh pengujian (`php artisan test`) berhasil sebelum membuat Pull Request.
 3. Ajukan Pull Request ke branch `main` untuk dilakukan peninjauan kode (*code review*).
+4. Simpan berkas PHP, Blade, dan JS sebagai **UTF-8 tanpa BOM**. BOM (tiga byte `EF BB BF` di awal berkas) ikut terkirim di awal setiap respons dan merusak gambar (foto dokumentasi). Kasus nyata: `routes/web.php` pernah berisi BOM, diperbaiki lewat PR #282. Di editor, pilih "UTF-8" (bukan "UTF-8 with BOM"); `.editorconfig` dengan `charset = utf-8` membantu.
