@@ -162,7 +162,7 @@
             </dialog>
 
             <dialog id="dlgTolak">
-                <form method="POST" action="{{ route('permintaan-dana.tolak', $p->id_permintaan_dana) }}" onsubmit="const ta = this.querySelector('textarea[name=alasan_penolakan]'); if (!ta.value.trim()) { ta.setCustomValidity('Alasan penolakan wajib diisi.'); ta.reportValidity(); return false; } ta.setCustomValidity('');">
+                <form method="POST" action="{{ route('permintaan-dana.tolak', $p->id_permintaan_dana) }}" class="form-wajib-isi">
                     @csrf
                     <h3 class="serif">Tolak Permintaan Dana
                         <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
@@ -174,7 +174,7 @@
                         <div><span>Nominal</span><strong>Rp {{ number_format((float) $p->nominal, 0, ',', '.') }}</strong></div>
                     </div>
                     <label for="alasanPenolakan">Alasan Penolakan <em>*</em></label>
-                    <textarea id="alasanPenolakan" name="alasan_penolakan" rows="4" maxlength="2000" placeholder="Tuliskan alasan penolakan permintaan dana..." oninput="this.setCustomValidity('')" required>{{ old('alasan_penolakan') }}</textarea>
+                    <textarea id="alasanPenolakan" name="alasan_penolakan" rows="4" maxlength="2000" placeholder="Tuliskan alasan penolakan permintaan dana..." data-pesan="Alasan penolakan wajib diisi." oninput="this.setCustomValidity('')" required>{{ old('alasan_penolakan') }}</textarea>
                     <div class="pd-aksi">
                         <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
                         <button type="submit" class="pd-btn pdd-tolak-utama">Tolak Permintaan</button>
@@ -183,14 +183,13 @@
             </dialog>
 
             <dialog id="dlgKembali">
-                <form method="POST" action="{{ route('permintaan-dana.kembalikan', $p->id_permintaan_dana) }}"
-                    onsubmit="const ta = this.querySelector('textarea[name=catatan]'); if (!ta.value.trim()) { ta.setCustomValidity('Catatan pengembalian wajib diisi.'); ta.reportValidity(); return false; } ta.setCustomValidity('');">
+                <form method="POST" action="{{ route('permintaan-dana.kembalikan', $p->id_permintaan_dana) }}" class="form-wajib-isi">
                     @csrf
                     <h3 class="serif">Alasan Pengembalian
                         <button type="button" class="pdd-tutup" aria-label="Tutup" onclick="this.closest('dialog').close()">×</button>
                     </h3>
                     <label for="catatanPengembalian">Catatan untuk Bidang <em>*</em></label>
-                    <textarea id="catatanPengembalian" name="catatan" rows="4" maxlength="2000" placeholder="Tuliskan bagian yang perlu diperbaiki..." oninput="this.setCustomValidity('')" required>{{ old('catatan') }}</textarea>
+                    <textarea id="catatanPengembalian" name="catatan" rows="4" maxlength="2000" placeholder="Tuliskan bagian yang perlu diperbaiki..." data-pesan="Catatan pengembalian wajib diisi." oninput="this.setCustomValidity('')" required>{{ old('catatan') }}</textarea>
                     <div class="pd-aksi">
                         <button type="button" class="pd-btn" onclick="this.closest('dialog').close()">Batal</button>
                         <button type="submit" class="pd-btn pd-utama">Kirim Keputusan</button>
@@ -230,3 +229,18 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.form-wajib-isi').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        const ta = form.querySelector('textarea[required]');
+        if (!ta.value.trim()) {
+            e.preventDefault();
+            ta.setCustomValidity(ta.dataset.pesan);
+            ta.reportValidity();
+        }
+    });
+});
+</script>
+@endpush

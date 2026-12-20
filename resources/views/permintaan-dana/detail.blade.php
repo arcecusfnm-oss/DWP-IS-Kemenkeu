@@ -27,8 +27,12 @@
     $formatWaktuRiwayat = function ($waktu) use ($bulanPendek) {
         if (empty($waktu)) return '-';
         try {
+            $adaJam = strlen((string) $waktu) > 10;
             $dt = \Carbon\Carbon::parse($waktu);
-            $jam = strlen((string) $waktu) > 10 ? ' ' . $dt->format('H.i') : '';
+            if ($adaJam) {
+                $dt = $dt->timezone('Asia/Jakarta'); // DB menyimpan UTC
+            }
+            $jam = $adaJam ? ' ' . $dt->format('H.i') : '';
             return $dt->day . ' ' . ($bulanPendek[$dt->month] ?? $dt->format('M')) . ' ' . $dt->year . $jam;
         } catch (\Throwable $e) {
             return (string) $waktu;
@@ -855,11 +859,18 @@ function formatWaktuRiwayatJs(waktu) {
     const [tglPart, jamPart] = str.split(' ');
     const bagian = (tglPart || '').split('-');
     if (bagian.length !== 3) return str;
-    const thn = Number(bagian[0]);
-    const bln = Number(bagian[1]);
-    const hr = Number(bagian[2]);
-    const jam = jamPart ? ' ' + jamPart.slice(0, 5).replace(':', '.') : '';
-    return `${hr} ${BULAN_PENDEK[bln] || bagian[1]} ${thn}${jam}`;
+    if (!jamPart) { // hanya tanggal: tampil apa adanya
+        return `${Number(bagian[2])} ${BULAN_PENDEK[Number(bagian[1])] || bagian[1]} ${Number(bagian[0])}`;
+    }
+    // DB menyimpan UTC, tampilkan dalam WIB
+    const d = new Date(str.replace(' ', 'T') + 'Z');
+    if (isNaN(d)) return str;
+    const o = {};
+    new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(d).forEach(x => { o[x.type] = x.value; });
+    return `${Number(o.day)} ${BULAN_PENDEK[Number(o.month)] || o.month} ${o.year} ${o.hour}.${o.minute}`;
 }
 
 function renderTimelineDetail(riwayat, namaPengaju) {
