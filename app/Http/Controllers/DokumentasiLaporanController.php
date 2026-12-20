@@ -34,6 +34,8 @@ class DokumentasiLaporanController extends Controller
 {
     private const AKSI_UNGGAH = 'unggah_dokumentasi_laporan';
 
+    private const AKSI_HAPUS = 'hapus_dokumentasi_laporan';
+
     private const AKSI_BUKA = 'buka_dokumentasi_laporan';
 
     private const BATAS_KB = 5120; // 5 MB (asumsi tim, belum dikonfirmasi klien)
@@ -200,6 +202,67 @@ class DokumentasiLaporanController extends Controller
                 'created_at'             => now()->toDateTimeString(),
             ]),
         ], 201);
+    }
+
+        public function hapus(Request $request, int $id, int $idFoto)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return response()->json(['pesan' => 'Akun Anda belum terhubung dengan bidang.'], 403);
+        }
+
+        try {
+            $laporan = DB::table('laporan_kegiatan')
+                ->where('id_laporan_kegiatan', $id)
+                ->first(['id_laporan_kegiatan', 'id_bidang', 'status']);
+
+            if (! $laporan || (int) $laporan->id_bidang !== $idBidang) {
+                LogKeamanan::catat(self::AKSI_HAPUS, 'ditolak', $request, Auth::id(), [
+                    'alasan'              => 'laporan_tidak_valid',
+                    'id_laporan_kegiatan' => $id,
+                ]);
+
+                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
+            }
+
+            if ($laporan->status !== 'Draf') {
+                return response()->json(['pesan' => 'Foto hanya dapat dihapus pada laporan berstatus Draf.'], 422);
+            }
+
+            $foto = DB::table('dokumentasi_laporan')
+                ->where('id_dokumentasi_laporan', $idFoto)
+                ->where('id_laporan_kegiatan', $id)
+                ->first(['path_file']);
+
+            if (! $foto) {
+                return response()->json(['pesan' => 'Foto tidak ditemukan.'], 404);
+            }
+
+            DB::table('dokumentasi_laporan')
+                ->where('id_dokumentasi_laporan', $idFoto)
+                ->where('id_laporan_kegiatan', $id)
+                ->delete();
+        } catch (QueryException $e) {
+            Log::error('Gagal menghapus foto dokumentasi laporan', [
+                'pengguna_id'         => Auth::id(),
+                'id_laporan_kegiatan' => $id,
+                'kode_galat'          => $e->getCode(),
+                'dicatat_pada'        => now()->toDateTimeString(),
+            ]);
+
+            return response()->json(['pesan' => PesanHasilSimpan::GAGAL], 500);
+        }
+
+        Storage::disk('local')->delete($foto->path_file);
+
+        LogKeamanan::catat(self::AKSI_HAPUS, 'berhasil', $request, Auth::id(), [
+            'id_laporan_kegiatan'    => $id,
+            'id_dokumentasi_laporan' => $idFoto,
+            'id_bidang'              => $idBidang,
+        ]);
+
+        return response()->json(['pesan' => 'Foto berhasil dihapus.']);
     }
 
     /**

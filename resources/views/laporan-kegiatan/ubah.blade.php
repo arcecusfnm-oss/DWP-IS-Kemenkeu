@@ -142,22 +142,26 @@
 
             <div id="lkGaleri" class="lk-galeri">
                 @foreach ($foto as $f)
-                    <a href="{{ $f['url'] }}" target="_blank" rel="noopener" class="lk-foto" title="{{ $f['nama_file_asli'] }}">
-                        <img src="{{ $f['url'] }}" alt="{{ $f['nama_file_asli'] }}" loading="lazy">
-                    </a>
+                    <div class="lk-antre-item lk-tersimpan">
+                        <a href="{{ $f['url'] }}" target="_blank" rel="noopener" title="{{ $f['nama_file_asli'] }}">
+                            <img src="{{ $f['url'] }}" alt="{{ $f['nama_file_asli'] }}" loading="lazy">
+                        </a>
+                        @if ($laporan->status === 'Draf')
+                            <button type="button" class="lk-antre-hapus" data-hapus="{{ $f['id_dokumentasi_laporan'] }}" aria-label="Hapus foto {{ $f['nama_file_asli'] }}">×</button>
+                        @endif
+                    </div>
                 @endforeach
             </div>
             <p class="akun-hint" id="lkPesanFoto"></p>
 
             @if ($laporan->status === 'Draf')
                 <div class="lk-unggah">
-                    <input type="file" id="inputFoto" accept="image/jpeg,image/png">
-                    <button type="button" id="tombolUnggahFoto" class="lk-btn-unggah">Unggah Foto</button>
+                    <input type="file" id="inputFoto" accept="image/jpeg,image/png" multiple>
                 </div>
-                <p class="akun-hint">JPG atau PNG, maksimal 5 MB.</p>
+                <p class="akun-hint">JPG atau PNG, maksimal 5 MB per foto. Foto baru diunggah saat klik Simpan Perubahan. Tombol × pada foto lama menghapusnya langsung.</p>
                 <p class="akun-error" id="lkGalatFoto" hidden></p>
             @else
-                <p class="akun-hint">Foto hanya dapat ditambah pada laporan berstatus Draf.</p>
+                <p class="akun-hint">Foto hanya dapat ditambah atau dihapus pada laporan berstatus Draf.</p>
             @endif
         </div>
 
@@ -184,13 +188,19 @@
     .akun-input input, .akun-input select, .akun-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
     .akun-input select { text-overflow: ellipsis; }
     .lk-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 8px; }
-    .lk-foto { display: block; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid #f1e4dc; border-radius: 10px; background: #fdf8f4; }
-    .lk-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lk-tersimpan a { display: block; width: 100%; height: 100%; }
+    .lk-antre-item.is-menghapus { opacity: .4; pointer-events: none; }
     .lk-unggah { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; background: #ffffff; border: 1px solid #f1e4dc; border-radius: 12px; }
     .lk-unggah input[type="file"] { width: auto; max-width: 100%; flex: 1 1 200px; padding: 0; border: 0; background: transparent; font-size: 14px; }
     .lk-btn-unggah { padding: 12px 28px; font-size: 14px; font-weight: 700; color: #3b1f10; background: #f5b898; border: 0; border-radius: 12px; cursor: pointer; }
     .lk-btn-unggah:hover { background: #f0a47d; }
     .lk-btn-unggah:disabled { opacity: .6; cursor: not-allowed; }
+    .lk-antre-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+    .lk-antre-galeri:empty { display: none; }
+    .lk-antre-item { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid #f1e4dc; border-radius: 10px; background: #fdf8f4; }
+    .lk-antre-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lk-antre-hapus { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; font-size: 16px; line-height: 1; color: #7d4328; background: #fff; border: 1px solid #f4b997; border-radius: 999px; cursor: pointer; }
+    .lk-antre-hapus:hover { background: #fbe3d5; }
 
     @media (max-width: 640px) {
         .lk-page .akun-form-judul { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -245,18 +255,19 @@
             kotakGalat.hidden = false;
         }
     }
-    // Unggah dokumentasi (endpoint terpisah, hanya laporan Draf)
+    // Unggah dan hapus dokumentasi (endpoint terpisah, hanya laporan Draf)
     const inputFoto = document.getElementById('inputFoto');
-    const tombolUnggah = document.getElementById('tombolUnggahFoto');
-    if (inputFoto && tombolUnggah) {
+    if (inputFoto) {
+        const formUbah = inputFoto.closest('form');
         const galeriFoto = document.getElementById('lkGaleri');
         const pesanFoto = document.getElementById('lkPesanFoto');
         const galatFoto = document.getElementById('lkGalatFoto');
         const urlUnggah = @json(route('api.laporan-kegiatan.dokumentasi.store', $laporan->id_laporan_kegiatan, false));
         const tokenCsrf = document.querySelector('input[name="_token"]').value;
+        let antrean = []; // { berkas, url }
 
         const perbaruiJumlahFoto = () => {
-            const n = galeriFoto.children.length;
+            const n = galeriFoto.querySelectorAll('.lk-tersimpan').length;
             pesanFoto.textContent = n === 0 ? 'Belum ada dokumentasi foto.' : n + ' foto dokumentasi';
         };
 
@@ -265,61 +276,175 @@
             galatFoto.hidden = !teks;
         };
 
-        tombolUnggah.addEventListener('click', async () => {
-            const berkas = inputFoto.files[0];
+        function buatItem(src, nama, tautan) {
+            const kotak = document.createElement('div');
+            kotak.className = 'lk-antre-item';
+            kotak.title = nama;
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = nama;
+            if (tautan) {
+                const a = document.createElement('a');
+                a.href = tautan;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.appendChild(img);
+                kotak.appendChild(a);
+            } else {
+                kotak.appendChild(img);
+            }
+            return kotak;
+        }
+
+        function buatTersimpan(foto) {
+            const kotak = buatItem(foto.url, foto.nama_file_asli || 'Foto dokumentasi', foto.url);
+            kotak.classList.add('lk-tersimpan');
+            const hapus = document.createElement('button');
+            hapus.type = 'button';
+            hapus.className = 'lk-antre-hapus';
+            hapus.dataset.hapus = foto.id_dokumentasi_laporan;
+            hapus.setAttribute('aria-label', 'Hapus foto ' + (foto.nama_file_asli || ''));
+            hapus.textContent = '×';
+            kotak.appendChild(hapus);
+            return kotak;
+        }
+
+        // Pratinjau foto baru ditaruh di grid yang sama, setelah foto lama.
+        function gambarAntrean() {
+            galeriFoto.querySelectorAll('.lk-antrean').forEach((el) => el.remove());
+            antrean.forEach((item) => {
+                const kotak = buatItem(item.url, item.berkas.name, null);
+                kotak.classList.add('lk-antrean');
+                const hapus = document.createElement('button');
+                hapus.type = 'button';
+                hapus.className = 'lk-antre-hapus';
+                hapus.setAttribute('aria-label', 'Batal pilih foto ' + item.berkas.name);
+                hapus.textContent = '×';
+                hapus.addEventListener('click', () => {
+                    URL.revokeObjectURL(item.url);
+                    antrean = antrean.filter((x) => x !== item);
+                    gambarAntrean();
+                });
+                kotak.appendChild(hapus);
+                galeriFoto.appendChild(kotak);
+            });
+        }
+
+        inputFoto.addEventListener('change', () => {
+            const ditolak = [];
+            Array.from(inputFoto.files).forEach((berkas) => {
+                if (!['image/jpeg', 'image/png'].includes(berkas.type)) {
+                    ditolak.push(`${berkas.name} (harus JPG atau PNG)`);
+                } else if (berkas.size > 5 * 1024 * 1024) {
+                    ditolak.push(`${berkas.name} (lebih dari 5 MB)`);
+                } else {
+                    antrean.push({ berkas, url: URL.createObjectURL(berkas) });
+                }
+            });
+            inputFoto.value = '';
+            gambarAntrean();
+            tampilkanGalat(ditolak.length ? 'Foto tidak dipakai: ' + ditolak.join(', ') + '.' : '');
+        });
+
+        // Hapus foto yang sudah tersimpan (langsung ke server).
+        galeriFoto.addEventListener('click', async (e) => {
+            const tombol = e.target.closest('[data-hapus]');
+            if (!tombol) return;
+            if (!confirm('Hapus foto ini? Tindakan ini tidak dapat dibatalkan.')) return;
+
+            const kotak = tombol.closest('.lk-antre-item');
+            kotak.classList.add('is-menghapus');
             tampilkanGalat('');
 
-            if (!berkas) {
-                tampilkanGalat('Foto wajib dipilih.');
-                return;
-            }
-            if (berkas.size > 5 * 1024 * 1024) {
-                tampilkanGalat('Ukuran foto maksimal 5 MB.');
-                return;
-            }
-
-            const data = new FormData();
-            data.append('foto', berkas);
-            tombolUnggah.disabled = true;
-            tombolUnggah.textContent = 'Mengunggah...';
-
             try {
-                const res = await fetch(urlUnggah, {
-                    method: 'POST',
+                const res = await fetch(urlUnggah + '/' + tombol.dataset.hapus, {
+                    method: 'DELETE',
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': tokenCsrf,
                         'X-Requested-With': 'XMLHttpRequest',
                     },
-                    body: data,
                 });
                 const hasil = await res.json().catch(() => ({}));
 
                 if (!res.ok) {
+                    kotak.classList.remove('is-menghapus');
                     tampilkanGalat(
                         res.status === 419 ? 'Sesi habis. Muat ulang halaman lalu coba lagi.'
-                        : (hasil.errors?.foto?.[0] || hasil.pesan || 'Foto gagal diunggah.')
+                        : (hasil.pesan || 'Foto gagal dihapus.')
                     );
-                } else {
-                    const a = document.createElement('a');
-                    a.href = hasil.foto.url;
-                    a.target = '_blank';
-                    a.rel = 'noopener';
-                    a.className = 'lk-foto';
-                    a.title = hasil.foto.nama_file_asli || '';
-                    const img = document.createElement('img');
-                    img.src = hasil.foto.url;
-                    img.alt = hasil.foto.nama_file_asli || 'Foto dokumentasi';
-                    a.appendChild(img);
-                    galeriFoto.appendChild(a);
-                    inputFoto.value = '';
+                    return;
                 }
-            } catch (e) {
-                tampilkanGalat('Foto gagal diunggah. Periksa koneksi lalu coba lagi.');
-            } finally {
-                tombolUnggah.disabled = false;
-                tombolUnggah.textContent = 'Unggah Foto';
+                kotak.remove();
                 perbaruiJumlahFoto();
+            } catch (err) {
+                kotak.classList.remove('is-menghapus');
+                tampilkanGalat('Foto gagal dihapus. Periksa koneksi lalu coba lagi.');
+            }
+        });
+
+        // true kalau semua berhasil (atau antrean kosong).
+        async function unggahAntrean() {
+            tampilkanGalat('');
+            if (!antrean.length) return true;
+
+            inputFoto.disabled = true;
+            pesanFoto.textContent = 'Mengunggah...';
+            const gagal = [];
+
+            for (const item of [...antrean]) {
+                const data = new FormData();
+                data.append('foto', item.berkas);
+                try {
+                    const res = await fetch(urlUnggah, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': tokenCsrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: data,
+                    });
+                    const hasil = await res.json().catch(() => ({}));
+
+                    if (!res.ok) {
+                        gagal.push(`${item.berkas.name} (${
+                            res.status === 419 ? 'sesi habis, muat ulang halaman'
+                            : (hasil.errors?.foto?.[0] || hasil.pesan || 'gagal diunggah')
+                        })`);
+                        continue;
+                    }
+
+                    URL.revokeObjectURL(item.url);
+                    antrean = antrean.filter((x) => x !== item);
+                    galeriFoto.insertBefore(
+                        buatTersimpan(hasil.foto),
+                        galeriFoto.querySelector('.lk-antrean')
+                    );
+                } catch (e) {
+                    gagal.push(`${item.berkas.name} (koneksi bermasalah)`);
+                }
+            }
+
+            inputFoto.disabled = false;
+            gambarAntrean();
+            perbaruiJumlahFoto();
+            if (gagal.length) {
+                tampilkanGalat('Foto gagal diunggah: ' + gagal.join('; ') + '.');
+                return false;
+            }
+            return true;
+        }
+
+        // Ada foto di antrean: unggah dulu, baru simpan form.
+        let formSiap = false;
+        formUbah.addEventListener('submit', async (e) => {
+            if (formSiap || !antrean.length) return;
+            e.preventDefault();
+            const ok = await unggahAntrean();
+            if (ok) {
+                formSiap = true;
+                formUbah.requestSubmit();
             }
         });
 
