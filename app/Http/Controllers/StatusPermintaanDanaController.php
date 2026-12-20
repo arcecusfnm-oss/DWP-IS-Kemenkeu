@@ -18,7 +18,8 @@ use Illuminate\Validation\Rule;
  * Aturan :
  * - Daftar hanya memuat permintaan dana milik bidang akun yang login (dicek di server dari akun login);
  *   id_bidang dari request tidak pernah dibaca.
- * - Detail & riwayat permintaan bidang lain ditolak 403 (dan dicatat di log); tidak ada -> 404.
+ * - Detail & riwayat permintaan bidang lain dijawab 404 (sama seperti ID tidak ada, supaya tidak membocorkan
+ *   keberadaan data) dan tetap dicatat di log.
  * - Riwayat disusun dari kolom waktu pada tabel permintaan_dana (belum ada tabel riwayat khusus).
  *   'selesai' dan 'dibatalkan' memakai updated_at karena tidak punya kolom waktu sendiri.
  * - Hanya nama lengkap yang ditampilkan; username dan data akun tidak ikut.
@@ -161,7 +162,7 @@ class StatusPermintaanDanaController extends Controller
                 'id_bidang_akun'     => (int) $idBidang,
             ]);
 
-            abort(403, 'Anda tidak memiliki hak akses.');
+            abort(404, 'Permintaan dana tidak ditemukan.');
         }
 
         $nama = $this->petaNamaPelaku($p);
@@ -294,7 +295,7 @@ class StatusPermintaanDanaController extends Controller
                 'id_bidang_akun'     => (int) $idBidang,
             ]);
 
-            abort(403, 'Anda tidak memiliki hak akses.');
+            abort(404, 'Permintaan dana tidak ditemukan.');
         }
 
         return response()->json([

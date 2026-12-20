@@ -333,10 +333,10 @@ Route::get('/permintaan-dana/{idPermintaan}', [StatusPermintaanDanaController::c
     ->middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
     ->name('permintaan-dana.detail');
     
-// Riwayat status permintaan dana bidang sendiri (hanya Anggota Bidang) - B-063 (T-108)
+// Riwayat status permintaan dana bidang sendiri (Anggota Bidang dan Pimpinan Bidang) - B-063 (T-108)
 Route::get('/permintaan-dana/{idPermintaan}/riwayat', [StatusPermintaanDanaController::class, 'riwayat'])
     ->whereNumber('idPermintaan')
-    ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
+    ->middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
     ->name('permintaan-dana.riwayat');
     
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
