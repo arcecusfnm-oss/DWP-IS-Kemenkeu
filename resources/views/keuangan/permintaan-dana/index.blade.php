@@ -3,7 +3,7 @@
 @include('keuangan.permintaan-dana._gaya')
 
 @php
-    $label = ['diajukan' => 'Menunggu Verifikasi', 'disetujui' => 'Disetujui', 'dicairkan' => 'Dicairkan'];
+    $label = ['diajukan' => 'Menunggu Verifikasi', 'disetujui' => 'Diverifikasi', 'dicairkan' => 'Dicairkan'];
     $bendahara = auth()->user()?->peran?->nama_peran === 'Bendahara';
 @endphp
 

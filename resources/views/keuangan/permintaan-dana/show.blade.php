@@ -109,7 +109,7 @@
             </div>
             <div class="pdd-f">
                 <div class="pd-label">Waktu Verifikasi</div>
-                {{ \Carbon\Carbon::parse($p->diverifikasi_pada)->locale('id')->translatedFormat('d F Y, H:i') }} WIB
+                {{ \Carbon\Carbon::parse($p->diverifikasi_pada)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y, H:i') }} WIB
             </div>
         @endif
 
