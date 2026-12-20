@@ -51,16 +51,18 @@ class UbahTransaksiTest extends TestCase
         ]);
     }
 
-    private function buatTransaksi(string $status = 'belum_diposting'): int
+    private function buatTransaksi(string $status = 'belum_diposting', string $jenis = 'masuk'): int
     {
         return DB::table('transaksi_keuangan')->insertGetId([
-            'tanggal'        => '2026-12-01',
-            'id_rekening'    => $this->idRekening,
-            'jenis'          => 'masuk',
-            'keterangan'     => 'Keterangan lama',
-            'nominal'        => 100000,
-            'status_posting' => $status,
-            'dicatat_oleh'   => $this->bendahara->id_pengguna,
+            'tanggal'           => '2026-12-01',
+            'id_rekening'       => $this->idRekening,
+            'jenis'             => $jenis,
+            'keterangan'        => 'Keterangan lama',
+            'nominal'           => 100000,
+            // Hanya pemasukan yang punya status pembayaran.
+            'status_pembayaran' => $jenis === 'masuk' ? 'lunas' : null,
+            'status_posting'    => $status,
+            'dicatat_oleh'      => $this->bendahara->id_pengguna,
         ]);
     }
 
@@ -68,10 +70,11 @@ class UbahTransaksiTest extends TestCase
     private function isian(array $ganti = []): array
     {
         return array_merge([
-            'tanggal'     => '2026-12-05',
-            'id_rekening' => $this->idRekening,
-            'nominal'     => 250000,
-            'keterangan'  => 'Keterangan baru',
+            'tanggal'           => '2026-12-05',
+            'id_rekening'       => $this->idRekening,
+            'nominal'           => 250000,
+            'keterangan'        => 'Keterangan baru',
+            'status_pembayaran' => 'lunas',
         ], $ganti);
     }
 
@@ -108,6 +111,30 @@ class UbahTransaksiTest extends TestCase
             ->assertViewHas('daftarRekening')
             ->assertViewHas('daftarBidang')
             ->assertViewHas('daftarKategori');
+    }
+
+    public function test_form_edit_pemasukan_menampilkan_status_pembayaran_terpilih(): void
+    {
+        $id = $this->buatTransaksi();
+        DB::table('transaksi_keuangan')->where('id_transaksi_keuangan', $id)
+            ->update(['status_pembayaran' => 'belum_lunas']);
+
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertOk()
+            ->assertSee('name="status_pembayaran"', false)
+            ->assertSee('value="belum_lunas"', false);
+    }
+
+    public function test_form_edit_pengeluaran_tidak_menampilkan_status_pembayaran(): void
+    {
+        $id = $this->buatTransaksi('belum_diposting', 'keluar');
+
+        $respons = $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.edit', $id));
+
+        $respons->assertOk()->assertDontSee('name="status_pembayaran"', false);
     }
 
     public function test_form_edit_transaksi_diposting_ditolak(): void
@@ -169,6 +196,45 @@ class UbahTransaksiTest extends TestCase
         ]);
     }
 
+    public function test_bendahara_dapat_mengubah_status_pembayaran_pemasukan(): void
+    {
+        $id = $this->buatTransaksi();
+
+        $respons = $this->ubah($id, $this->isian(['status_pembayaran' => 'belum_lunas']));
+
+        $respons->assertOk();
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'id_transaksi_keuangan' => $id,
+            'status_pembayaran'     => 'belum_lunas',
+            'status_posting'        => 'belum_diposting',
+        ]);
+    }
+
+    public function test_status_pembayaran_tidak_sah_ditolak(): void
+    {
+        $id = $this->buatTransaksi();
+
+        $respons = $this->ubah($id, $this->isian(['status_pembayaran' => 'cicil']));
+
+        $respons->assertStatus(422)->assertJsonValidationErrors('status_pembayaran');
+        $this->pastikanTidakBerubah($id);
+    }
+
+    public function test_pengeluaran_dapat_diubah_tanpa_status_pembayaran_dan_tetap_kosong(): void
+    {
+        $id = $this->buatTransaksi('belum_diposting', 'keluar');
+
+        // Isian status_pembayaran dari luar diabaikan untuk pengeluaran.
+        $respons = $this->ubah($id, $this->isian(['status_pembayaran' => 'lunas']));
+
+        $respons->assertOk();
+        $this->assertDatabaseHas('transaksi_keuangan', [
+            'id_transaksi_keuangan' => $id,
+            'keterangan'            => 'Keterangan baru',
+            'status_pembayaran'     => null,
+        ]);
+    }
+
     // ---------- 2. Sudah diposting ----------
 
     public function test_transaksi_diposting_tidak_bisa_diubah(): void
@@ -202,7 +268,7 @@ class UbahTransaksiTest extends TestCase
         $respons = $this->ubah($id, []);
 
         $respons->assertStatus(422)
-            ->assertJsonValidationErrors(['tanggal', 'id_rekening', 'nominal', 'keterangan']);
+            ->assertJsonValidationErrors(['tanggal', 'id_rekening', 'nominal', 'keterangan', 'status_pembayaran']);
         $this->pastikanTidakBerubah($id);
     }
 

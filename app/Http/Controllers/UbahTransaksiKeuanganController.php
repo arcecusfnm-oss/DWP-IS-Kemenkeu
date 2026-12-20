@@ -35,6 +35,7 @@ class UbahTransaksiKeuanganController extends Controller
         'id_bidang',
         'id_kategori_keuangan',
         'nomor_nota',
+        'status_pembayaran',
     ];
 
     /**
@@ -55,6 +56,7 @@ class UbahTransaksiKeuanganController extends Controller
                 'id_bidang',
                 'id_kategori_keuangan',
                 'nomor_nota',
+                'status_pembayaran',
                 'status_posting',
             ]);
 
@@ -135,6 +137,8 @@ class UbahTransaksiKeuanganController extends Controller
             'nomor_nota'           => isset($data['nomor_nota']) && trim($data['nomor_nota']) !== ''
                 ? trim($data['nomor_nota'])
                 : null,
+            // Hanya pemasukan yang punya status pembayaran; pengeluaran selalu kosong.
+            'status_pembayaran'    => $transaksi->jenis === 'masuk' ? $data['status_pembayaran'] : null,
         ];
         try {
             $hasil = DB::transaction(function () use ($idTransaksi, $baru) {
@@ -232,7 +236,9 @@ class UbahTransaksiKeuanganController extends Controller
                     ->whereIn('jenis', [$jenis, 'keduanya']),
             ],
             'nomor_nota' => ['nullable', 'string', 'max:100'],
-        ];
+        ] + ($jenis === 'masuk'
+            ? ['status_pembayaran' => ['bail', 'required', 'in:lunas,belum_lunas']]
+            : []);
     }
 
     private function pesan(): array
@@ -255,6 +261,8 @@ class UbahTransaksiKeuanganController extends Controller
             'id_kategori_keuangan.integer'  => 'Kategori tidak tersedia.',
             'id_kategori_keuangan.exists'   => 'Kategori tidak tersedia.',
             'nomor_nota.max'                => 'Nomor nota maksimal 100 karakter.',
+            'status_pembayaran.required'    => 'Status pembayaran wajib dipilih.',
+            'status_pembayaran.in'          => 'Status pembayaran tidak tersedia.',
         ];
     }
 

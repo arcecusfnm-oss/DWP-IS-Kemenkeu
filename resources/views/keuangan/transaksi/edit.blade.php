@@ -104,6 +104,29 @@
                     @enderror
                 </div>
 
+                @if ($isPemasukan)
+                    <div class="akun-field {{ $errors->has('status_pembayaran') ? 'has-error' : '' }}">
+                        <label for="status_pembayaran">Status Pembayaran <em>*</em></label>
+                        <div class="akun-input">
+                            <select id="status_pembayaran" name="status_pembayaran" required
+                                    aria-invalid="{{ $errors->has('status_pembayaran') ? 'true' : 'false' }}">
+                                <option value="">Pilih status pembayaran</option>
+                                <option value="lunas"
+                                    {{ old('status_pembayaran', $transaksi->status_pembayaran) === 'lunas' ? 'selected' : '' }}>
+                                    Lunas
+                                </option>
+                                <option value="belum_lunas"
+                                    {{ old('status_pembayaran', $transaksi->status_pembayaran) === 'belum_lunas' ? 'selected' : '' }}>
+                                    Belum Lunas
+                                </option>
+                            </select>
+                        </div>
+                        @error('status_pembayaran')
+                            <p class="akun-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+
                 <div class="akun-field {{ $errors->has('id_bidang') ? 'has-error' : '' }}">
                     <label for="id_bidang">Bidang <span class="pemasukan-opsional">(Opsional)</span></label>
                     <div class="akun-input">

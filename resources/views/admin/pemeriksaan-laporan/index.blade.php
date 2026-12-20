@@ -43,6 +43,12 @@
         </div>
 
         <div class="pl-detail-grid" id="detailGrid"></div>
+
+        <div class="pl-foto-box" id="kotakFoto" hidden>
+            <h3>Foto Dokumentasi</h3>
+            <div class="pl-foto-grid" id="gridFoto"></div>
+            <p id="pesanFoto" class="pl-foto-kosong" hidden>Belum ada foto dokumentasi.</p>
+        </div>
         <p id="pesanAksi" class="pl-msg-sukses" role="status" hidden></p>
 
         <div class="pl-aksi-bar">
@@ -243,6 +249,14 @@
         color: #166534;
     }
 
+    .pl-foto-box { margin-top: 16px; }
+    .pl-foto-box h3 { margin: 0 0 8px; font-size: 15px; }
+    .pl-foto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .pl-foto-item { display: block; border: 1px solid #f1e3db; border-radius: 8px; background: #fdf8f5; overflow: hidden; text-decoration: none; color: inherit; }
+    .pl-foto-item img { display: block; width: 100%; height: 110px; object-fit: cover; background: #f0e2da; }
+    .pl-foto-nama { padding: 6px 8px; font-size: 12px; color: #4b3830; overflow-wrap: anywhere; }
+    .pl-foto-kosong { margin: 0; font-size: 13px; color: #7d6358; }
+
     @media (max-width: 420px) {
         .pl-aksi-bar .pl-btn,
         .pl-catatan-box .pl-btn {
@@ -286,6 +300,9 @@
         const detailJudul = document.getElementById('detailJudul');
         const detailStatus = document.getElementById('detailStatus');
         const detailGrid = document.getElementById('detailGrid');
+        const kotakFoto = document.getElementById('kotakFoto');
+        const gridFoto = document.getElementById('gridFoto');
+        const pesanFoto = document.getElementById('pesanFoto');
         const btnTandaiDiperiksa = document.getElementById('btnTandaiDiperiksa');
         const btnKembalikan = document.getElementById('btnKembalikan');
         const kotakCatatanAdmin = document.getElementById('kotakCatatanAdmin');
@@ -332,6 +349,52 @@
 
             wrap.append(lbl, val);
             return wrap;
+        }
+
+        function resetFoto() {
+            kotakFoto.hidden = true;
+            gridFoto.replaceChildren();
+            pesanFoto.hidden = true;
+        }
+
+        // B-060 AC1: foto dokumentasi tampil pada detail laporan (hanya URL internal yang dipakai).
+        function tampilkanFoto(daftar) {
+            resetFoto();
+            kotakFoto.hidden = false;
+
+            const foto = daftar.filter((f) => typeof f.url === 'string' && f.url.startsWith('/'));
+            if (!foto.length) {
+                pesanFoto.hidden = false;
+                return;
+            }
+
+            const kartu = foto.map((f) => {
+                const a = document.createElement('a');
+                a.className = 'pl-foto-item';
+                a.href = f.url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+
+                const img = document.createElement('img');
+                img.src = f.url;
+                img.alt = f.nama_file_asli || 'Foto dokumentasi';
+                img.loading = 'lazy';
+                img.addEventListener('error', () => {
+                    const teks = document.createElement('div');
+                    teks.className = 'pl-foto-nama';
+                    teks.textContent = 'Foto tidak dapat dimuat.';
+                    img.replaceWith(teks);
+                });
+
+                const nama = document.createElement('div');
+                nama.className = 'pl-foto-nama';
+                nama.textContent = f.nama_file_asli || '-';
+
+                a.append(img, nama);
+                return a;
+            });
+
+            gridFoto.replaceChildren(...kartu);
         }
 
         async function muatAntrean() {
@@ -402,6 +465,7 @@
             setStatusBadge('');
             aturVisibilitasCatatan('');
             detailGrid.replaceChildren();
+            resetFoto();
 
             try {
                 const res = await fetch(`/api/pemeriksaan-laporan/${id}`, {
@@ -428,6 +492,8 @@
                     buatField('Pengirim', l.nama_pengirim),
                     buatField('Penjelasan Singkat', l.penjelasan_singkat)
                 );
+
+                tampilkanFoto(Array.isArray(data.foto) ? data.foto : []);
             } catch (err) {
                 detailJudul.textContent = 'Gagal memuat detail';
                 detailGrid.replaceChildren(buatField('Pesan', err.message || 'Terjadi kesalahan.'));
