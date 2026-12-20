@@ -644,6 +644,10 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
             ->whereNumber('id')
             ->middleware('role:Anggota Bidang')
             ->name('dokumentasi.store');
+        Route::delete('/{id}/dokumentasi/{idFoto}', [DokumentasiLaporanController::class, 'hapus'])
+            ->whereNumber(['id', 'idFoto'])
+            ->middleware('role:Anggota Bidang')
+            ->name('dokumentasi.hapus');
 
         // Kirim ulang laporan Dikembalikan setelah revisi (B-083, T-161)
         Route::post('/{id}/kirim-ulang', [LaporanKegiatanController::class, 'kirimUlang'])

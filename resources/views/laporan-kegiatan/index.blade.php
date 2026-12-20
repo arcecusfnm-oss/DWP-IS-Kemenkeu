@@ -382,7 +382,7 @@
     .lk-btn-ubah[hidden] { display: none; }
         .lk-antre-unggah { padding: 12px 14px; background: #ffffff; border: 1px solid #f1e4dc; border-radius: 12px; }
     .lk-antre-unggah input[type="file"] { width: 100%; padding: 0; border: 0; background: transparent; font-size: 14px; }
-    .lk-antre-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 10px; }
+    .lk-antre-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 6px 0 10px; }
     .lk-antre-galeri:empty { display: none; }
     .lk-antre-item { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid #f1e4dc; border-radius: 10px; background: #fdf8f4; }
     .lk-antre-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -863,100 +863,9 @@
 
             tampilkanFoto(fotoLaporan);
 
-            if (isDraf) {
-                const formUnggah = document.createElement('div');
-                formUnggah.style.display = 'flex';
-                formUnggah.style.flexWrap = 'wrap';
-                formUnggah.style.gap = '8px';
-                formUnggah.style.alignItems = 'center';
-                formUnggah.style.marginTop = '12px';
-
-                const inputFoto = document.createElement('input');
-                inputFoto.type = 'file';
-                inputFoto.name = 'foto';
-                inputFoto.accept = 'image/jpeg,image/png,.jpg,.jpeg,.png';
-                inputFoto.setAttribute('aria-label', 'Pilih foto dokumentasi JPG atau PNG');
-                inputFoto.style.maxWidth = '100%';
-
-                const tombolUnggah = document.createElement('button');
-                tombolUnggah.type = 'button';
-                tombolUnggah.className = 'akun-btn-simpan';
-                tombolUnggah.textContent = 'Unggah Foto';
-
-                const statusUnggah = document.createElement('p');
-                statusUnggah.setAttribute('role', 'status');
-                statusUnggah.style.width = '100%';
-                statusUnggah.style.margin = '0';
-                statusUnggah.style.fontSize = '13px';
-
-                tombolUnggah.addEventListener('click', async () => {
-                    const berkas = inputFoto.files?.[0];
-
-                    if (!berkas) {
-                        statusUnggah.textContent = 'Pilih foto terlebih dahulu.';
-                        return;
-                    }
-
-                    if (berkas.size > 5 * 1024 * 1024) {
-                        statusUnggah.textContent = 'Ukuran foto maksimal 5 MB.';
-                        return;
-                    }
-
-                    if (!['image/jpeg', 'image/png'].includes(berkas.type)) {
-                        statusUnggah.textContent = 'Foto harus berformat JPG atau PNG.';
-                        return;
-                    }
-
-                    const token = form.querySelector('[name="_token"]')?.value;
-                    if (!token) {
-                        statusUnggah.textContent = 'Token keamanan tidak ditemukan. Muat ulang halaman.';
-                        return;
-                    }
-
-                    const dataFoto = new FormData();
-                    dataFoto.append('foto', berkas);
-
-                    tombolUnggah.disabled = true;
-                    inputFoto.disabled = true;
-                    statusUnggah.textContent = 'Sedang mengunggah foto...';
-
-                    try {
-                        const { res, data } = await ambil(
-                            `${form.dataset.daftar}/${id}/dokumentasi`,
-                            {
-                                method: 'POST',
-                                headers: { 'X-CSRF-TOKEN': token },
-                                body: dataFoto,
-                            }
-                        );
-
-                        if (res.status === 422) {
-                            const errors = data.errors || {};
-                            statusUnggah.textContent =
-                                errors.foto?.[0] || data.pesan || 'Foto tidak memenuhi ketentuan.';
-                        } else if (res.status === 419 || res.status === 401) {
-                            statusUnggah.textContent = 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
-                        } else if (!res.ok) {
-                            statusUnggah.textContent = data.pesan || 'Foto gagal diunggah.';
-                        } else if (data.foto) {
-                            fotoLaporan.push(data.foto);
-                            tampilkanFoto(fotoLaporan);
-                            inputFoto.value = '';
-                            statusUnggah.textContent = data.pesan || 'Foto berhasil diunggah.';
-                        } else {
-                            statusUnggah.textContent = 'Unggahan berhasil, tetapi data foto tidak ditemukan.';
-                        }
-                    } catch (e) {
-                        statusUnggah.textContent = 'Foto gagal diunggah. Periksa koneksi Anda.';
-                    } finally {
-                        tombolUnggah.disabled = false;
-                        inputFoto.disabled = false;
-                    }
-                });
-
-                formUnggah.append(inputFoto, tombolUnggah, statusUnggah);
-                galeriBox.append(formUnggah);
-            }
+            frag.append(galeriBox);
+            frag.append(box);
+            modalBody.replaceChildren(frag);
 
             frag.append(galeriBox);
             frag.append(box);
