@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -10,6 +11,56 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RekapLaporanSemesterController extends Controller
 {
+    public function rekapSemester(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'semester' => ['required', 'integer', 'in:1,2'],
+        ]);
+
+        $tahun = (int) $validated['tahun'];
+        $semester = (int) $validated['semester'];
+
+        $tanggalMulai = $semester === 1 ? "{$tahun}-01-01" : "{$tahun}-07-01";
+        $tanggalSelesai = $semester === 1 ? "{$tahun}-06-30" : "{$tahun}-12-31";
+
+        $laporanList = DB::table('laporan_kegiatan as lk')
+            ->leftJoin('bidang as b', 'b.id_bidang', '=', 'lk.id_bidang')
+            ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
+            ->whereNotNull('lk.tanggal_kegiatan')
+            ->whereBetween('lk.tanggal_kegiatan', [$tanggalMulai, $tanggalSelesai])
+            ->where('lk.status', 'Diperiksa')
+            ->select(
+                'lk.id_laporan_kegiatan',
+                'lk.judul_kegiatan',
+                'lk.tanggal_kegiatan',
+                'lk.penjelasan_singkat',
+                'lk.status',
+                'b.nama_bidang',
+                'k.nama_kegiatan'
+            )
+            ->orderBy('lk.tanggal_kegiatan')
+            ->orderBy('lk.id_laporan_kegiatan')
+            ->get();
+
+        Log::info('laporan_kegiatan.rekap_semester_baca', [
+            'tahun' => $tahun,
+            'semester' => $semester,
+            'jumlah_laporan' => $laporanList->count(),
+            'dilihat_oleh' => $request->user()?->id_pengguna,
+        ]);
+
+        return response()->json([
+            'tahun' => $tahun,
+            'semester' => $semester,
+            'periode_mulai' => $tanggalMulai,
+            'periode_selesai' => $tanggalSelesai,
+            'mode' => 'baca_saja',
+            'total' => $laporanList->count(),
+            'data' => $laporanList,
+        ]);
+    }
+
     public function unduhPdf(Request $request): Response
     {
         $validated = $request->validate([

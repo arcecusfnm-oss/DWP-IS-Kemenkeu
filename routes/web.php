@@ -782,3 +782,7 @@ Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
 Route::get('/laporan-kegiatan/rekap-semester/pdf', [\App\Http\Controllers\RekapLaporanSemesterController::class, 'unduhPdf'])
     ->middleware(['auth', 'role:Admin,Penasihat', \App\Http\Middleware\NoCache::class])
     ->name('laporan-kegiatan.rekap-semester.pdf');
+// Mode baca rekap laporan kegiatan per semester untuk Penasehat & Admin (US-101, B-078, T-066)
+Route::get('/api/laporan-kegiatan/rekap-semester', [\App\Http\Controllers\RekapLaporanSemesterController::class, 'rekapSemester'])
+    ->middleware(['auth', 'role:Penasihat,Admin', \App\Http\Middleware\NoCache::class])
+    ->name('api.laporan-kegiatan.rekap-semester');
