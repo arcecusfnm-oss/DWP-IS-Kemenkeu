@@ -755,3 +755,12 @@ Route::get('/keuangan/permintaan-dana/{idPermintaan}', [\App\Http\Controllers\De
     ->whereNumber('idPermintaan')
     ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.permintaan-dana.show');
+
+// Notifikasi pengingat di dalam sistem (US-013, B-114, T-008)
+Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->prefix('notifikasi')
+    ->name('notifikasi.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('index');
+        Route::get('/jumlah-belum-dibaca', [\App\Http\Controllers\NotifikasiController::class, 'unreadCount'])->name('unread-count');
+    });
