@@ -26,6 +26,7 @@ class TransaksiKeuangan extends Model
         'status_pembayaran',
         'id_bidang',
         'id_kategori_keuangan',
+        'id_program_kerja',
         'nomor_nota',
         'status_posting',
         'dicatat_oleh',
@@ -45,7 +46,7 @@ class TransaksiKeuangan extends Model
     {
         return $this->belongsTo(Pengguna::class, 'diposting_oleh', 'id_pengguna');
     }
-    
+
     public function rekening(): BelongsTo
     {
         return $this->belongsTo(Rekening::class, 'id_rekening', 'id_rekening');
@@ -59,6 +60,11 @@ class TransaksiKeuangan extends Model
     public function kategori(): BelongsTo
     {
         return $this->belongsTo(KategoriKeuangan::class, 'id_kategori_keuangan', 'id_kategori_keuangan');
+    }
+
+    public function programKerja(): BelongsTo
+    {
+        return $this->belongsTo(ProgramKerja::class, 'id_program_kerja', 'id_program_kerja');
     }
 
     public function pencatat(): BelongsTo
