@@ -777,3 +777,8 @@ Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
             ->whereNumber('idProgramKerja')
             ->name('program-kerja.transaksi.index');
     });
+
+// Unduh rekap laporan kegiatan semester dalam PDF (US-061, B-077, T-061)
+Route::get('/laporan-kegiatan/rekap-semester/pdf', [\App\Http\Controllers\RekapLaporanSemesterController::class, 'unduhPdf'])
+    ->middleware(['auth', 'role:Admin,Penasihat', \App\Http\Middleware\NoCache::class])
+    ->name('laporan-kegiatan.rekap-semester.pdf');
