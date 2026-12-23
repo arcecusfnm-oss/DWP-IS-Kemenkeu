@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Pengguna;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Tests\TestCase;
+
+class UnduhLaporanKegiatanPdfTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $idBidang;
+    private int $idPembuat;
+    private int $idProgram;
+    private int $idKegiatan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->idBidang = DB::table('bidang')->insertGetId([
+            'nama_bidang' => 'Bidang Pendidikan T073',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_bidang');
+
+        $pembuat = $this->buatPenggunaDenganPeran('Anggota Bidang', 'pembuat_t073');
+        $this->idPembuat = (int) $pembuat->getKey();
+
+        $this->idProgram = DB::table('program_kerja')->insertGetId([
+            'id_bidang' => $this->idBidang,
+            'dibuat_oleh' => $this->idPembuat,
+            'nama_program' => 'Program Kerja T073',
+            'tujuan' => 'Tujuan program uji',
+            'sasaran_peserta' => 'Anggota',
+            'metode' => 'Seminar',
+            'tempat' => 'Aula Kemenkeu',
+            'anggaran' => 1000000,
+            'tanggal_mulai' => '2026-01-10',
+            'tanggal_selesai' => '2026-12-20',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_program_kerja');
+
+        $this->idKegiatan = DB::table('kegiatan')->insertGetId([
+            'id_program_kerja' => $this->idProgram,
+            'nama_kegiatan' => 'Kegiatan Uji T073',
+            'tanggal_mulai' => '2026-03-15',
+            'tanggal_selesai' => '2026-03-15',
+            'deskripsi' => 'Deskripsi kegiatan uji T073',
+            'dibuat_oleh' => $this->idPembuat,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_kegiatan');
+    }
+
+    private function buatPenggunaDenganPeran(string $namaPeran, string $username): Pengguna
+    {
+        $idPeran = DB::table('peran')
+            ->where('nama_peran', $namaPeran)
+            ->value('id_peran');
+
+        if (! $idPeran) {
+            $idPeran = DB::table('peran')->insertGetId([
+                'nama_peran' => $namaPeran,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], 'id_peran');
+        }
+
+        $idPengguna = DB::table('pengguna')->insertGetId([
+            'nama_lengkap' => "Pengguna {$username}",
+            'nama_pengguna' => $username,
+            'kata_sandi_hash' => bcrypt('Password123!'),
+            'status' => 'aktif',
+            'id_peran' => $idPeran,
+            'id_bidang' => $this->idBidang,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_pengguna');
+
+        return Pengguna::findOrFail($idPengguna);
+    }
+
+    private function insertLaporan(array $overrides = []): int
+    {
+        return DB::table('laporan_kegiatan')->insertGetId(array_merge([
+            'id_bidang' => $this->idBidang,
+            'id_kegiatan' => $this->idKegiatan,
+            'judul_kegiatan' => 'Laporan Kegiatan Semester 1',
+            'tanggal_kegiatan' => '2026-03-15',
+            'penjelasan_singkat' => 'Ringkasan kegiatan uji',
+            'status' => 'Diperiksa',
+            'dibuat_oleh' => $this->idPembuat,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $overrides), 'id_laporan_kegiatan');
+    }
+
+    public function test_tamu_tidak_dapat_mengunduh_pdf_rekap_semester(): void
+    {
+        $response = $this->get('/laporan-kegiatan/rekap-semester/pdf?tahun=2026&semester=1');
+
+        $response->assertRedirect('/login');
+    }
+
+    public function test_validasi_parameter_tahun_dan_semester_wajib_valid(): void
+    {
+        $user = $this->buatPenggunaDenganPeran('Admin', 'admin_t073_val');
+
+        $response = $this->actingAs($user)->get('/laporan-kegiatan/rekap-semester/pdf?tahun=1900&semester=3');
+
+        $response->assertSessionHasErrors(['tahun', 'semester']);
+    }
+
+    public function test_pengguna_berhak_dapat_mengunduh_pdf_rekap_semester(): void
+    {
+        Log::spy();
+
+        $user = $this->buatPenggunaDenganPeran('Admin', 'admin_t073_pdf');
+
+        $this->insertLaporan([
+            'judul_kegiatan' => 'Seminar Literasi Keuangan',
+            'tanggal_kegiatan' => '2026-04-10',
+            'status' => 'Diperiksa',
+        ]);
+
+        // Seharusnya tidak masuk karena semester 2
+        $this->insertLaporan([
+            'judul_kegiatan' => 'Kegiatan Semester Dua',
+            'tanggal_kegiatan' => '2026-08-15',
+            'status' => 'Diperiksa',
+        ]);
+
+        // Seharusnya tidak masuk karena belum berstatus Diperiksa
+        $this->insertLaporan([
+            'judul_kegiatan' => 'Kegiatan Belum Diperiksa',
+            'tanggal_kegiatan' => '2026-05-01',
+            'status' => 'Terkirim',
+        ]);
+
+        $response = $this->actingAs($user)->get('/laporan-kegiatan/rekap-semester/pdf?tahun=2026&semester=1');
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString(
+            'rekap-laporan-kegiatan-2026-semester-1.pdf',
+            (string) $response->headers->get('content-disposition')
+        );
+
+        $content = (string) $response->getContent();
+        $this->assertStringStartsWith('%PDF-', $content);
+
+        Log::shouldHaveReceived('info')->withArgs(function ($message, $context) {
+            return $message === 'laporan_kegiatan.rekap_semester_pdf'
+                && ($context['tahun'] ?? null) === 2026
+                && ($context['semester'] ?? null) === 1
+                && ($context['jumlah_laporan'] ?? null) === 1;
+        });
+    }
+}
