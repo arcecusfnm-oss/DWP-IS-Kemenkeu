@@ -790,3 +790,7 @@ Route::get('/api/laporan-kegiatan/rekap-semester', [\App\Http\Controllers\RekapL
 Route::post('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaController::class, 'arsipkan'])
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
     ->name('admin.arsip-data-lama');
+// Catat alokasi dana ke bidang oleh Bendahara tanpa buku kas bidang (US-183, B-102, T-115)
+Route::post('/bendahara/alokasi-dana', [\App\Http\Controllers\AlokasiDanaController::class, 'store'])
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('bendahara.alokasi-dana.store');
