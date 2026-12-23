@@ -794,3 +794,11 @@ Route::post('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaContro
 Route::post('/bendahara/alokasi-dana', [\App\Http\Controllers\AlokasiDanaController::class, 'store'])
     ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->name('bendahara.alokasi-dana.store');
+// Buat anggaran program kerja (Bendahara) & daftar anggaran seragam per bidang (US-179, B-099, T-103)
+Route::post('/bendahara/anggaran-program-kerja', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'store'])
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('bendahara.anggaran-program-kerja.store');
+
+Route::get('/keuangan/anggaran-program-kerja', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'index'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.anggaran-program-kerja.index');
