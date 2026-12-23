@@ -802,3 +802,14 @@ Route::post('/bendahara/anggaran-program-kerja', [\App\Http\Controllers\Anggaran
 Route::get('/keuangan/anggaran-program-kerja', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.anggaran-program-kerja.index');
+// Unggah lampiran permintaan dana oleh Anggota Bidang (US-140, B-088, T-145)
+Route::post('/permintaan-dana/{idPermintaan}/lampiran', [\App\Http\Controllers\LampiranPermintaanDanaController::class, 'store'])
+    ->whereNumber('idPermintaan')
+    ->middleware(['auth', 'role:Anggota Bidang', \App\Http\Middleware\NoCache::class])
+    ->name('permintaan-dana.lampiran.store');
+
+// Lihat lampiran permintaan dana secara non-publik sesuai hak akses (US-140, B-088, T-145)
+Route::get('/permintaan-dana/{idPermintaan}/lampiran/{idLampiran}', [\App\Http\Controllers\LampiranPermintaanDanaController::class, 'show'])
+    ->whereNumber(['idPermintaan', 'idLampiran'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('permintaan-dana.lampiran.show');
