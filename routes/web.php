@@ -764,3 +764,16 @@ Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
         Route::get('/', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('index');
         Route::get('/jumlah-belum-dibaca', [\App\Http\Controllers\NotifikasiController::class, 'unreadCount'])->name('unread-count');
     });
+
+// Tautkan transaksi ke program kerja & tampilkan transaksi pada program terkait (US-185, B-104, T-126)
+Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->group(function () {
+        Route::put('/keuangan/transaksi/{idTransaksi}/program-kerja', [\App\Http\Controllers\TautanTransaksiProgramKerjaController::class, 'tautkan'])
+            ->whereNumber('idTransaksi')
+            ->middleware('role:Bendahara')
+            ->name('keuangan.transaksi.tautkan-program-kerja');
+
+        Route::get('/program-kerja/{idProgramKerja}/transaksi', [\App\Http\Controllers\TautanTransaksiProgramKerjaController::class, 'transaksiProgramKerja'])
+            ->whereNumber('idProgramKerja')
+            ->name('program-kerja.transaksi.index');
+    });
