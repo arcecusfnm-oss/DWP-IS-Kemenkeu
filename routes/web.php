@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -827,3 +827,8 @@ Route::get('/dokumen/{id}/berkas', [\App\Http\Controllers\DokumenController::cla
 Route::post('/admin/dokumen/{jenis}', [\App\Http\Controllers\DokumenController::class, 'store'])
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
     ->name('admin.dokumen.store');
+
+// Acara kalender dari kegiatan program kerja untuk semua peran (US-012, B-113, T-002)
+Route::get('/api/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::class, 'index'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('api.kalender-acara.index');
