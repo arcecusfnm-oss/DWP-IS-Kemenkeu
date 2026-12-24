@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -813,3 +813,17 @@ Route::get('/permintaan-dana/{idPermintaan}/lampiran/{idLampiran}', [\App\Http\C
     ->whereNumber(['idPermintaan', 'idLampiran'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('permintaan-dana.lampiran.show');
+
+// Dokumen organisasi (US-064, B-107, T-025): daftar dan buka untuk semua peran, unggah hanya Admin
+Route::get('/api/dokumen', [\App\Http\Controllers\DokumenController::class, 'index'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('api.dokumen.index');
+
+Route::get('/dokumen/{id}/berkas', [\App\Http\Controllers\DokumenController::class, 'berkas'])
+    ->whereNumber('id')
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('dokumen.berkas');
+
+Route::post('/admin/dokumen/{jenis}', [\App\Http\Controllers\DokumenController::class, 'store'])
+    ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
+    ->name('admin.dokumen.store');
