@@ -838,3 +838,14 @@ Route::get('/api/kalender-acara', [\App\Http\Controllers\KalenderAcaraController
 Route::get('/keuangan/alokasi-dana/rekap', [\App\Http\Controllers\RekapAlokasiDanaController::class, 'index'])
     ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.alokasi-dana.rekap');
+
+// Ubah nilai anggaran beserta riwayatnya, hanya Bendahara (US-180, B-100, T-108)
+Route::put('/bendahara/anggaran-program-kerja/{id}', [\App\Http\Controllers\UbahAnggaranProgramKerjaController::class, 'update'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('bendahara.anggaran-program-kerja.update');
+
+Route::get('/bendahara/anggaran-program-kerja/{id}/riwayat', [\App\Http\Controllers\UbahAnggaranProgramKerjaController::class, 'riwayat'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('bendahara.anggaran-program-kerja.riwayat');
