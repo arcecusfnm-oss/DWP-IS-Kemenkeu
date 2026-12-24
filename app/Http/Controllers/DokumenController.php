@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
+use ZipArchive;
 
 /**
  * T-025 (B-107, US-064): unggah, daftar, dan buka dokumen organisasi.
@@ -22,6 +24,8 @@ use Throwable;
  * Simpan  : disk 'local' (storage/app/private), di luar folder publik, nama acak.
  * Validasi: ekstensi, tipe, ukuran, dan isi berkas.
  *
+ * T-040 (B-110, US-066): jenis kebijakan, menerima PDF dan DOCX.
+ *
  * Dipakai ulang B-109 sampai B-112: tambahkan jenis di JENIS, dan bila formatnya
  * baru tambahkan di MIME serta isiSah().
  */
@@ -30,11 +34,13 @@ class DokumenController extends Controller
     /** Jenis dokumen yang dapat diunggah beserta format yang diterima. */
     private const JENIS = [
         'ad_art' => ['label' => 'AD/ART', 'format' => ['pdf']],
+        'kebijakan' => ['label' => 'Kebijakan', 'format' => ['pdf', 'docx']],
     ];
 
     /** Tipe yang disimpan dan dikirim ke browser; tidak pernah dari klien. */
     private const MIME = [
         'pdf' => 'application/pdf',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ];
 
     private const BATAS_KB = 5120; // 5 MB (asumsi tim, belum dikonfirmasi klien)
@@ -83,14 +89,13 @@ class DokumenController extends Controller
 
         $format = self::JENIS[$jenis]['format'];
         $daftarFormat = implode(',', $format);
-        $namaFormat = strtoupper(implode(' atau ', $format));
+        $namaFormat = implode(' atau ', array_map('strtoupper', $format));
 
         $data = $request->validate([
             'judul' => ['required', 'string', 'max:255'],
             'berkas' => [
                 'bail', 'required', 'file',
                 'extensions:'.$daftarFormat,
-                'mimes:'.$daftarFormat,
                 'max:'.self::BATAS_KB,
                 function (string $atribut, mixed $nilai, Closure $gagal) use ($namaFormat) {
                     if (! $nilai instanceof UploadedFile || ! $this->isiSah($nilai)) {
@@ -105,7 +110,6 @@ class DokumenController extends Controller
             'berkas.required' => 'Berkas wajib dipilih.',
             'berkas.file' => 'Berkas tidak valid.',
             'berkas.extensions' => "Berkas harus berformat {$namaFormat}.",
-            'berkas.mimes' => "Berkas harus berformat {$namaFormat}.",
             'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
             'berkas.uploaded' => 'Berkas gagal diunggah. Silakan coba lagi.',
         ]);
@@ -123,8 +127,8 @@ class DokumenController extends Controller
         );
         $namaAsli = $namaAsli !== '' ? $namaAsli : 'dokumen.'.$ekstensi;
 
-        // Nama berkas di disk acak (hashName), nama asli tidak dipakai sebagai path.
-        $path = $berkas->store('dokumen/'.$jenis, 'local');
+        // Nama berkas di disk acak, nama asli tidak dipakai sebagai path.
+        $path = $berkas->storeAs('dokumen/'.$jenis, Str::random(40).'.'.$ekstensi, 'local');
 
         if (! $path) {
             return $this->gagal($request);
@@ -223,22 +227,48 @@ class DokumenController extends Controller
         ], 'inline');
     }
 
-    /** Periksa isi berkas, bukan hanya ekstensinya. */
+    /** Periksa isi berkas sesuai ekstensinya, bukan hanya nama berkasnya. */
     private function isiSah(UploadedFile $berkas): bool
     {
         $jalur = $berkas->getRealPath();
 
-        if (! $jalur || ! ($h = @fopen($jalur, 'rb'))) {
+        if (! $jalur) {
             return false;
         }
 
-        $kepala = (string) fread($h, 8);
-        fclose($h);
-
         return match (strtolower($berkas->getClientOriginalExtension())) {
-            'pdf' => str_starts_with($kepala, '%PDF-'),
+            'pdf' => $berkas->getMimeType() === self::MIME['pdf'] && $this->isiPdf($jalur),
+            'docx' => $this->isiDocx($jalur),
             default => false,
         };
+    }
+
+    private function isiPdf(string $jalur): bool
+    {
+        return file_get_contents($jalur, false, null, 0, 5) === '%PDF-';
+    }
+
+    /**
+     * DOCX adalah arsip ZIP berisi dokumen Word. Isinya diperiksa langsung karena
+     * sebagian DOCX sah hanya terbaca server sebagai ZIP biasa. ZIP lain, XLSX,
+     * dan dokumen ber-macro (DOCM) yang diganti ekstensinya ikut ditolak.
+     */
+    private function isiDocx(string $jalur): bool
+    {
+        $zip = new ZipArchive;
+
+        if ($zip->open($jalur, ZipArchive::RDONLY) !== true) {
+            return false;
+        }
+
+        $daftarTipe = (string) $zip->getFromName('[Content_Types].xml', 1024 * 1024);
+        $adaDokumen = $zip->locateName('word/document.xml') !== false;
+        $adaMacro = $zip->locateName('word/vbaProject.bin') !== false;
+        $zip->close();
+
+        return $adaDokumen
+            && ! $adaMacro
+            && str_contains($daftarTipe, 'wordprocessingml.document.main+xml');
     }
 
     private function gagal(Request $request)
