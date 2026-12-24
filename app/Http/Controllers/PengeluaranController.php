@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  * Akses  : hanya Bendahara (middleware ['auth', 'role:Bendahara'] di routes/web.php).
  * Aturan :
  * - Wajib: tanggal, id_rekening, nominal (> 0), keterangan.
- * - Opsional: id_bidang, id_kategori_keuangan (awal: Biaya Operasional), nomor_nota.
+ * - Opsional: id_bidang, id_kategori_keuangan (awal: Biaya Operasional), nomor_nota, id_vendor (B-097).
  * - Tersimpan dengan jenis 'keluar', status_posting 'belum_diposting', status_pembayaran kosong.
  */
 class PengeluaranController extends Controller
@@ -30,6 +30,7 @@ class PengeluaranController extends Controller
                 ->join('rekening as r', 'r.id_rekening', '=', 't.id_rekening')
                 ->leftJoin('bidang as b', 'b.id_bidang', '=', 't.id_bidang')
                 ->leftJoin('kategori_keuangan as k', 'k.id_kategori_keuangan', '=', 't.id_kategori_keuangan')
+                ->leftJoin('vendor as v', 'v.id_vendor', '=', 't.id_vendor')
                 ->leftJoin('pengguna as pemosting', 'pemosting.id_pengguna', '=', 't.diposting_oleh')
                 ->where('t.jenis', 'keluar')
                 ->whereNull('t.dihapus_pada')
@@ -46,6 +47,7 @@ class PengeluaranController extends Controller
                     'r.id_rekening', 'r.nama_rekening',
                     'b.id_bidang', 'b.nama_bidang',
                     'k.id_kategori_keuangan', 'k.nama_kategori',
+                    'v.id_vendor', 'v.nama_vendor',
                     't.diposting_pada', 'pemosting.nama_lengkap as nama_pemosting',
                 ])
                 ->orderByDesc('t.tanggal')
@@ -95,6 +97,8 @@ class PengeluaranController extends Controller
             'daftarKategori' => DB::table('kategori_keuangan')->where('aktif', true)
                 ->whereIn('jenis', ['keluar', 'keduanya'])
                 ->orderBy('id_kategori_keuangan')->get(['id_kategori_keuangan', 'nama_kategori']),
+            'daftarVendor'   => DB::table('vendor')
+                ->orderBy('nama_vendor')->get(['id_vendor', 'nama_vendor']),
             'idKategoriAwal' => $this->idKategoriAwal(),
         ];
 
@@ -121,6 +125,7 @@ class PengeluaranController extends Controller
                     ->where('aktif', true)
                     ->whereIn('jenis', ['keluar', 'keduanya'])],
             'nomor_nota'  => ['nullable', 'string', 'max:100'],
+            'id_vendor'   => ['bail', 'nullable', 'integer', Rule::exists('vendor', 'id_vendor')],
         ], [
             'tanggal.required'             => 'Tanggal wajib diisi.',
             'tanggal.date_format'          => 'Format tanggal tidak sah.',
@@ -139,6 +144,8 @@ class PengeluaranController extends Controller
             'id_kategori_keuangan.integer' => 'Kategori tidak tersedia.',
             'id_kategori_keuangan.exists'  => 'Kategori tidak tersedia.',
             'nomor_nota.max'               => 'Nomor nota maksimal 100 karakter.',
+            'id_vendor.integer'            => 'Vendor tidak tersedia.',
+            'id_vendor.exists'             => 'Vendor tidak tersedia.',
         ]);
 
         try {
@@ -152,6 +159,7 @@ class PengeluaranController extends Controller
                 'id_bidang'            => isset($data['id_bidang']) ? (int) $data['id_bidang'] : null,
                 'id_kategori_keuangan' => isset($data['id_kategori_keuangan']) ? (int) $data['id_kategori_keuangan'] : null,
                 'nomor_nota'           => trim((string) ($data['nomor_nota'] ?? '')) ?: null,
+                'id_vendor'            => isset($data['id_vendor']) ? (int) $data['id_vendor'] : null,
                 'status_posting'       => 'belum_diposting',
                 'dicatat_oleh'         => Auth::id(),
                 'created_at'           => now(),
