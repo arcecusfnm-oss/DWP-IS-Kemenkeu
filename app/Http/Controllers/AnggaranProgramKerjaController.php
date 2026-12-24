@@ -21,6 +21,7 @@ class AnggaranProgramKerjaController extends Controller
         $query = DB::table('anggaran_program_kerja as apk')
             ->join('bidang as b', 'b.id_bidang', '=', 'apk.id_bidang')
             ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'apk.id_program_kerja')
+            ->leftJoin('kategori_keuangan as kk', 'kk.id_kategori_keuangan', '=', 'apk.id_kategori_keuangan')            
             ->select(
                 'apk.id_anggaran_program_kerja',
                 'apk.id_bidang',
@@ -31,6 +32,8 @@ class AnggaranProgramKerjaController extends Controller
                 'apk.nominal',
                 'apk.keterangan',
                 'apk.dibuat_oleh',
+                'apk.id_kategori_keuangan',
+                'kk.nama_kategori',
                 'apk.created_at'
             )
             ->orderByDesc('apk.id_anggaran_program_kerja');
@@ -70,6 +73,8 @@ class AnggaranProgramKerjaController extends Controller
                 'keterangan' => $row->keterangan,
                 'dibuat_oleh' => (int) $row->dibuat_oleh,
                 'dibuat_pada' => $row->created_at,
+                'id_kategori_keuangan' => $row->id_kategori_keuangan !== null ? (int) $row->id_kategori_keuangan : null,
+                'nama_kategori' => $row->nama_kategori,
             ];
         })->values();
 
@@ -94,6 +99,7 @@ class AnggaranProgramKerjaController extends Controller
             'nominal' => ['required', 'numeric', 'gt:0'],
             'tahun_anggaran' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'keterangan' => ['nullable', 'string', 'max:2000'],
+            'id_kategori_keuangan' => ['nullable', 'integer', 'exists:kategori_keuangan,id_kategori_keuangan'],
         ]);
 
         $idBidang = (int) $validated['id_bidang'];
@@ -142,6 +148,7 @@ class AnggaranProgramKerjaController extends Controller
                 'dibuat_oleh' => Auth::id(),
                 'created_at' => now(),
                 'updated_at' => now(),
+                'id_kategori_keuangan' => $validated['id_kategori_keuangan'] ?? null,
             ], 'id_anggaran_program_kerja');
         } catch (QueryException $e) {
             Log::error('Gagal membuat anggaran program kerja', [
@@ -180,6 +187,7 @@ class AnggaranProgramKerjaController extends Controller
                 'nominal' => number_format($nominalBulat, 2, '.', ''),
                 'keterangan' => $validated['keterangan'] ?? null,
                 'dibuat_oleh' => Auth::id(),
+                'id_kategori_keuangan' => $validated['id_kategori_keuangan'] ?? null,                
             ],
         ], 201);
     }
