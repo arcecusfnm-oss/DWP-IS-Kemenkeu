@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,36 @@ use Illuminate\Support\Facades\Schema;
 
 class AnggaranProgramKerjaController extends Controller
 {
+    /** Halaman Anggaran (T-104); datanya diambil dari index(). */
+    public function halaman(): View
+    {
+        $peran = Auth::user()->peran?->nama_peran;
+        $bolehBuat = $peran === 'Bendahara';
+
+        return view('keuangan.anggaran.index', [
+            'bolehBuat' => $bolehBuat,
+            'adalahPenasihat' => $peran === 'Penasihat',
+            // Pilihan formulir hanya dikirim kepada yang boleh membuat anggaran.
+            'daftarBidang' => $bolehBuat
+                ? DB::table('bidang')->orderBy('nama_bidang')->get(['id_bidang', 'nama_bidang'])
+                : collect(),
+            'daftarProgram' => $bolehBuat
+                ? DB::table('program_kerja')
+                    ->whereNull('dihapus_pada')
+                    ->whereNull('diarsipkan_pada')
+                    ->orderBy('nama_program')
+                    ->get(['id_program_kerja', 'nama_program', 'id_bidang'])
+                : collect(),
+            'daftarKategori' => $bolehBuat
+                ? DB::table('kategori_keuangan')
+                    ->where('aktif', true)
+                    ->whereIn('jenis', ['keluar', 'keduanya'])
+                    ->orderBy('nama_kategori')
+                    ->get(['id_kategori_keuangan', 'nama_kategori'])
+                : collect(),
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();

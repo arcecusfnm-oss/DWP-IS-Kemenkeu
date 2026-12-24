@@ -72,6 +72,13 @@
             'disabled' => false,
         ],
         [
+            'label' => 'Anggaran',
+            'icon' => 'landmark',
+            'href' => 'keuangan.anggaran.index',
+            'route' => 'keuangan.anggaran.index',
+            'disabled' => false,
+        ],
+        [
             'label' => 'Program Bidang Lain',
             'icon' => 'list',
             'href' => 'program-kerja.bidang-lain',

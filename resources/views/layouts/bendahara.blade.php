@@ -29,6 +29,7 @@
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Mata Anggaran', 'icon' => 'shapes', 'href' => 'keuangan.kategori.index', 'route' => 'keuangan.kategori.*'],
+        ['label' => 'Anggaran', 'icon' => 'clipboard', 'href' => 'keuangan.anggaran.index', 'route' => 'keuangan.anggaran.index'],
         ['label' => 'Pemasukan', 'icon' => 'file', 'href' => 'keuangan.pemasukan.index', 'route' => 'keuangan.pemasukan.*'],
         ['label' => 'Pengeluaran', 'icon' => 'file', 'href' => 'keuangan.pengeluaran.index', 'route' => 'keuangan.pengeluaran.*'],
         ['label' => 'Data Vendor', 'icon' => 'building', 'href' => 'keuangan.vendor.index', 'route' => 'keuangan.vendor.index'],
