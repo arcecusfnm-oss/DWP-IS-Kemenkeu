@@ -36,6 +36,7 @@
         ['label' => 'Program Kerja', 'icon' => 'clipboard', 'href' => 'penasihat.program-kerja.index', 'route' => 'penasihat.program-kerja.*'],
         ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
         ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'laporan-kegiatan.seluruh-bidang', 'route' => ['laporan-kegiatan.seluruh-bidang', 'laporan-kegiatan.riwayat']],
+        ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
     ];
 @endphp

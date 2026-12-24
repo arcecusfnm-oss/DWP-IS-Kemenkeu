@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,12 @@ use Illuminate\Support\Facades\Log;
  */
 class RekapAlokasiDanaController extends Controller
 {
+    /** Halaman Alokasi Dana (T-121); datanya diambil dari index(). */
+    public function halaman(): View
+    {
+        return view('keuangan.alokasi-dana.index');
+    }
+
     public function index(): JsonResponse
     {
         // Berangkat dari tabel bidang agar bidang tanpa alokasi tidak hilang.
