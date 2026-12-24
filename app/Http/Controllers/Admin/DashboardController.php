@@ -19,6 +19,7 @@ class DashboardController extends Controller
         // Sama dengan daftar di halaman Program Kerja (seluruhBidang): join ke bidang, tanpa filter status.
         $totalProgramKerja = DB::table('program_kerja')
             ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
+            ->whereNull('program_kerja.diarsipkan_pada')
             ->count();
 
         $totalSuratMasuk = DB::table('surat_masuk')->count();
