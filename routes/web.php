@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -899,3 +899,12 @@ Route::get('/keuangan/vendor', [\App\Http\Controllers\VendorController::class, '
 Route::get('/keuangan/anggaran', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'halaman'])
     ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.anggaran.index');
+
+// Halaman Arsipkan Data beserta ringkasannya, hanya Admin (US-062, B-105, T-079)
+Route::get('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaController::class, 'halaman'])
+    ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
+    ->name('admin.arsip-data-lama.index');
+
+Route::get('/admin/arsip-data-lama/ringkasan', [\App\Http\Controllers\ArsipDataLamaController::class, 'ringkasan'])
+    ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
+    ->name('admin.arsip-data-lama.ringkasan');

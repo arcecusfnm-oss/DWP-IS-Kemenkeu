@@ -325,6 +325,60 @@ class ArsipDataLamaTest extends TestCase
         $this->assertDatabaseCount('log_arsip', 0);
     }
 
+    // ------------------------------------------------- T-079: halaman dan ringkasan
+
+    public function test_ringkasan_sama_dengan_hasil_arsip_dan_tidak_mengubah_data(): void
+    {
+        $lama = $this->buatData('Lama', self::TANGGAL_LAMA);
+        $this->buatData('Baru', self::TANGGAL_BARU);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.arsip-data-lama.ringkasan'))
+            ->assertOk()
+            ->assertExactJson([
+                'batas_tanggal'           => '2025-12-24',
+                'jumlah_program_kerja'    => 1,
+                'jumlah_laporan_kegiatan' => 1,
+            ]);
+
+        $this->assertNull($this->arsipProgram($lama['program']));
+        $this->assertDatabaseCount('log_arsip', 0);
+
+        $this->jalankanArsip()
+            ->assertJsonPath('jumlah_program_kerja_diarsipkan', 1)
+            ->assertJsonPath('jumlah_laporan_diarsipkan', 1);
+    }
+
+    public function test_batas_tanggal_mengikuti_tanggal_wib(): void
+    {
+        // 24 Desember 18.00 UTC = 25 Desember 01.00 WIB.
+        $this->travelTo(Carbon::parse('2026-12-24 18:00:00'));
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.arsip-data-lama.ringkasan'))
+            ->assertOk()
+            ->assertJsonPath('batas_tanggal', '2025-12-25');
+
+        $this->jalankanArsip()->assertJsonPath('batas_tanggal', '2025-12-25');
+    }
+
+    public function test_admin_dapat_membuka_halaman_arsipkan_data(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.arsip-data-lama.index'))
+            ->assertOk()
+            ->assertSee('Arsip Data Lama');
+    }
+
+    #[DataProvider('peranTidakBerhak')]
+    public function test_peran_selain_admin_tidak_dapat_membuka_halaman_dan_ringkasan(string $namaPeran): void
+    {
+        $akun = $this->buatAkun($namaPeran, $this->ekonomi->id_bidang);
+
+        $this->actingAs($akun)->get(route('admin.arsip-data-lama.index'))->assertForbidden();
+        $this->actingAs($akun)->getJson(route('admin.arsip-data-lama.ringkasan'))->assertForbidden();
+    }
+
     // ------------------------------------------------- data provider
 
     public static function daftarBiasa(): array
