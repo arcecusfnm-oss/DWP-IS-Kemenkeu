@@ -24,6 +24,7 @@ use ZipArchive;
  * Simpan  : disk 'local' (storage/app/private), di luar folder publik, nama acak.
  * Validasi: ekstensi, tipe, ukuran, dan isi berkas.
  *
+ * T-030 (B-108, US-015): cari dokumen berdasarkan kata kunci pada judul (?cari=).
  * T-040 (B-110, US-066): jenis kebijakan, menerima PDF dan DOCX.
  *
  * Dipakai ulang B-109 sampai B-112: tambahkan jenis di JENIS, dan bila formatnya
@@ -45,12 +46,26 @@ class DokumenController extends Controller
 
     private const BATAS_KB = 5120; // 5 MB (asumsi tim, belum dikonfirmasi klien)
 
-    /** Daftar dokumen yang belum dihapus, terbaru lebih dulu. */
+    /** Daftar dan pencarian dokumen yang belum dihapus, terbaru lebih dulu. */
     public function index(Request $request): JsonResponse
     {
+        $data = $request->validate([
+            'cari' => ['bail', 'nullable', 'string', 'max:100'],
+        ], [
+            'cari.string' => 'Kata kunci tidak valid.',
+            'cari.max' => 'Kata kunci maksimal 100 karakter.',
+        ]);
+
+        $cari = trim($data['cari'] ?? '');
+
         $dokumen = DB::table('dokumen as d')
             ->join('pengguna as p', 'p.id_pengguna', '=', 'd.diunggah_oleh')
             ->whereNull('d.dihapus_pada')
+            ->when($cari !== '', function ($q) use ($cari) {
+                // Karakter khusus LIKE diperlakukan sebagai teks biasa (AC 4 B-108).
+                $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $cari);
+                $q->where('d.judul', 'like', '%'.$aman.'%');
+            })
             ->orderByDesc('d.diunggah_pada')
             ->orderByDesc('d.id_dokumen')
             ->get([
@@ -74,8 +89,25 @@ class DokumenController extends Controller
                 'url_berkas' => route('dokumen.berkas', ['id' => $baris->id_dokumen]),
             ]);
 
+        $pesan = null;
+
+        if ($dokumen->isEmpty()) {
+            $pesan = $cari !== '' ? 'Data tidak ditemukan' : 'Belum ada dokumen';
+        }
+
+        // Kata kunci tidak dicatat karena dapat memuat data pribadi.
+        if ($cari !== '') {
+            Log::info('dokumen.dicari', [
+                'pengguna_id' => Auth::id(),
+                'panjang_kata_kunci' => mb_strlen($cari),
+                'jumlah_hasil' => $dokumen->count(),
+            ]);
+        }
+
         return response()->json([
+            'cari' => $cari !== '' ? $cari : null,
             'total' => $dokumen->count(),
+            'pesan' => $pesan,
             'data' => $dokumen,
         ]);
     }
