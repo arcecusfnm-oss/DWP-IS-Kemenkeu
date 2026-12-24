@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Closure;
+use Illuminate\Contracts\View\View;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,9 @@ class DokumenController extends Controller
         'kebijakan' => ['label' => 'Kebijakan', 'format' => ['pdf', 'docx']],
     ];
 
+    /** Jenis yang tampil pada formulir unggah di halaman Dokumen. */
+    private const FORMULIR = ['ad_art'];
+
     /** Tipe yang disimpan dan dikirim ke browser; tidak pernah dari klien. */
     private const MIME = [
         'pdf' => 'application/pdf',
@@ -45,6 +49,18 @@ class DokumenController extends Controller
     ];
 
     private const BATAS_KB = 5120; // 5 MB (asumsi tim, belum dikonfirmasi klien)
+
+    /**
+     * Halaman Dokumen (T-026); datanya diambil dari index().
+     * FORMULIR menentukan jenis yang sudah punya formulir unggah di halaman.
+     */
+    public function halaman(): View
+    {
+        return view('dokumen.index', [
+            'bolehUnggah' => Auth::user()->peran?->nama_peran === 'Admin',
+            'jenisUnggah' => array_intersect_key(self::JENIS, array_flip(self::FORMULIR)),
+        ]);
+    }
 
     /** Daftar dan pencarian dokumen yang belum dihapus, terbaru lebih dulu. */
     public function index(Request $request): JsonResponse

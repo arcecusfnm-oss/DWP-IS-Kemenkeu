@@ -865,3 +865,8 @@ Route::put('/api/laporan-kegiatan/{id}/laporan-realisasi', [\App\Http\Controller
 Route::get('/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::class, 'halaman'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('kalender-acara.index');
+
+// Halaman Dokumen untuk semua peran, formulir unggah hanya Admin (US-064, B-107, T-026)
+Route::get('/dokumen', [\App\Http\Controllers\DokumenController::class, 'halaman'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('dokumen.index');

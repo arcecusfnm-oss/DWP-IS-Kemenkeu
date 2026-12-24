@@ -91,6 +91,7 @@
                     'laporan-kegiatan.riwayat',
                 ],
             ],
+            ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
             ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ];
         $profilUrl = route('admin.profil');
