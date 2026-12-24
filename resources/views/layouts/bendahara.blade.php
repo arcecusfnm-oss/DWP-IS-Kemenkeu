@@ -33,9 +33,9 @@
         ['label' => 'Pemasukan', 'icon' => 'file', 'href' => 'keuangan.pemasukan.index', 'route' => 'keuangan.pemasukan.*'],
         ['label' => 'Pengeluaran', 'icon' => 'file', 'href' => 'keuangan.pengeluaran.index', 'route' => 'keuangan.pengeluaran.*'],
         ['label' => 'Data Vendor', 'icon' => 'building', 'href' => 'keuangan.vendor.index', 'route' => 'keuangan.vendor.index'],
-        ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
+        ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.*'],
         ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
-        ['label' => 'Permintaan Dana', 'icon' => 'mail', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
+        ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
     ];
 
@@ -45,7 +45,7 @@
         'Pemasukan' => '<path fill-rule="evenodd" d="M4 4h13v3h3v3.300a6.500 6.500 0 0 0-8.700 9.700H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v1h11V6zM17.500 11.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zm-1 2.500h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>',
         'Pengeluaran' => '<path fill-rule="evenodd" d="M4 4h13v3h3v3.300a6.500 6.500 0 0 0-8.700 9.700H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v1h11V6zM17.500 11.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zm-3 4.500h6v2h-6z"/>',
         'Laporan Keuangan' => '<path fill-rule="evenodd" d="M5 2h10l5 5v15H5zm3 11v6h2v-6zm3.500-3v9h2v-9zm3.500 5v4h2v-4z"/>',
-        'Permintaan Dana' => '<path d="M14 2a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM2 14h4v8H2zm5 0h4l4 1.500a1.500 1.500 0 0 1-.500 3H11v1h6l4-2a1.700 1.700 0 0 1 1 3L16 23l-9-2z"/>',
+        'Alokasi Dana' => '<path d="M5 3h14a2 2 0 0 1 2 2v2.3c.6.3 1 1 1 1.7v6c0 .7-.4 1.4-1 1.7V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14v-2h-6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h6V5zm8 4v6h7V9zm3 1.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"/>',
     ];
 
     $profilUrl = route('profil-saya');

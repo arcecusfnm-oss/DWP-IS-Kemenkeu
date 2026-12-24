@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -875,6 +875,10 @@ Route::get('/dokumen', [\App\Http\Controllers\DokumenController::class, 'halaman
 Route::get('/keuangan/alokasi-dana', [\App\Http\Controllers\RekapAlokasiDanaController::class, 'halaman'])
     ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.alokasi-dana.index');
+
+Route::get('/keuangan/alokasi-dana/tambah', [\App\Http\Controllers\AlokasiDanaController::class, 'create'])
+    ->middleware(['auth', 'role:Bendahara'])
+    ->name('keuangan.alokasi-dana.create');
 
 // Tambah, daftar, dan ubah vendor, hanya Bendahara (US-189, US-190, T-133, T-138)
 Route::middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
