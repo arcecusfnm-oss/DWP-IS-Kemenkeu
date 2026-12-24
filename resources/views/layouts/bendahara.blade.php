@@ -33,6 +33,7 @@
         ['label' => 'Pengeluaran', 'icon' => 'file', 'href' => 'keuangan.pengeluaran.index', 'route' => 'keuangan.pengeluaran.*'],
         ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
         ['label' => 'Permintaan Dana', 'icon' => 'mail', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
+        ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
     ];
 
     // Ikon sidebar Bendahara, mengikuti Figma (kunci = label menu)

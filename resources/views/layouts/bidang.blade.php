@@ -100,6 +100,13 @@
             'disabled' => false,
         ],
         [
+            'label' => 'Dokumen',
+            'icon' => 'file-check',
+            'href' => 'dokumen.index',
+            'route' => 'dokumen.index',
+            'disabled' => false,
+        ],
+        [
             'label' => 'Permintaan Dana',
             'icon' => 'hand-coins',
             'href' => 'permintaan-dana.saya',
