@@ -876,11 +876,12 @@ Route::get('/keuangan/alokasi-dana', [\App\Http\Controllers\RekapAlokasiDanaCont
     ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.alokasi-dana.index');
 
-// Tambah dan daftar vendor, hanya Bendahara (US-189, B-097, T-133)
+// Tambah, daftar, dan ubah vendor, hanya Bendahara (US-189, US-190, T-133, T-138)
 Route::middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->prefix('api/vendor')
     ->name('api.vendor.')
     ->group(function () {
         Route::get('/', [\App\Http\Controllers\VendorController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\VendorController::class, 'store'])->name('store');
+        Route::put('/{id}', [\App\Http\Controllers\VendorController::class, 'update'])->whereNumber('id')->name('update');
     });
