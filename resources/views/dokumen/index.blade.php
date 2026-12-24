@@ -1,6 +1,7 @@
 {{-- T-026 (B-107, US-064): halaman Dokumen Organisasi.
      Daftar dari GET /api/dokumen, unggah ke POST /admin/dokumen/{jenis} (T-025).
      Semua peran dapat melihat dan membuka; formulir unggah hanya untuk Admin.
+     Kotak cari memakai ?cari= pada endpoint yang sama (B-108, T-031).
      Jenis yang dapat diunggah diatur di DokumenController::halaman(). --}}
 @extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
@@ -29,6 +30,11 @@
         .dok-tombol:disabled { opacity: .6; cursor: wait; }
         .dok-halaman :is(a, button, input, select):focus-visible { outline: 3px solid #9a3f1d; outline-offset: 1px; }
 
+        .dok-cari { display: flex; gap: 10px; margin-bottom: 16px; }
+        .dok-cari input { flex: 1; min-width: 0; max-width: 420px; min-height: 44px; padding: 10px 12px; border: 1px solid #d9c3b8;
+            border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+        .dok-hapus-cari { min-height: 44px; padding: 0 8px; color: #9a3f1d; font-size: 14px; font-weight: 600; text-decoration: underline; }
+
         .dok-pesan { padding: 12px 14px; margin-bottom: 16px; border-radius: 8px; background: #fdf1ea; color: var(--coklat-tua); font-size: 14px; }
         .dok-pesan.sukses { background: #e6f4ea; color: #155c2c; }
         .dok-pesan.galat { background: #fdecea; color: #8f1d18; }
@@ -50,6 +56,10 @@
             .dok-kepala h1 { font-size: 23px; }
             .dok-form { grid-template-columns: minmax(0, 1fr); }
             .dok-tombol { width: 100%; }
+            .dok-cari { flex-wrap: wrap; }
+            .dok-cari input { max-width: none; }
+            .dok-cari .dok-tombol { width: auto; }
+            .dok-hapus-cari { flex-basis: 100%; }
             .dok-tabel, .dok-tabel tbody, .dok-tabel tr, .dok-tabel td { display: block; }
             .dok-tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
             .dok-tabel tr { padding: 14px 0; border-bottom: 1px solid #f1dfd5; }
@@ -110,6 +120,13 @@
         <section class="dok-kartu" aria-labelledby="dokDaftarJudul">
             <h2 id="dokDaftarJudul">Daftar Dokumen</h2>
             <p class="dok-sub" id="dokJumlah" aria-live="polite">Memuat dokumen…</p>
+
+            <form class="dok-cari" id="dokCariForm" role="search">
+                <input type="search" id="dokCari" maxlength="100" autocomplete="off"
+                    placeholder="Cari judul dokumen" aria-label="Cari judul dokumen">
+                <button type="submit" class="dok-tombol">Cari</button>
+                <button type="button" class="dok-hapus-cari" id="dokHapusCari" hidden>Tampilkan semua</button>
+            </form>
 
             <div class="dok-pesan" id="dokPesanDaftar" role="status" hidden></div>
 
@@ -188,21 +205,33 @@
                 return tr;
             };
 
+            let cari = '';
+            let urutan = 0;
+
             const muat = async () => {
+                const nomor = ++urutan; // hanya jawaban pencarian terakhir yang dipakai
+                const kata = cari;
+
                 try {
-                    const r = await fetch(URL_DAFTAR, { headers: { Accept: 'application/json' } });
+                    const url = kata ? `${URL_DAFTAR}?cari=${encodeURIComponent(kata)}` : URL_DAFTAR;
+                    const r = await fetch(url, { headers: { Accept: 'application/json' } });
                     if (r.status === 401) {
                         location.href = URL_MASUK;
                         return;
                     }
                     if (!r.ok) throw new Error(String(r.status));
                     const hasil = await r.json();
+                    if (nomor !== urutan) return;
 
                     pesan(el('dokPesanDaftar'), hasil.pesan);
-                    el('dokJumlah').textContent = `${hasil.total} dokumen`;
+                    el('dokJumlah').textContent = kata
+                        ? `${hasil.total} dokumen dengan judul memuat “${kata}”`
+                        : `${hasil.total} dokumen`;
                     el('dokIsi').replaceChildren(...hasil.data.map(baris));
                     el('dokTabel').hidden = hasil.total === 0;
                 } catch {
+                    if (nomor !== urutan) return;
+                    el('dokTabel').hidden = true;
                     el('dokJumlah').textContent = '';
                     pesan(el('dokPesanDaftar'), 'Daftar dokumen belum bisa dimuat.', 'galat');
                     const ulang = buat('button', '', 'Coba lagi');
@@ -211,6 +240,22 @@
                     el('dokPesanDaftar').append(ulang);
                 }
             };
+
+            const aturCari = (kata) => {
+                cari = kata.trim();
+                el('dokCari').value = cari;
+                el('dokHapusCari').hidden = cari === '';
+                return muat();
+            };
+
+            el('dokCariForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                aturCari(el('dokCari').value);
+            });
+            el('dokHapusCari').addEventListener('click', () => {
+                aturCari('');
+                el('dokCari').focus();
+            });
 
             const form = el('dokForm'); // hanya ada untuk Admin
 
@@ -284,7 +329,7 @@
                             form.reset();
                             el('dokJenis').value = jenis;
                             kabar(hasil.pesan, 'sukses');
-                            await muat();
+                            await aturCari(''); // agar dokumen baru pasti terlihat
                         }
                     } catch {
                         kabar('Dokumen belum bisa dikirim. Periksa koneksi, lalu coba lagi.', 'galat');
