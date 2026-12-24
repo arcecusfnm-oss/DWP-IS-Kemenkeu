@@ -885,3 +885,8 @@ Route::middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class
         Route::post('/', [\App\Http\Controllers\VendorController::class, 'store'])->name('store');
         Route::put('/{id}', [\App\Http\Controllers\VendorController::class, 'update'])->whereNumber('id')->name('update');
     });
+
+// Halaman Data Vendor, hanya Bendahara (US-189, B-097, T-134)
+Route::get('/keuangan/vendor', [\App\Http\Controllers\VendorController::class, 'halaman'])
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.vendor.index');

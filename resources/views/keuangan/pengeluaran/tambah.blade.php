@@ -140,6 +140,26 @@
                     @enderror
                 </div>
 
+                <div class="akun-field {{ $errors->has('id_vendor') ? 'has-error' : '' }}">
+                    <label for="id_vendor">Vendor <span class="pengeluaran-opsional">(Opsional)</span></label>
+                    <div class="akun-input">
+                        <select id="id_vendor" name="id_vendor" aria-describedby="vendor_hint"
+                                aria-invalid="{{ $errors->has('id_vendor') ? 'true' : 'false' }}">
+                            <option value="">Pilih vendor (jika ada)</option>
+                            @foreach ($daftarVendor as $vendor)
+                                <option value="{{ $vendor->id_vendor }}"
+                                    {{ (string) old('id_vendor') === (string) $vendor->id_vendor ? 'selected' : '' }}>
+                                    {{ $vendor->nama_vendor }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <p class="akun-hint" id="vendor_hint">Vendor baru ditambahkan lewat menu Data Vendor.</p>
+                    @error('id_vendor')
+                        <p class="akun-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="akun-field pengeluaran-keterangan-field {{ $errors->has('keterangan') ? 'has-error' : '' }}">
                     <label for="keterangan">Keterangan Pengeluaran <em>*</em></label>
                     <div class="akun-input">
