@@ -213,4 +213,24 @@ class AksesArsipTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+        public function test_arsip_tanpa_data_menampilkan_pesan_dan_tetap_tercatat(): void
+    {
+        $admin = $this->buatPenggunaDenganPeran('Admin', 'admin_arsip_kosong');
+        \Illuminate\Support\Carbon::setTestNow('2000-01-01 10:00:00');
+
+        try {
+            $this->actingAs($admin)->postJson('/admin/arsip-data-lama')
+                ->assertOk()
+                ->assertJson(['pesan' => 'Tidak ada data untuk diarsipkan']);
+
+            $this->assertDatabaseHas('log_arsip', [
+                'dijalankan_oleh' => $admin->id_pengguna,
+                'jumlah_program_kerja' => 0,
+                'jumlah_laporan_kegiatan' => 0,
+            ]);
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+    }
 }

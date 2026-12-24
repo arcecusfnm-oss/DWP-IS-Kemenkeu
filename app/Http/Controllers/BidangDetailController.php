@@ -40,6 +40,7 @@ class BidangDetailController extends Controller
             $programKerja = DB::table('program_kerja')
                 ->where('id_bidang', $idBidang)
                 ->whereNull('dihapus_pada')
+                ->whereNull('diarsipkan_pada')
                 ->orderByDesc('tanggal_mulai')
                 ->orderByDesc('id_program_kerja')
                 ->get([
@@ -62,7 +63,8 @@ class BidangDetailController extends Controller
                 ->where('laporan_kegiatan.id_bidang', $idBidang)
                 ->where('program_kerja.id_bidang', $idBidang)
                 ->whereNull('kegiatan.dihapus_pada')
-                ->whereNull('program_kerja.dihapus_pada');
+                ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('laporan_kegiatan.diarsipkan_pada');
 
             // Draf hanya boleh terlihat pada halaman bidang milik pengguna sendiri.
             $idBidangPengguna = Auth::user()->id_bidang;

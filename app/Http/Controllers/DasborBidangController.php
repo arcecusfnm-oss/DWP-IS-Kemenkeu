@@ -52,6 +52,7 @@ class DasborBidangController extends Controller
             $programTahun = fn () => DB::table('program_kerja')
                 ->where('id_bidang', $idBidang)
                 ->whereNull('dihapus_pada')
+                ->whereNull('diarsipkan_pada')
                 ->whereYear('tanggal_mulai', $tahun);
 
             $totalProgram  = $programTahun()->count();
@@ -65,6 +66,7 @@ class DasborBidangController extends Controller
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                 ->where('program_kerja.id_bidang', $idBidang)
                 ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('program_kerja.diarsipkan_pada')
                 ->whereNull('kegiatan.dihapus_pada')
                 ->whereYear('program_kerja.tanggal_mulai', $tahun)
                 ->count();

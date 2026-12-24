@@ -145,6 +145,7 @@ class LaporanKegiatanController extends Controller
                         AND catatan_laporan.dibaca_pada IS NULL
                     ) AS ada_catatan_baru'
                 )
+                ->whereNull('laporan_kegiatan.diarsipkan_pada')
                 ->paginate(10)
                 ->withQueryString();
         } catch (QueryException $e) {
@@ -683,6 +684,7 @@ class LaporanKegiatanController extends Controller
                     'l.penjelasan_singkat', 'l.status', 'b.id_bidang', 'b.nama_bidang',
                     'k.nama_kegiatan',
                 ])
+                ->whereNull('l.diarsipkan_pada')
                 ->paginate(10)
                 ->withQueryString();
 
@@ -873,6 +875,7 @@ class LaporanKegiatanController extends Controller
                     'b.nama_bidang',
                     'k.nama_kegiatan',
                 ])
+                ->whereNull('l.diarsipkan_pada')
                 ->paginate(10)
                 ->withQueryString();
 

@@ -43,6 +43,7 @@ class PemeriksaanLaporanController extends Controller
                     'b.nama_bidang',
                     'k.nama_kegiatan',
                 ])
+                ->whereNull('l.diarsipkan_pada')
                 ->paginate(10)
                 ->withQueryString();
         } catch (QueryException $e) {

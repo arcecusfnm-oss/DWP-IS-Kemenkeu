@@ -43,6 +43,7 @@ class ProgramKerjaSekretariatController extends Controller
             $program = DB::table('program_kerja')
                 ->where('id_bidang', $idSekretariat)
                 ->whereNull('dihapus_pada')
+                ->whereNull('diarsipkan_pada')
                 ->when($request->filled('cari'), function ($query) use ($request) {
                     $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], trim((string) $request->input('cari')));
                     $query->where('nama_program', 'like', '%' . $aman . '%');

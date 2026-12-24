@@ -315,6 +315,7 @@ class ProgramKerjaController extends Controller
             $program = DB::table('program_kerja')
                 ->where('id_bidang', $idBidangSaya)
                 ->whereNull('dihapus_pada')
+                ->whereNull('diarsipkan_pada')
                 ->when($request->filled('cari'), function ($query) use ($request) {$query->where(
                         'nama_program',
                         'like',
@@ -400,6 +401,7 @@ class ProgramKerjaController extends Controller
             $program = DB::table('program_kerja')
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('program_kerja.diarsipkan_pada')
                 ->when($idBidangSaya, fn ($q) => $q->where('program_kerja.id_bidang', '!=',$idBidangSaya))
                 ->when($cari !== '', function ($q) use ($cari) {
                     $aman = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $cari);
@@ -476,6 +478,7 @@ class ProgramKerjaController extends Controller
             $program = DB::table('program_kerja')
                 ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
                 ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('program_kerja.diarsipkan_pada')
                 ->when($idBidang, fn ($q) => $q->where('program_kerja.id_bidang',$idBidang))
                 ->when($statusDipilih, fn ($q) => $q->where('program_kerja.status',$statusDipilih))
                 ->select([
