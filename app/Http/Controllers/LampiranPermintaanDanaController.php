@@ -50,15 +50,35 @@ class LampiranPermintaanDanaController extends Controller
         $realPath = $file->getRealPath();
 
         if (! $realPath || ! is_file($realPath)) {
-            return response()->json(['pesan' => 'Berkas lampiran tidak valid.'], 422);
+            return response()->json([
+                'pesan' => 'Berkas lampiran tidak valid.',
+            ], 422);
         }
 
         $detectedMime = $this->detectRealMimeType($realPath);
-        if (! in_array($detectedMime, self::ALLOWED_MIME, true) || ! $this->hasValidFileSignature($realPath, $detectedMime)) {
-            return response()->json([
-                'pesan' => 'Isi berkas lampiran tidak sesuai dengan format PDF, JPG, atau PNG yang diizinkan.',
-            ], 422);
+
+        if (! $realPath || ! is_file($realPath)) {
+            return response()->json(['pesan' => 'Berkas lampiran tidak valid.'], 422);
         }
+
+if (! in_array($detectedMime, self::ALLOWED_MIME, true) || ! $this->hasValidFileSignature($realPath, $detectedMime)) {
+    return response()->json([
+        'pesan' => 'Isi berkas lampiran tidak sesuai dengan format PDF, JPG, atau PNG yang diizinkan.',
+    ], 422);
+}
+
+// PDF maksimal 5 MB, JPG dan PNG maksimal 2 MB.
+$batasUkuran = $detectedMime === 'application/pdf'
+    ? 5 * 1024 * 1024
+    : 2 * 1024 * 1024;
+
+if ($file->getSize() > $batasUkuran) {
+    return response()->json([
+        'pesan' => $detectedMime === 'application/pdf'
+            ? 'Ukuran PDF tidak boleh lebih dari 5 MB.'
+            : 'Ukuran foto tidak boleh lebih dari 2 MB.',
+    ], 422);
+}
 
         $extMap = [
             'application/pdf' => 'pdf',
