@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -19,11 +20,17 @@ use Illuminate\Support\Facades\Log;
  */
 class KalenderAcaraController extends Controller
 {
-    /** Warna gelap agar teks putih tetap terbaca. */
+    /** Warna gelap agar terbaca; urutannya mengikuti wireframe T-001 (Ekonomi, Sosial Budaya, dst.). */
     private const WARNA = [
-        '#1D4ED8', '#B45309', '#047857', '#BE185D', '#6D28D9',
-        '#0E7490', '#B91C1C', '#4D7C0F', '#475569', '#86198F',
+        '#806000', '#8A2A7A', '#17702F', '#2F3FA8', '#B3401C',
+        '#0E7490', '#6D28D9', '#BE123C', '#475569', '#4D7C0F',
     ];
+
+    /** Halaman Kalender Acara (T-003); datanya diambil dari index(). */
+    public function halaman(): View
+    {
+        return view('kalender-acara.index');
+    }
 
     public function index(Request $request): JsonResponse
     {
