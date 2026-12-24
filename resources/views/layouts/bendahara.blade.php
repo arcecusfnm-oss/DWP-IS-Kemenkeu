@@ -31,6 +31,7 @@
         ['label' => 'Mata Anggaran', 'icon' => 'shapes', 'href' => 'keuangan.kategori.index', 'route' => 'keuangan.kategori.*'],
         ['label' => 'Pemasukan', 'icon' => 'file', 'href' => 'keuangan.pemasukan.index', 'route' => 'keuangan.pemasukan.*'],
         ['label' => 'Pengeluaran', 'icon' => 'file', 'href' => 'keuangan.pengeluaran.index', 'route' => 'keuangan.pengeluaran.*'],
+        ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
         ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
         ['label' => 'Permintaan Dana', 'icon' => 'mail', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],

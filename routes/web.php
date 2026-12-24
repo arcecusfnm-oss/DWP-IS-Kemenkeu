@@ -870,3 +870,8 @@ Route::get('/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::cl
 Route::get('/dokumen', [\App\Http\Controllers\DokumenController::class, 'halaman'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('dokumen.index');
+
+// Halaman Alokasi Dana per bidang, baca untuk Bendahara dan Penasihat (US-184, B-103, T-121)
+Route::get('/keuangan/alokasi-dana', [\App\Http\Controllers\RekapAlokasiDanaController::class, 'halaman'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.alokasi-dana.index');
