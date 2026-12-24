@@ -875,3 +875,12 @@ Route::get('/dokumen', [\App\Http\Controllers\DokumenController::class, 'halaman
 Route::get('/keuangan/alokasi-dana', [\App\Http\Controllers\RekapAlokasiDanaController::class, 'halaman'])
     ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.alokasi-dana.index');
+
+// Tambah dan daftar vendor, hanya Bendahara (US-189, B-097, T-133)
+Route::middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
+    ->prefix('api/vendor')
+    ->name('api.vendor.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\VendorController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\VendorController::class, 'store'])->name('store');
+    });
