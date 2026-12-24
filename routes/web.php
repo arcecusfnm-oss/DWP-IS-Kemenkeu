@@ -890,3 +890,8 @@ Route::middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class
 Route::get('/keuangan/vendor', [\App\Http\Controllers\VendorController::class, 'halaman'])
     ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.vendor.index');
+
+// Halaman Anggaran: Bendahara membuat, Penasihat dan bidang hanya baca (US-179, B-099, T-104)
+Route::get('/keuangan/anggaran', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'halaman'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.anggaran.index');

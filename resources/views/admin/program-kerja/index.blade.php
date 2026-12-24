@@ -114,6 +114,10 @@
 
         {{-- Tabel + filter --}}
         <div class="akun-panel">
+            @if (auth()->user()->peran?->nama_peran === 'Penasihat')
+                @include('keuangan.anggaran._tab', ['tabAktif' => 'program'])
+            @endif
+
             <form method="GET" action="{{ route($namaRouteIndex) }}" class="akun-filter">
                 <div class="akun-filter-grup">
                     <label for="fBidang">Bidang</label>
