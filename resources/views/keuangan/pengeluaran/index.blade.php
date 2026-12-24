@@ -93,7 +93,12 @@
                                 <td>{{ $pengeluaran->firstItem() + $index }}</td>
                                 <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('d-m-Y') }}</td>
                                 <td>{{ $item->nama_rekening }}</td>
-                                <td>{{ $item->keterangan }}</td>
+                                <td>
+                                    {{ $item->keterangan }}
+                                    @if ($item->nama_vendor)
+                                        <br><small>Vendor: {{ $item->nama_vendor }}</small>
+                                    @endif
+                                </td>
                                 <td>{{ $item->nama_bidang ?? '-' }}</td>
                                 <td>{{ $item->nama_kategori ?? '-' }}</td>
                                 <td>{{ $item->nomor_nota ?? '-' }}</td>

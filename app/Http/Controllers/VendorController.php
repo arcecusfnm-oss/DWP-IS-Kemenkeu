@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,12 @@ use Illuminate\Validation\ValidationException;
 class VendorController extends Controller
 {
     private const PESAN_NAMA_SUDAH_ADA = 'Nama vendor sudah ada.';
+
+    /** Halaman Data Vendor (T-134); datanya diambil dari index(). */
+    public function halaman(): View
+    {
+        return view('keuangan.vendor.index');
+    }
 
     /** Seluruh vendor menurut abjad; dipakai halaman Data Vendor. */
     public function index(): JsonResponse
