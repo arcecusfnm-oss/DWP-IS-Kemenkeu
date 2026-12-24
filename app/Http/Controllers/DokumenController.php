@@ -40,7 +40,7 @@ class DokumenController extends Controller
     ];
 
     /** Jenis yang tampil pada formulir unggah di halaman Dokumen. */
-    private const FORMULIR = ['ad_art'];
+    private const FORMULIR = ['ad_art', 'kebijakan'];
 
     /** Tipe yang disimpan dan dikirim ke browser; tidak pernah dari klien. */
     private const MIME = [
