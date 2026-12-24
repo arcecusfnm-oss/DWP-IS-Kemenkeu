@@ -832,3 +832,9 @@ Route::post('/admin/dokumen/{jenis}', [\App\Http\Controllers\DokumenController::
 Route::get('/api/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('api.kalender-acara.index');
+
+
+// Rekap alokasi dana per bidang dengan total, baca untuk Bendahara dan Penasihat (US-184, B-103, T-120)
+Route::get('/keuangan/alokasi-dana/rekap', [\App\Http\Controllers\RekapAlokasiDanaController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', \App\Http\Middleware\NoCache::class])
+    ->name('keuangan.alokasi-dana.rekap');
