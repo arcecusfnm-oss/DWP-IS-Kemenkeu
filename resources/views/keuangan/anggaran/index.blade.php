@@ -1,7 +1,8 @@
 {{-- T-104 (B-099, US-179): halaman Anggaran Program Kerja.
      Bendahara membuat dan melihat semua; Penasihat melihat semua (tab di Program Kerja);
      Pimpinan dan Anggota Bidang hanya melihat anggaran bidangnya (dibatasi di endpoint T-103).
-     Ubah Anggaran dan riwayatnya (T-109) ditambahkan sebagai kolom Aksi pada tabel. --}}
+     Kolom Aksi (T-109, B-100): Ubah Anggaran dan Riwayat, hanya untuk Bendahara,
+     memakai PUT dan GET riwayat dari T-108. --}}
 @extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Anggaran')
@@ -45,20 +46,39 @@
         .ang-total strong { font-size: 16px; }
 
         .ang-tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
-        .ang-tabel :is(th, td) { padding: 14px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        .ang-tabel :is(th, td) { padding: 14px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
         .ang-tabel thead th { background: #fbd9c8; font-size: 12px; }
+        .ang-tabel :is(th, td):nth-child(-n+2) { white-space: nowrap; }
         .ang-tabel tbody td { border-bottom: 1px solid #f1dfd5; }
         .ang-tabel tbody tr:last-child td { border-bottom: 0; }
         .ang-tabel .ang-nominal { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .ang-bidang { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fde8dc; color: #5a2d1c;
             font-size: 12px; font-weight: 600; white-space: nowrap; }
 
+        .ang-aksi { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ang-aksi button { min-height: 44px; padding: 0 14px; border: 1px solid #d9c3b8; border-radius: 8px; background: #fff;
+            color: var(--coklat-tua); font-size: 13px; font-weight: 600; }
+        .ang-aksi button:hover { background: #fdf1ea; }
+
+        .ang-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 24px;
+            overflow-y: auto; border: 0; border-radius: 16px; color: var(--ink); }
+        .ang-dialog::backdrop { background: rgba(43, 26, 20, .55); }
+        .ang-dialog h2 { margin: 0 0 4px; font-family: "Gelasio", serif; font-size: 22px; color: var(--coklat-tua); }
+        .ang-dialog .ang-sub { overflow-wrap: anywhere; }
+        .ang-lama { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 14px; margin: 0 0 16px;
+            border-radius: 8px; background: #fdf1ea; font-size: 14px; }
+        .ang-dialog-aksi { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .ang-riwayat { margin: 0; padding: 0; list-style: none; }
+        .ang-riwayat li { padding: 12px 0; border-bottom: 1px solid #f1dfd5; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+        .ang-riwayat li:last-child { border-bottom: 0; }
+        .ang-riwayat small { display: block; color: var(--coklat); font-size: 13px; }
+
         .ang-kosong { padding: 36px 16px; border: 1px dashed #d9c3b8; border-radius: 12px; background: #fdf9f7; text-align: center; }
         .ang-kosong strong { display: block; color: var(--coklat-tua); }
         .ang-kosong p { margin: 6px 0 0; color: var(--coklat); font-size: 13px; }
 
         /* Ponsel dan tablet kecil: setiap baris tabel menjadi kartu agar tidak perlu gulir ke samping. */
-        @media (max-width: 900px) {
+        @media (max-width: 1240px) {
             .ang-tabel, .ang-tabel tbody, .ang-tabel tr, .ang-tabel td { display: block; }
             .ang-tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
             .ang-tabel tr { padding: 14px 0; border-bottom: 1px solid #f1dfd5; }
@@ -67,6 +87,7 @@
             .ang-tabel td.ang-nomor { display: none; }
             .ang-tabel td[data-label]::before { content: attr(data-label) ": "; color: var(--coklat); font-size: 12px; }
             .ang-tabel .ang-nominal { text-align: left; font-weight: 600; }
+            .ang-aksi { margin-top: 6px; }
         }
 
         @media (max-width: 640px) {
@@ -191,7 +212,7 @@
                 <button type="button" class="ang-tombol kedua" id="angAturUlang">Atur Ulang</button>
             </form>
 
-            <div class="ang-pesan" id="angPesanDaftar" role="status" hidden></div>
+            <div class="ang-pesan" id="angPesanDaftar" role="status" tabindex="-1" hidden></div>
 
             <div id="angHasil" hidden>
                 <div class="ang-total" role="status">
@@ -209,6 +230,9 @@
                             <th scope="col">Mata Anggaran</th>
                             <th scope="col" class="ang-nominal">Nominal</th>
                             <th scope="col">Keterangan</th>
+                            @if ($bolehBuat)
+                                <th scope="col">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody id="angIsi"></tbody>
@@ -220,6 +244,38 @@
                 </div>
             </div>
         </section>
+
+        @if ($bolehBuat)
+            <dialog class="ang-dialog" id="angDialogUbah" aria-labelledby="angUbahJudul">
+                <h2 id="angUbahJudul">Ubah Anggaran</h2>
+                <p class="ang-sub" id="angUbahProgram"></p>
+                <div class="ang-pesan" id="angPesanUbah" role="alert" hidden></div>
+
+                <form id="angFormUbah" novalidate>
+                    <p class="ang-lama"><span>Nominal saat ini</span> <strong id="angNominalLama"></strong></p>
+                    <div class="ang-kolom">
+                        <label for="angNominalBaru">Nominal baru (Rp)</label>
+                        <input type="text" id="angNominalBaru" name="nominal" inputmode="decimal" autocomplete="off"
+                            aria-describedby="angGalatUbah">
+                        <p class="ang-galat" id="angGalatUbah" hidden></p>
+                    </div>
+                    <div class="ang-dialog-aksi">
+                        <button type="button" class="ang-tombol kedua" data-tutup>Batal</button>
+                        <button type="submit" class="ang-tombol" id="angSimpanUbah">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog class="ang-dialog" id="angDialogRiwayat" aria-labelledby="angRiwayatJudul">
+                <h2 id="angRiwayatJudul">Riwayat Anggaran</h2>
+                <p class="ang-sub" id="angRiwayatProgram"></p>
+                <div class="ang-pesan" id="angPesanRiwayat" role="status" hidden></div>
+                <ul class="ang-riwayat" id="angRiwayatIsi"></ul>
+                <div class="ang-dialog-aksi">
+                    <button type="button" class="ang-tombol kedua" data-tutup>Tutup</button>
+                </div>
+            </dialog>
+        @endif
     </div>
 @endsection
 
@@ -254,7 +310,10 @@
 
             const saring = [...el('angSaring').querySelectorAll('select')];
             const tahunIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date());
+            const form = el('angForm'); // hanya ada untuk Bendahara
             let data = [];
+            let bukaUbah;
+            let bukaRiwayat;
 
             // Pilihan filter diambil dari data yang boleh dilihat pengguna.
             const isiSaring = () => saring.forEach((s) => {
@@ -294,6 +353,19 @@
                     sel('Nominal', rupiah(Number(a.nominal)), 'ang-nominal'),
                     sel('Keterangan', a.keterangan ?? '-'),
                 );
+                if (form) {
+                    const kotak = buat('div', 'ang-aksi');
+                    [['Ubah', () => bukaUbah(a)], ['Riwayat', () => bukaRiwayat(a)]].forEach(([nama, aksi]) => {
+                        const tombol = buat('button', '', nama);
+                        tombol.type = 'button';
+                        tombol.setAttribute('aria-label', `${nama} anggaran ${a.nama_program}`);
+                        tombol.addEventListener('click', aksi);
+                        kotak.append(tombol);
+                    });
+                    const td = sel('', undefined);
+                    td.append(kotak);
+                    tr.append(td);
+                }
                 return tr;
             };
 
@@ -345,8 +417,6 @@
 
             el('angSaring').addEventListener('submit', (e) => { e.preventDefault(); gambar(); });
             el('angAturUlang').addEventListener('click', () => { pakaiTahun(tahunIni); gambar(); });
-
-            const form = el('angForm'); // hanya ada untuk Bendahara
 
             if (form) {
                 const daftarProgram = JSON.parse(el('angProgram').dataset.program);
@@ -449,6 +519,142 @@
                         el('angSimpan').textContent = 'Simpan Anggaran';
                     }
                 });
+
+                // T-109: Ubah Anggaran dan riwayat perubahannya.
+                const URL_ANGGARAN = "{{ route('bendahara.anggaran-program-kerja.update', ['id' => 0], false) }}".replace(/0$/, '');
+                const dialogUbah = el('angDialogUbah');
+                const dialogRiwayat = el('angDialogRiwayat');
+                const inputBaru = el('angNominalBaru');
+                let diubah = null;
+                let dilihat = null;
+
+                const sebutan = (a) => [a.nama_program, a.nama_bidang, a.tahun_anggaran].filter(Boolean).join(' · ');
+
+                // "35.000.000,20" di layar, "35000000.20" untuk server.
+                const tulisNominal = (teks) => {
+                    const [bulat, ...sisa] = teks.replace(/[^\d,]/g, '').split(',');
+                    const n = angka(bulat).slice(0, 13);
+                    if (!n) return '';
+                    const depan = new Intl.NumberFormat('id-ID').format(Number(n));
+                    return sisa.length ? `${depan},${sisa.join('').slice(0, 2)}` : depan;
+                };
+                const bacaNominal = (teks) => teks.replace(/\./g, '').replace(',', '.').replace(/\.$/, '');
+
+                // Server menyimpan waktu dalam UTC, ditampilkan dalam WIB.
+                const waktuWib = (nilai) => {
+                    const w = new Date(`${nilai.replace(' ', 'T')}Z`);
+                    const zona = { timeZone: 'Asia/Jakarta' };
+                    const hari = w.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', ...zona });
+                    return `${hari}, ${w.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', ...zona })} WIB`;
+                };
+
+                const galatUbah = (teks) => {
+                    el('angGalatUbah').hidden = !teks;
+                    el('angGalatUbah').textContent = teks ?? '';
+                    inputBaru.setAttribute('aria-invalid', teks ? 'true' : 'false');
+                    if (teks) inputBaru.focus();
+                };
+
+                bukaUbah = (a) => {
+                    diubah = a;
+                    el('angUbahProgram').textContent = sebutan(a);
+                    el('angNominalLama').textContent = rupiah(Number(a.nominal));
+                    inputBaru.value = tulisNominal(a.nominal.replace(/\.00$/, '').replace('.', ','));
+                    galatUbah(null);
+                    pesan(el('angPesanUbah'), null);
+                    dialogUbah.showModal();
+                    inputBaru.select();
+                };
+
+                inputBaru.addEventListener('input', () => { inputBaru.value = tulisNominal(inputBaru.value); });
+
+                // Selama menyimpan, dialog tidak dapat ditutup supaya hasilnya selalu terlihat.
+                dialogUbah.addEventListener('cancel', (e) => { if (el('angSimpanUbah').disabled) e.preventDefault(); });
+                document.querySelectorAll('.ang-dialog [data-tutup]').forEach((t) => t.addEventListener('click', () => {
+                    if (!el('angSimpanUbah').disabled) t.closest('dialog').close();
+                }));
+
+                el('angFormUbah').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (el('angSimpanUbah').disabled) return;
+
+                    const nominal = bacaNominal(inputBaru.value);
+                    galatUbah(null);
+                    pesan(el('angPesanUbah'), null);
+
+                    // Pemeriksaan awal; penentunya tetap validasi di server.
+                    if (!nominal) return galatUbah('Nominal anggaran wajib diisi.');
+                    if (!(Number(nominal) > 0)) return galatUbah('Nominal anggaran harus lebih dari 0.');
+
+                    el('angSimpanUbah').disabled = true;
+                    el('angSimpanUbah').textContent = 'Menyimpan…';
+
+                    try {
+                        const r = await fetch(URL_ANGGARAN + diubah.id_anggaran_program_kerja, {
+                            method: 'PUT',
+                            body: JSON.stringify({ nominal }),
+                            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': TOKEN },
+                        });
+                        const hasil = await r.json().catch(() => ({}));
+
+                        if (r.status === 422) {
+                            galatUbah(hasil.errors?.nominal?.[0] ?? hasil.pesan ?? 'Nominal anggaran tidak valid.');
+                        } else if (r.status === 401 || r.status === 419) {
+                            pesan(el('angPesanUbah'), 'Sesi Anda sudah berakhir. Muat ulang halaman, lalu coba lagi.', 'galat');
+                        } else if (!r.ok) {
+                            pesan(el('angPesanUbah'), hasil.pesan ?? 'Anggaran belum bisa diubah. Silakan coba lagi.', 'galat');
+                        } else {
+                            diubah.nominal = hasil.data.nilai_baru;
+                            dialogUbah.close();
+                            gambar(); // filter yang sedang dipakai tidak berubah
+                            pesan(el('angPesanDaftar'), hasil.pesan, 'sukses');
+                            el('angPesanDaftar').focus();
+                        }
+                    } catch {
+                        pesan(el('angPesanUbah'), 'Koneksi terputus. Muat ulang halaman untuk memeriksa nominal terakhir.', 'galat');
+                    } finally {
+                        el('angSimpanUbah').disabled = false;
+                        el('angSimpanUbah').textContent = 'Simpan Perubahan';
+                    }
+                });
+
+                const barisRiwayat = (b) => {
+                    const li = buat('li');
+                    li.append(
+                        `${rupiah(Number(b.nilai_lama))} menjadi `,
+                        buat('strong', '', rupiah(Number(b.nilai_baru))),
+                        buat('small', '', `${waktuWib(b.diubah_pada)} oleh ${b.diubah_oleh}`),
+                    );
+                    return li;
+                };
+
+                bukaRiwayat = async (a) => {
+                    dilihat = a;
+                    el('angRiwayatProgram').textContent = sebutan(a);
+                    el('angRiwayatIsi').replaceChildren();
+                    pesan(el('angPesanRiwayat'), 'Memuat riwayat…');
+                    if (!dialogRiwayat.open) dialogRiwayat.showModal();
+
+                    try {
+                        const r = await fetch(`${URL_ANGGARAN}${a.id_anggaran_program_kerja}/riwayat`, { headers: { Accept: 'application/json' } });
+                        if (r.status === 401) {
+                            location.href = URL_MASUK;
+                            return;
+                        }
+                        const hasil = await r.json();
+                        if (dilihat !== a) return; // riwayat lain sudah dibuka
+                        if (!r.ok) throw new Error(String(r.status));
+                        pesan(el('angPesanRiwayat'), hasil.pesan);
+                        el('angRiwayatIsi').replaceChildren(...hasil.data.map(barisRiwayat));
+                    } catch {
+                        if (dilihat !== a) return;
+                        pesan(el('angPesanRiwayat'), 'Riwayat belum bisa dimuat.', 'galat');
+                        const ulang = buat('button', '', 'Coba lagi');
+                        ulang.type = 'button';
+                        ulang.addEventListener('click', () => bukaRiwayat(a));
+                        el('angPesanRiwayat').append(ulang);
+                    }
+                };
             }
 
             muat(tahunIni);
