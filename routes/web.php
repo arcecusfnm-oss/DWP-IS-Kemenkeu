@@ -860,3 +860,8 @@ Route::put('/api/laporan-kegiatan/{id}/laporan-realisasi', [\App\Http\Controller
     ->whereNumber('id')
     ->middleware(['auth', 'role:Anggota Bidang', \App\Http\Middleware\NoCache::class])
     ->name('api.laporan-kegiatan.laporan-realisasi.update');
+
+// Halaman Kalender Acara untuk semua peran (US-012, B-113, T-003)
+Route::get('/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::class, 'halaman'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('kalender-acara.index');

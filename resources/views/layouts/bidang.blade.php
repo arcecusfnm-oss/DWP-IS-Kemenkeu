@@ -37,6 +37,13 @@
             'disabled' => auth()->user()->peran->nama_peran !== 'Anggota Bidang',
         ],
         [
+            'label' => 'Kalender Acara',
+            'icon' => 'calendar',
+            'href' => 'kalender-acara.index',
+            'route' => 'kalender-acara.index',
+            'disabled' => false,
+        ],
+        [
             'label' => 'Struktur Organisasi',
             'icon' => 'org',
             'href' => 'struktur-organisasi',
