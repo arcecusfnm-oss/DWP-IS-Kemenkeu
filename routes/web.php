@@ -849,3 +849,14 @@ Route::get('/bendahara/anggaran-program-kerja/{id}/riwayat', [\App\Http\Controll
     ->whereNumber('id')
     ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->name('bendahara.anggaran-program-kerja.riwayat');
+
+// Tautan laporan kegiatan ke laporan realisasi bidang sendiri (US-152, B-085, T-096)
+Route::get('/api/laporan-kegiatan/{id}/laporan-realisasi', [\App\Http\Controllers\TautanLaporanRealisasiController::class, 'show'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang,Admin,Penasihat', \App\Http\Middleware\NoCache::class])
+    ->name('api.laporan-kegiatan.laporan-realisasi.show');
+
+Route::put('/api/laporan-kegiatan/{id}/laporan-realisasi', [\App\Http\Controllers\TautanLaporanRealisasiController::class, 'update'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Anggota Bidang', \App\Http\Middleware\NoCache::class])
+    ->name('api.laporan-kegiatan.laporan-realisasi.update');
