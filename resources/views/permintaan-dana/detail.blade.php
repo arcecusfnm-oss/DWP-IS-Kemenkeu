@@ -699,6 +699,15 @@
                     </div>
                 </div>
             </div>
+
+            <x-unggah-lampiran
+                :url="route('permintaan-dana.lampiran.store', $permintaan->id_permintaan_dana)"
+                :daftar="\Illuminate\Support\Facades\DB::table('lampiran_permintaan_dana')
+                    ->where('id_permintaan_dana', $permintaan->id_permintaan_dana)
+                    ->orderBy('id_lampiran_permintaan_dana')
+                    ->get()"
+                :bisa-unggah="($bisaUbah ?? false) && in_array($statusLower, ['diajukan', 'dikembalikan'], true)"
+            />
         </div>
 
         {{-- Kolom Kanan: Riwayat Status --}}
