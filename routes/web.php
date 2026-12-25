@@ -763,6 +763,14 @@ Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->group(function () {
         Route::get('/', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('index');
         Route::get('/jumlah-belum-dibaca', [\App\Http\Controllers\NotifikasiController::class, 'unreadCount'])->name('unread-count');
+
+        Route::patch('/{idNotifikasi}/dibaca', [
+            \App\Http\Controllers\NotifikasiController::class,
+            'tandaiDibaca',
+        ])
+            ->whereNumber('idNotifikasi')
+            ->name('tandai-dibaca');
+
     });
 
 // Tautkan transaksi ke program kerja & tampilkan transaksi pada program terkait (US-185, B-104, T-126)
