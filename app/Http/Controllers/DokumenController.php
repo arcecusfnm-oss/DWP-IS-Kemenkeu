@@ -36,7 +36,7 @@ class DokumenController extends Controller
     /** Jenis dokumen yang dapat diunggah beserta format yang diterima. */
     private const JENIS = [
         'ad_art' => ['label' => 'AD/ART', 'format' => ['pdf']],
-        'notulen' => ['label' => 'Notulen', 'format' => ['pdf', 'docx']],
+        'notulen' => ['label' => 'Notulen Rapat', 'format' => ['pdf', 'docx']],
         'kebijakan' => ['label' => 'Kebijakan', 'format' => ['pdf', 'docx']],
         'dokumentasi_lama' => ['label' => 'Dokumentasi Lama', 'format' => ['jpg', 'png']],
     ];
