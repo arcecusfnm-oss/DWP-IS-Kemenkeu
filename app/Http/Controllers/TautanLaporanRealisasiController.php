@@ -128,14 +128,14 @@ class TautanLaporanRealisasiController extends Controller
             ->where('id_bidang', $idBidang)
             ->orderByDesc('tanggal')
             ->orderByDesc('id_laporan_realisasi')
-            ->get(['id_laporan_realisasi', 'tanggal', 'penjelasan_singkat', 'status']);
+            ->get(['id_laporan_realisasi', 'judul_kegiatan', 'tanggal', 'penjelasan_singkat', 'status']);
     }
 
     private function realisasi(?int $id): ?object
     {
         return $id === null ? null : DB::table('laporan_realisasi')
             ->where('id_laporan_realisasi', $id)
-            ->first(['id_laporan_realisasi', 'tanggal', 'penjelasan_singkat', 'status']);
+            ->first(['id_laporan_realisasi', 'judul_kegiatan', 'tanggal', 'penjelasan_singkat', 'status']);
     }
 
     private function idBidangAkun(): ?int
