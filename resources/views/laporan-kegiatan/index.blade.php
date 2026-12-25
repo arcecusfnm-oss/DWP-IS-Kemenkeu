@@ -134,6 +134,8 @@
     </div>
 </div>
 
+@include('laporan-kegiatan._tautan-realisasi')
+
 {{-- Modal Detail Laporan Mode Baca --}}
 <div class="lk-modal-backdrop" id="lkModal" hidden role="dialog" aria-modal="true" aria-labelledby="lkModalJudul">
     <div class="lk-modal-box">
@@ -863,6 +865,7 @@
 
             tampilkanFoto(fotoLaporan);
 
+            frag.append(kotakTautanRealisasi(l.id_laporan_kegiatan));
             frag.append(galeriBox);
             frag.append(box);
             modalBody.replaceChildren(frag);

@@ -49,6 +49,7 @@
             <div class="pl-foto-grid" id="gridFoto"></div>
             <p id="pesanFoto" class="pl-foto-kosong" hidden>Belum ada foto dokumentasi.</p>
         </div>
+        <div id="kotakRealisasi" style="margin-top: 16px;"></div>
         <p id="pesanAksi" class="pl-msg-sukses" role="status" hidden></p>
 
         <div class="pl-aksi-bar">
@@ -94,6 +95,8 @@
 </dialog>
 </div>
 @endsection
+
+@include('laporan-kegiatan._tautan-realisasi')
 
 @push('styles')
 <style>
@@ -466,6 +469,7 @@
             aturVisibilitasCatatan('');
             detailGrid.replaceChildren();
             resetFoto();
+            document.getElementById('kotakRealisasi').replaceChildren();
 
             try {
                 const res = await fetch(`/api/pemeriksaan-laporan/${id}`, {
@@ -494,6 +498,7 @@
                 );
 
                 tampilkanFoto(Array.isArray(data.foto) ? data.foto : []);
+                document.getElementById('kotakRealisasi').replaceChildren(kotakTautanRealisasi(l.id_laporan_kegiatan));
             } catch (err) {
                 detailJudul.textContent = 'Gagal memuat detail';
                 detailGrid.replaceChildren(buatField('Pesan', err.message || 'Terjadi kesalahan.'));

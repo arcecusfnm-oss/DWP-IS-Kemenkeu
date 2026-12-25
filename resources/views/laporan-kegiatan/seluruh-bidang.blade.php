@@ -107,6 +107,8 @@
 </div>
 @endsection
 
+@include('laporan-kegiatan._tautan-realisasi')
+
 @push('styles')
 <style>
     .lk-page {
@@ -606,6 +608,7 @@
                 frag.append(box);
             }
 
+            frag.append(kotakTautanRealisasi(l.id_laporan_kegiatan));
             modalBody.replaceChildren(frag);
         } catch (e) {
             const err = document.createElement('p');
