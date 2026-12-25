@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Notifikasi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class NotifikasiController extends Controller
 {
@@ -37,4 +39,32 @@ class NotifikasiController extends Controller
             'jumlah_belum_dibaca' => $jumlah,
         ]);
     }
+
+    /**
+     * T-018: Menandai notifikasi milik pengguna sebagai sudah dibaca.
+     */
+    public function tandaiDibaca(Request $request, int $idNotifikasi): JsonResponse
+    {
+        $penggunaId = $request->user()->id_pengguna;
+
+        $notifikasi = Notifikasi::where('id_notifikasi', $idNotifikasi)
+            ->where('id_pengguna', $penggunaId)
+            ->firstOrFail();
+
+        if ($notifikasi->dibaca_pada === null) {
+            $notifikasi->dibaca_pada = Carbon::now();
+            $notifikasi->save();
+
+            Log::info('notifikasi.ditandai_dibaca', [
+                'notifikasi_id' => $notifikasi->id_notifikasi,
+                'pengguna_id' => $penggunaId,
+            ]);
+        }
+
+        return response()->json([
+            'pesan' => 'Notifikasi berhasil ditandai sebagai dibaca.',
+            'data' => $notifikasi,
+        ]);
+    }
+
 }
