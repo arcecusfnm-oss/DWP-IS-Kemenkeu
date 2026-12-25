@@ -2,6 +2,7 @@
      Daftar dari GET /api/dokumen, unggah ke POST /admin/dokumen/{jenis} (T-025).
      Semua peran dapat melihat dan membuka; formulir unggah hanya untuk Admin.
      Kotak cari memakai ?cari= pada endpoint yang sama (B-108, T-031).
+     Hapus (Admin) lewat dialog konfirmasi ke DELETE /admin/dokumen/{id} (B-111, T-046).
      Jenis yang dapat diunggah diatur di DokumenController::halaman(). --}}
 @extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
@@ -48,9 +49,19 @@
         .dok-jenis { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fde8dc; color: #5a2d1c;
             font-size: 12px; font-weight: 600; white-space: nowrap; }
         .dok-buka { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: #9a3f1d; font-weight: 600; text-decoration: underline; }
-        .dok-hapus { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; margin-left: 12px; padding: 6px 12px; border: 1px solid #b42318; border-radius: 6px; background: #fff; color: #b42318; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .dok-hapus { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; margin-left: 12px; padding: 6px 12px; border: 1px solid #b42318; border-radius: 6px; background: #fff; color: #b42318; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
         .dok-hapus:hover { background: #fdecea; }
         .dok-hapus:disabled { opacity: .6; cursor: wait; }
+
+        .dok-dialog { width: min(460px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 0; border-radius: 16px; background: #fff; color: var(--ink); }
+        .dok-dialog::backdrop { background: rgba(43, 26, 20, .55); }
+        .dok-dialog h2 { margin: 0 0 8px; font-family: "Gelasio", serif; font-size: 22px; color: var(--coklat-tua); }
+        .dok-dialog p { margin: 0 0 20px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+        .dok-dialog-aksi { display: flex; justify-content: flex-end; gap: 10px; }
+        .dok-dialog-aksi button { min-height: 44px; padding: 0 20px; border: 1px solid #d9c3b8; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .dok-dialog-aksi .dok-ya { border-color: #b42318; background: #b42318; color: #fff; }
+        .dok-dialog-aksi button:disabled { opacity: .6; cursor: wait; }
+        .dok-dialog button:focus-visible { outline: 3px solid #9a3f1d; outline-offset: 2px; }
 
         /* Ponsel: setiap baris tabel menjadi kartu agar tidak perlu gulir ke samping. */
         @media (max-width: 768px) {
@@ -71,6 +82,8 @@
             .dok-tabel td[data-label]::before { content: attr(data-label) ": "; color: var(--coklat); font-size: 12px; }
             .dok-buka { margin: 0; }
             .dok-hapus { margin-left: 12px; }
+            .dok-dialog { padding: 20px; }
+            .dok-dialog-aksi button { flex: 1 1 0; }
         }
     </style>
 @endpush
@@ -132,7 +145,7 @@
                 <button type="button" class="dok-hapus-cari" id="dokHapusCari" hidden>Tampilkan semua</button>
             </form>
 
-            <div class="dok-pesan" id="dokPesanDaftar" role="status" hidden></div>
+            <div class="dok-pesan" id="dokPesanDaftar" role="status" tabindex="-1" hidden></div>
 
             <table class="dok-tabel" id="dokTabel" hidden>
                 <thead>
@@ -147,6 +160,17 @@
                 <tbody id="dokIsi"></tbody>
             </table>
         </section>
+
+        @if ($bolehUnggah)
+            <dialog class="dok-dialog" id="dokDialog" aria-labelledby="dokDialogJudul" aria-describedby="dokDialogTeks">
+                <h2 id="dokDialogJudul">Hapus dokumen?</h2>
+                <p id="dokDialogTeks"></p>
+                <div class="dok-dialog-aksi">
+                    <button type="button" id="dokBatal" autofocus>Batal</button>
+                    <button type="button" class="dok-ya" id="dokYa">Hapus</button>
+                </div>
+            </dialog>
+        @endif
     </div>
 @endsection
 
@@ -212,42 +236,7 @@
                     hapus.type = 'button';
                     hapus.setAttribute('aria-label', `Hapus dokumen ${d.judul}`);
 
-                    hapus.addEventListener('click', async () => {
-                        if (!confirm(`Yakin ingin menghapus dokumen "${d.judul}"?`)) {
-                            return;
-                        }
-
-                        hapus.disabled = true;
-
-                        try {
-                            const url = URL_HAPUS.replace('__ID__', encodeURIComponent(d.id_dokumen));
-                            const r = await fetch(url, {
-                                method: 'DELETE',
-                                headers: {
-                                    Accept: 'application/json',
-                                    'X-CSRF-TOKEN': TOKEN,
-                                },
-                            });
-
-                            if (r.status === 401) {
-                                location.href = URL_MASUK;
-                                return;
-                            }
-
-                            const hasil = await r.json();
-
-                            if (!r.ok) {
-                                throw new Error(hasil.pesan || 'Dokumen gagal dihapus.');
-                            }
-
-                            await muat();
-                            pesan(el('dokPesanDaftar'), hasil.pesan || 'Dokumen berhasil dihapus.', 'berhasil');
-                        } catch (error) {
-                            pesan(el('dokPesanDaftar'), error.message || 'Dokumen gagal dihapus.', 'galat');
-                        } finally {
-                            hapus.disabled = false;
-                        }
-                    });
+                    hapus.addEventListener('click', () => tanyaHapus(d));
 
                     aksi.append(hapus);
                 }
@@ -307,6 +296,70 @@
                 aturCari('');
                 el('dokCari').focus();
             });
+
+            const dialog = el('dokDialog'); // hanya ada untuk Admin
+            let terpilih = null;
+            let menghapus = false;
+
+            const tanyaHapus = (d) => {
+                terpilih = d;
+                el('dokDialogTeks').textContent = `Dokumen “${d.judul}” akan dihapus dari daftar.`;
+                dialog.showModal();
+            };
+
+            const sedangMenghapus = (ya) => {
+                menghapus = ya;
+                el('dokBatal').disabled = ya;
+                el('dokYa').disabled = ya;
+                el('dokYa').textContent = ya ? 'Menghapus…' : 'Hapus';
+            };
+
+            const hapusDokumen = async () => {
+                if (menghapus) return;
+                sedangMenghapus(true);
+
+                let teks = 'Dokumen belum bisa dihapus. Periksa koneksi, lalu coba lagi.';
+                let jenis = 'galat';
+
+                try {
+                    const url = URL_HAPUS.replace('__ID__', encodeURIComponent(terpilih.id_dokumen));
+                    const r = await fetch(url, {
+                        method: 'DELETE',
+                        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': TOKEN },
+                    });
+
+                    if (r.status === 401) {
+                        location.href = URL_MASUK;
+                        return;
+                    }
+
+                    const hasil = await r.json().catch(() => ({}));
+
+                    if (r.ok) {
+                        teks = hasil.pesan || 'Dokumen berhasil dihapus.';
+                        jenis = 'sukses';
+                    } else if (r.status === 419) {
+                        teks = 'Sesi Anda sudah berakhir. Muat ulang halaman, lalu coba lagi.';
+                    } else {
+                        teks = hasil.pesan || 'Dokumen belum bisa dihapus. Silakan coba lagi.';
+                    }
+                } catch {
+                    // Pesan bawaan di atas sudah sesuai.
+                }
+
+                await muat(); // daftar disegarkan juga bila dokumen sudah dihapus lebih dulu
+                dialog.close();
+                sedangMenghapus(false);
+                pesan(el('dokPesanDaftar'), teks, jenis);
+                el('dokPesanDaftar').focus();
+            };
+
+            if (dialog) {
+                el('dokBatal').addEventListener('click', () => dialog.close());
+                el('dokYa').addEventListener('click', hapusDokumen);
+                // Tombol Esc diabaikan selama penghapusan berjalan.
+                dialog.addEventListener('cancel', (e) => { if (menghapus) e.preventDefault(); });
+            }
 
             const form = el('dokForm'); // hanya ada untuk Admin
 
