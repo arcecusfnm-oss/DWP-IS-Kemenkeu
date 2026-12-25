@@ -534,23 +534,10 @@
                             <input class="pd-file-input"
                                    type="file"
                                    id="lampiran"
-                                   name="lampiran"
+                                   name="lampiran" multiple
                                    accept=".pdf,.jpg,.jpeg,.png">
 
-                            <div class="pd-file-preview" id="filePreview">
-                                <div class="pd-file-icon" id="fileIcon">PDF</div>
-                                <div class="pd-file-details">
-                                    <div class="pd-file-name" id="fileName"></div>
-                                    <div class="pd-file-size" id="fileSize"></div>
-                                </div>
-                                <button type="button"
-                                        class="pd-file-remove"
-                                        id="removeFile"
-                                        aria-label="Hapus file">
-                                    &times;
-                                </button>
-                            </div>
-
+                            <div id="antrean"></div>
                             <div class="pd-error" id="fileError" style="display:none;"></div>
 
                             @error('lampiran')
@@ -602,91 +589,110 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('formPermintaanDana');
     const input = document.getElementById('lampiran');
     const area = document.getElementById('uploadArea');
-    const preview = document.getElementById('filePreview');
-    const fileName = document.getElementById('fileName');
-    const fileSize = document.getElementById('fileSize');
-    const fileIcon = document.getElementById('fileIcon');
-    const removeButton = document.getElementById('removeFile');
+    const box = document.getElementById('antrean');
     const error = document.getElementById('fileError');
+    const save = form.querySelector('button[type="submit"]');
+    let queue = [];
+    let busy = false;
 
-    if (!input || !area) return;
-
-    function formatSize(bytes) {
-        if (bytes >= 1024 * 1024) {
-            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-        }
-        return (bytes / 1024).toFixed(1) + ' KB';
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        if (text) node.textContent = text;
+        return node;
     }
 
-    function showError(message) {
-        error.textContent = message;
-        error.style.display = 'block';
-        preview.classList.remove('show');
+    function render() {
+        box.replaceChildren(...queue.map(function (file) {
+            const row = element('div', 'pd-file-preview show');
+            const remove = element('button', 'pd-file-remove', 'x');
+            remove.type = 'button';
+            remove.onclick = function () {
+                if (busy) return;
+                queue = queue.filter((item) => item !== file);
+                render();
+            };
+            row.append(element('div', 'pd-file-details pd-file-name', file.name), remove);
+            return row;
+        }));
+    }
+
+    function addFiles(files) {
+        if (busy) return;
+        const errors = [];
+        Array.from(files).forEach(function (file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const max = ext === 'pdf' ? 5 : 2;
+            if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) errors.push(file.name + ': format tidak didukung.');
+            else if (file.size > max * 1048576) errors.push(file.name + ': melebihi ' + max + ' MB.');
+            else queue.push(file);
+        });
         input.value = '';
+        error.textContent = errors.join('\n');
+        error.style.whiteSpace = 'pre-line';
+        error.style.display = errors.length ? 'block' : 'none';
+        render();
     }
 
-    function checkFile(file) {
-        error.style.display = 'none';
-
-        if (!file) {
-            preview.classList.remove('show');
-            return;
-        }
-
-        const extension = file.name.split('.').pop().toLowerCase();
-
-        if (!['pdf', 'jpg', 'jpeg', 'png'].includes(extension)) {
-            showError('Format file harus PDF, JPG, atau PNG.');
-            return;
-        }
-
-        const limit = extension === 'pdf'
-            ? 5 * 1024 * 1024
-            : 2 * 1024 * 1024;
-
-        if (file.size > limit) {
-            showError(
-                extension === 'pdf'
-                    ? 'Ukuran PDF maksimal 5 MB.'
-                    : 'Ukuran foto maksimal 2 MB.'
-            );
-            return;
-        }
-
-        fileName.textContent = file.name;
-        fileSize.textContent = formatSize(file.size);
-        fileIcon.textContent = extension === 'pdf' ? 'PDF' : 'IMG';
-        preview.classList.add('show');
-    }
-
-    input.addEventListener('change', function () {
-        checkFile(this.files[0]);
-    });
-
-    removeButton.addEventListener('click', function () {
-        input.value = '';
-        preview.classList.remove('show');
-        error.style.display = 'none';
-    });
-
+    input.addEventListener('change', () => addFiles(input.files));
     area.addEventListener('dragover', function (event) {
         event.preventDefault();
         area.classList.add('dragging');
     });
-
-    area.addEventListener('dragleave', function () {
-        area.classList.remove('dragging');
-    });
-
+    area.addEventListener('dragleave', () => area.classList.remove('dragging'));
     area.addEventListener('drop', function (event) {
         event.preventDefault();
         area.classList.remove('dragging');
+        addFiles(event.dataTransfer.files);
+    });
 
-        if (event.dataTransfer.files.length > 0) {
-            input.files = event.dataTransfer.files;
-            checkFile(input.files[0]);
+    form.addEventListener('submit', async function (event) {
+        if (!queue.length) return;
+        event.preventDefault();
+        if (busy) return;
+        busy = true;
+        save.disabled = true;
+
+        const headers = { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' };
+        const data = new FormData(form);
+        data.delete('lampiran');
+        let id;
+
+        try {
+            const res = await fetch(form.action, { method: 'POST', headers, body: data });
+            const result = await res.json().catch(() => ({}));
+            if (res.status !== 201) {
+                const list = Object.values(result.errors || {}).flat();
+                throw new Error(list.join('\n') || result.pesan || 'Pengajuan gagal disimpan.');
+            }
+            id = result.id_permintaan_dana;
+        } catch (err) {
+            alert(err.message);
+            busy = false;
+            save.disabled = false;
+            return;
+        }
+
+        const failed = [];
+        for (const file of queue) {
+            const body = new FormData();
+            body.append('lampiran', file);
+            try {
+                const res = await fetch(form.action + '/' + id + '/lampiran', { method: 'POST', headers, body });
+                if (!res.ok) failed.push(file.name);
+            } catch (err) {
+                failed.push(file.name);
+            }
+        }
+
+        if (failed.length) {
+            alert('Permintaan sudah tersimpan, tapi berkas ini gagal diunggah: ' + failed.join(', '));
+            window.location.href = form.action + '/' + id + '/ubah';
+        } else {
+            window.location.href = "{{ route('permintaan-dana.saya') }}";
         }
     });
 });

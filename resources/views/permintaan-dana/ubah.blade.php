@@ -679,7 +679,7 @@
         </div>
     @endif
 
-    <form method="POST"
+    <form method="POST" id="formUbah"
         action="{{ route('permintaan-dana.update', ['idPermintaan' => $permintaan->id_permintaan_dana]) }}">
         @csrf
         @method('PUT')
@@ -822,43 +822,15 @@
                             <path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/>
                         </svg>
 
-                        <div class="ubah-upload-title">
-                            Seret berkas ke sini atau klik untuk memilih
-                        </div>
+                        <div class="ubah-upload-title">Seret berkas ke sini atau klik untuk memilih</div>
 
-                        <div class="ubah-upload-desc">
-                            Format PDF, JPG, atau PNG. PDF maksimal 5 MB, foto maksimal 2 MB.
-                        </div>
+                        <div class="ubah-upload-desc">Format PDF, JPG, atau PNG. PDF maksimal 5 MB, foto maksimal 2 MB.</div>
                     </label>
 
-                    <input type="file" id="ubahLampiran"
-                        class="ubah-file-input"
-                        accept=".pdf,.jpg,.jpeg,.png">
+                    <input type="file" id="ubahLampiran" class="ubah-file-input" multiple accept=".pdf,.jpg,.jpeg,.png">
 
-                    <div class="ubah-file-preview" id="ubahFilePreview">
-                        <div class="ubah-file-icon" id="ubahFileIcon">PDF</div>
-
-                        <div class="ubah-file-details">
-                            <div class="ubah-file-name" id="ubahFileName"></div>
-                            <div class="ubah-file-size" id="ubahFileSize"></div>
-                        </div>
-
-                        <button type="button" class="ubah-file-remove"
-                            id="ubahRemoveFile" aria-label="Hapus file">
-                            &times;
-                        </button>
-                    </div>
-
-                    <div class="ubah-upload-error" id="ubahUploadError"></div>
-
-                    <div class="ubah-upload-actions" id="ubahUploadActions"
-                        style="display:none;">
-                        <button type="button"
-                            class="ubah-btn ubah-btn-primary"
-                            id="ubahUploadButton">
-                            Unggah Lampiran
-                        </button>
-                    </div>
+                    <div id="ubahAntrean"></div>
+                    <div class="ubah-upload-error" id="ubahUploadError" style="white-space:pre-line;"></div>
 
                     {{-- DAFTAR LAMPIRAN YANG SUDAH DIUNGGAH --}}
                     <div class="ubah-lampiran-list" id="ubahLampiranList">
@@ -882,6 +854,8 @@
                                         {{ number_format($item->ukuran_byte / 1024, 1, ',', '.') }} KB
                                     </div>
                                 </div>
+                                <button type="button" class="ubah-btn ubah-btn-secondary ubah-hapus"
+                                    data-id="{{ $item->id_lampiran_permintaan_dana }}">Hapus</button>
                             </div>
                         @empty
                             <div class="ubah-lampiran-empty" id="ubahLampiranEmpty">
@@ -943,198 +917,128 @@ function sinkronNominal(inputEl) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('formUbah');
     const input = document.getElementById('ubahLampiran');
     const area = document.getElementById('ubahUploadArea');
-    const preview = document.getElementById('ubahFilePreview');
-    const fileName = document.getElementById('ubahFileName');
-    const fileSize = document.getElementById('ubahFileSize');
-    const fileIcon = document.getElementById('ubahFileIcon');
-    const removeButton = document.getElementById('ubahRemoveFile');
-    const uploadButton = document.getElementById('ubahUploadButton');
-    const uploadActions = document.getElementById('ubahUploadActions');
+    const box = document.getElementById('ubahAntrean');
     const error = document.getElementById('ubahUploadError');
-    const list = document.getElementById('ubahLampiranList');
+    const save = form.querySelector('button[type="submit"]');
+    const url = "{{ route('permintaan-dana.lampiran.store', $permintaan->id_permintaan_dana) }}";
+    const headers = { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' };
+    const deleted = new Set();
+    let queue = [];
+    let busy = false;
 
-    if (!input || !area) return;
-
-    let selectedFile = null;
-
-    const uploadUrl = @json(route(
-        'permintaan-dana.lampiran.store',
-        ['idPermintaan' => $permintaan->id_permintaan_dana]
-    ));
-
-    const showUrlTemplate = @json(route(
-        'permintaan-dana.lampiran.show',
-        [
-            'idPermintaan' => $permintaan->id_permintaan_dana,
-            'idLampiran' => '__ID__'
-        ]
-    ));
-
-    function formatSize(bytes) {
-        return bytes >= 1024 * 1024
-            ? (bytes / (1024 * 1024)).toFixed(2) + ' MB'
-            : (bytes / 1024).toFixed(1) + ' KB';
+    function showError(text) {
+        error.textContent = text;
+        error.style.display = text ? 'block' : 'none';
     }
 
-    function showError(message) {
-        error.textContent = message;
-        error.style.display = 'block';
+    function render() {
+        box.replaceChildren(...queue.map(function (file) {
+            const row = document.createElement('div');
+            row.className = 'ubah-file-preview show';
+            const name = document.createElement('div');
+            name.className = 'ubah-file-details ubah-file-name';
+            name.textContent = file.name;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'ubah-file-remove';
+            remove.textContent = '×';
+            remove.onclick = function () {
+                if (busy) return;
+                queue = queue.filter((f) => f !== file);
+                render();
+            };
+            row.append(name, remove);
+            return row;
+        }));
     }
 
-    function clearPreview() {
-        selectedFile = null;
+    function addFiles(files) {
+        if (busy) return;
+        const errors = [];
+        Array.from(files).forEach(function (file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const max = ext === 'pdf' ? 5 : 2;
+            if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) errors.push(file.name + ': format tidak didukung.');
+            else if (file.size > max * 1048576) errors.push(file.name + ': melebihi ' + max + ' MB.');
+            else queue.push(file);
+        });
         input.value = '';
-        preview.classList.remove('show');
-        uploadActions.style.display = 'none';
-        error.textContent = '';
-        error.style.display = 'none';
+        showError(errors.join('\n'));
+        render();
     }
 
-    function checkFile(file) {
-        error.style.display = 'none';
-
-        if (!file) return;
-
-        const extension = file.name.split('.').pop().toLowerCase();
-
-        if (!['pdf', 'jpg', 'jpeg', 'png'].includes(extension)) {
-            clearPreview();
-            showError('Format file harus PDF, JPG, atau PNG.');
-            return;
-        }
-
-        const limit = extension === 'pdf'
-            ? 5 * 1024 * 1024
-            : 2 * 1024 * 1024;
-
-        if (file.size > limit) {
-            clearPreview();
-            showError(
-                extension === 'pdf'
-                    ? 'Ukuran PDF maksimal 5 MB.'
-                    : 'Ukuran foto maksimal 2 MB.'
-            );
-            return;
-        }
-
-        selectedFile = file;
-
-        fileName.textContent = file.name;
-        fileSize.textContent = formatSize(file.size);
-        fileIcon.textContent = extension === 'pdf' ? 'PDF' : 'IMG';
-
-        preview.classList.add('show');
-        uploadActions.style.display = 'flex';
-    }
-
-    input.addEventListener('change', function () {
-        checkFile(this.files[0]);
-    });
-
-    removeButton.addEventListener('click', clearPreview);
-
-    area.addEventListener('dragover', function (event) {
-        event.preventDefault();
+    input.addEventListener('change', () => addFiles(input.files));
+    area.addEventListener('dragover', function (e) {
+        e.preventDefault();
         area.classList.add('dragging');
     });
-
-    area.addEventListener('dragleave', function () {
+    area.addEventListener('dragleave', () => area.classList.remove('dragging'));
+    area.addEventListener('drop', function (e) {
+        e.preventDefault();
         area.classList.remove('dragging');
+        addFiles(e.dataTransfer.files);
     });
 
-    area.addEventListener('drop', function (event) {
-        event.preventDefault();
-        area.classList.remove('dragging');
-
-        if (event.dataTransfer.files.length > 0) {
-            input.files = event.dataTransfer.files;
-            checkFile(input.files[0]);
-        }
+    document.querySelectorAll('.ubah-hapus').forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (busy) return;
+            const id = button.dataset.id;
+            const marked = !deleted.has(id);
+            marked ? deleted.add(id) : deleted.delete(id);
+            button.textContent = marked ? 'Batal hapus' : 'Hapus';
+            button.closest('.ubah-lampiran-item').style.opacity = marked ? '.55' : '1';
+        });
     });
 
-    uploadButton.addEventListener('click', async function () {
-        if (!selectedFile) return;
-
-        const formData = new FormData();
-        formData.append('lampiran', selectedFile);
-
-        uploadButton.disabled = true;
-        uploadButton.textContent = 'Mengunggah...';
-        error.style.display = 'none';
-
+    async function send(target, options, label, errors) {
         try {
-            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-
-            if (!csrfMeta) {
-                throw new Error('Token keamanan tidak ditemukan. Periksa meta csrf-token di layout.');
-            }
-
-            const response = await fetch(uploadUrl, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrfMeta.content,
-                    'Accept': 'application/json'
-                },
-                body: formData
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    result.pesan ||
-                    result.message ||
-                    'Gagal mengunggah lampiran.'
-                );
-            }
-
-            const data = result.data;
-
-            const empty = document.getElementById('ubahLampiranEmpty');
-            if (empty) empty.remove();
-
-            const item = document.createElement('div');
-            item.className = 'ubah-lampiran-item';
-
-            const icon = document.createElement('div');
-            icon.className = 'ubah-file-icon';
-            icon.textContent = data.mime_type === 'application/pdf' ? 'PDF' : 'IMG';
-
-            const details = document.createElement('div');
-            details.className = 'ubah-file-details';
-
-            const link = document.createElement('a');
-            link.className = 'ubah-lampiran-link';
-            link.textContent = data.nama_asli;
-            link.href = showUrlTemplate.replace(
-                '__ID__',
-                encodeURIComponent(data.id_lampiran_permintaan_dana)
-            );
-            link.target = '_blank';
-
-            const meta = document.createElement('div');
-            meta.className = 'ubah-lampiran-meta';
-            meta.textContent = formatSize(data.ukuran_byte);
-
-            details.appendChild(link);
-            details.appendChild(meta);
-            item.appendChild(icon);
-            item.appendChild(details);
-
-            list.appendChild(item);
-
-            clearPreview();
-
+            const res = await fetch(target, options);
+            const result = await res.json().catch(() => ({}));
+            if (res.ok) return true;
+            errors.push(label + ': ' + (result.pesan || result.message || 'gagal.'));
         } catch (err) {
-            showError(err.message || 'Terjadi kesalahan saat mengunggah lampiran.');
-        } finally {
-            uploadButton.disabled = false;
-            uploadButton.textContent = 'Unggah Lampiran';
+            errors.push(label + ': koneksi bermasalah.');
         }
+        return false;
+    }
+
+    form.addEventListener('submit', async function (e) {
+        if (!queue.length && !deleted.size) return;
+        e.preventDefault();
+        if (busy) return;
+        busy = true;
+        save.disabled = true;
+        save.textContent = 'Menyimpan...';
+        showError('');
+        const errors = [];
+
+        for (const id of [...deleted]) {
+            if (await send(url + '/' + id, { method: 'DELETE', headers }, 'Hapus lampiran', errors)) {
+                deleted.delete(id);
+                document.querySelector('.ubah-hapus[data-id="' + id + '"]')
+                    .closest('.ubah-lampiran-item').remove();
+            }
+        }
+
+        for (const file of [...queue]) {
+            const body = new FormData();
+            body.append('lampiran', file);
+            if (await send(url, { method: 'POST', headers, body }, file.name, errors)) {
+                queue = queue.filter((f) => f !== file);
+            }
+        }
+
+        if (!errors.length) return form.submit();
+
+        busy = false;
+        save.disabled = false;
+        save.textContent = 'Simpan Perubahan';
+        render();
+        showError(errors.join('\n') + '\nYang berhasil sudah tersimpan.');
     });
 });
 </script>
 @endpush
-```

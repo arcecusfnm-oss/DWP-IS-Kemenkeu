@@ -21,6 +21,7 @@
         <label class="ul-dropzone">
             <input type="file"
                 class="ul-input"
+                multiple
                 accept=".pdf,.jpg,.jpeg,.png"
                 aria-label="Pilih berkas lampiran">
 
@@ -41,31 +42,23 @@
             </span>
         </label>
 
-        <div class="ul-preview" hidden>
-            <div class="ul-file-icon">
-                <svg viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.7"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <path d="M14 2v6h6"/>
-                    <path d="M8 13h8M8 17h5"/>
-                </svg>
-            </div>
+        <div class="ul-antrean"></div>
 
-            <div class="ul-file-info">
-                <strong class="ul-filename"></strong>
-                <small class="ul-filesize"></small>
-            </div>
-
-            <button type="button" class="ul-remove"
-                aria-label="Hapus berkas yang dipilih">
-                <svg viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round">
-                    <path d="m18 6-12 12M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
+            <template class="ul-template">
+                <div class="ul-preview">
+                    <div class="ul-file-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <path d="M14 2v6h6"/>
+                        </svg>
+                    </div>
+                    <div class="ul-file-info">
+                        <strong class="ul-filename"></strong>
+                        <small class="ul-filesize"></small>
+                    </div>
+                    <button type="button" class="ul-remove" aria-label="Hapus berkas">✕</button>
+                </div>
+            </template>
 
         <div class="ul-actions" hidden>
             <button type="button" class="ul-cancel">Batal</button>
@@ -419,196 +412,153 @@
 @push('scripts')
 <script>
 document.querySelectorAll('[data-unggah]').forEach(function (root) {
-    if (root.dataset.initialized) return;
+    const input = root.querySelector('.ul-input');
+    if (!input || root.dataset.initialized) return;
     root.dataset.initialized = 'true';
 
-    const input = root.querySelector('.ul-input');
-    if (!input) return;
-
     const find = (name) => root.querySelector('.ul-' + name);
+    const area = find('dropzone'), queueBox = find('antrean'), template = find('template');
+    const actions = find('actions'), message = find('message'), submit = find('submit');
+    const cancel = find('cancel'), list = find('list');
+    let queue = [];
+    let sending = false;
 
-    const area = find('dropzone');
-    const preview = find('preview');
-    const filename = find('filename');
-    const filesize = find('filesize');
-    const actions = find('actions');
-    const message = find('message');
-    const submit = find('submit');
-    const cancel = find('cancel');
-    const remove = find('remove');
-    const list = find('list');
-    const empty = find('empty');
-
-    const formatSize = (bytes) => {
-        return bytes >= 1048576
-            ? (bytes / 1048576).toFixed(2) + ' MB'
-            : (bytes / 1024).toFixed(0) + ' KB';
-    };
+    const formatSize = (bytes) => bytes >= 1048576
+        ? (bytes / 1048576).toFixed(2) + ' MB'
+        : (bytes / 1024).toFixed(0) + ' KB';
 
     function showMessage(text, success = false) {
         message.textContent = text;
         message.hidden = !text;
+        message.style.whiteSpace = 'pre-line';
         message.classList.toggle('is-success', success);
     }
 
-    function resetFile() {
+    function render() {
+        queueBox.replaceChildren(...queue.map(function (file) {
+            const row = template.content.firstElementChild.cloneNode(true);
+            row.querySelector('.ul-filename').textContent = file.name;
+            row.querySelector('.ul-filesize').textContent = formatSize(file.size);
+            const remove = row.querySelector('.ul-remove');
+            remove.disabled = sending;
+            remove.addEventListener('click', function () {
+                queue = queue.filter((item) => item !== file);
+                showMessage('');
+                render();
+            });
+            return row;
+        }));
+        actions.hidden = queue.length === 0;
+    }
+
+    function addFiles(files) {
+        if (sending) return;
+        const errors = [];
+
+        Array.from(files).forEach(function (file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
+                errors.push(file.name + ': format tidak didukung.');
+            } else if (file.size > (ext === 'pdf' ? 5 : 2) * 1048576) {
+                errors.push(file.name + ': melebihi ' + (ext === 'pdf' ? 5 : 2) + ' MB.');
+            } else {
+                queue.push(file);
+            }
+        });
+
         input.value = '';
-        preview.hidden = true;
-        actions.hidden = true;
-        area.hidden = false;
+        showMessage(errors.join('\n'));
+        render();
     }
 
-    function checkFile(file) {
+    function appendToList(data) {
+        const li = document.createElement('li');
+        li.className = 'ul-list-item';
+        const icon = document.createElement('span');
+        icon.className = 'ul-list-icon';
+        icon.innerHTML = template.content.querySelector('.ul-file-icon').innerHTML;
+        const info = document.createElement('div');
+        info.className = 'ul-list-info';
+        const link = document.createElement('a');
+        link.href = root.dataset.url + '/' + data[root.dataset.id];
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = data.nama_asli;
+        const detail = document.createElement('small');
+        detail.textContent = formatSize(data.ukuran_byte) + ' · Baru saja diunggah';
+        info.append(link, detail);
+        li.append(icon, info);
+        list.append(li);
+        find('empty')?.remove();
+    }
+
+    input.addEventListener('change', () => addFiles(input.files));
+
+    cancel.addEventListener('click', function () {
+        queue = [];
         showMessage('');
-
-        if (!file) return;
-
-        const extension = file.name.split('.').pop().toLowerCase();
-        const isPdf = extension === 'pdf';
-        const isImage = ['jpg', 'jpeg', 'png'].includes(extension);
-
-        if (!isPdf && !isImage) {
-            resetFile();
-            showMessage('Format berkas tidak didukung. Pilih PDF, JPG, atau PNG.');
-            return;
-        }
-
-        const maxSize = isPdf ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
-
-        if (file.size > maxSize) {
-            resetFile();
-            showMessage(
-                isPdf
-                    ? 'Ukuran PDF melebihi 5 MB.'
-                    : 'Ukuran foto melebihi 2 MB.'
-            );
-            return;
-        }
-
-        filename.textContent = file.name;
-        filesize.textContent = formatSize(file.size);
-
-        area.hidden = true;
-        preview.hidden = false;
-        actions.hidden = false;
-    }
-
-    input.addEventListener('change', function () {
-        checkFile(input.files[0]);
+        render();
     });
-
-    function removeFile() {
-        resetFile();
-        showMessage('');
-    }
-
-    remove.addEventListener('click', removeFile);
-    cancel.addEventListener('click', removeFile);
 
     area.addEventListener('dragover', function (event) {
         event.preventDefault();
         area.classList.add('is-dragging');
     });
-
-    area.addEventListener('dragleave', function () {
-        area.classList.remove('is-dragging');
-    });
-
+    area.addEventListener('dragleave', () => area.classList.remove('is-dragging'));
     area.addEventListener('drop', function (event) {
         event.preventDefault();
         area.classList.remove('is-dragging');
-
-        const files = event.dataTransfer.files;
-        if (!files.length) return;
-
-        input.files = files;
-        checkFile(files[0]);
+        addFiles(event.dataTransfer.files);
     });
 
     submit.addEventListener('click', async function () {
-        const file = input.files[0];
-        if (!file) return;
-
-        const formData = new FormData();
-        formData.append('lampiran', file);
-
-        submit.disabled = true;
-        cancel.disabled = true;
-        remove.disabled = true;
-        submit.querySelector('span').textContent = 'Mengunggah...';
+        if (sending || !queue.length) return;
+        sending = true;
+        submit.disabled = cancel.disabled = input.disabled = true;
         showMessage('');
+        render();
 
-        try {
-            const response = await fetch(root.dataset.url, {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: formData
-            });
+        const errors = [];
+        const files = [...queue];
+        let done = 0;
 
-            const result = await response.json().catch(() => ({}));
+        for (const [index, file] of files.entries()) {
+            submit.querySelector('span').textContent = `Mengunggah ${index + 1}/${files.length}...`;
+            const formData = new FormData();
+            formData.append('lampiran', file);
 
-            if (response.status === 201) {
-                const data = result.data;
-                const li = document.createElement('li');
-                li.className = 'ul-list-item';
+            try {
+                const response = await fetch(root.dataset.url, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: formData
+                });
+                const result = await response.json().catch(() => ({}));
 
-                const icon = document.createElement('span');
-                icon.className = 'ul-list-icon';
-                icon.textContent = 'PDF';
-
-                const info = document.createElement('div');
-                info.className = 'ul-list-info';
-
-                const link = document.createElement('a');
-                link.href = root.dataset.url + '/' + data[root.dataset.id];
-                link.target = '_blank';
-                link.rel = 'noopener';
-                link.textContent = data.nama_asli;
-
-                const detail = document.createElement('small');
-                detail.textContent = formatSize(data.ukuran_byte) +
-                    ' · Diunggah ' +
-                    new Date().toLocaleString('id-ID', {
-                        timeZone: 'Asia/Jakarta',
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    }) + ' WIB';
-
-                info.append(link, detail);
-                li.append(icon, info);
-                list.append(li);
-
-                if (empty) empty.remove();
-
-                resetFile();
-                showMessage('Lampiran berhasil diunggah.', true);
-            } else if (response.status === 419) {
-                showMessage('Sesi sudah berakhir. Muat ulang halaman, lalu coba lagi.');
-            } else if (response.status === 413) {
-                showMessage('Berkas terlalu besar untuk diterima server.');
-            } else {
-                const validationError = result.errors?.lampiran?.[0];
-
-                showMessage(
-                    validationError ||
-                    result.pesan ||
-                    'Lampiran gagal diunggah. Periksa format dan ukuran berkas.'
-                );
+                if (response.status === 201) {
+                    appendToList(result.data);
+                    queue = queue.filter((item) => item !== file);
+                    done++;
+                    render();
+                } else if (response.status === 419) {
+                    errors.push('Sesi sudah berakhir. Muat ulang halaman, lalu coba lagi.');
+                    break;
+                } else {
+                    errors.push(file.name + ': ' + (result.errors?.lampiran?.[0] || result.pesan || 'gagal diunggah.'));
+                }
+            } catch (error) {
+                errors.push(file.name + ': koneksi bermasalah.');
             }
-        } catch (error) {
-            showMessage('Koneksi bermasalah. Periksa jaringan, lalu coba lagi.');
-        } finally {
-            submit.disabled = false;
-            cancel.disabled = false;
-            remove.disabled = false;
-            submit.querySelector('span').textContent = 'Unggah';
         }
+
+        sending = false;
+        submit.disabled = cancel.disabled = input.disabled = false;
+        submit.querySelector('span').textContent = 'Unggah';
+        render();
+        showMessage(
+            errors.length ? errors.join('\n') : done + ' lampiran berhasil diunggah.',
+            errors.length === 0
+        );
     });
 });
 </script>

@@ -27,6 +27,11 @@ class LampiranPermintaanDanaController extends Controller
     {
         $request->validate([
             'lampiran' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . self::MAX_SIZE_KB],
+        ], [
+            'lampiran.required' => 'Pilih berkas terlebih dahulu.',
+            'lampiran.mimes' => 'Berkas harus berupa PDF, JPG, atau PNG.',
+            'lampiran.max' => 'Ukuran berkas tidak boleh lebih dari 5 MB.',
+            'lampiran.uploaded' => 'Berkas gagal diunggah. Ukurannya mungkin melebihi batas server.',
         ]);
 
         $permintaan = DB::table('permintaan_dana')
@@ -46,6 +51,12 @@ class LampiranPermintaanDanaController extends Controller
             ], 403);
         }
 
+        if (! in_array(strtolower((string) $permintaan->status), ['diajukan', 'dikembalikan'], true)) {
+            return response()->json([
+                'pesan' => 'Lampiran hanya bisa ditambah saat permintaan berstatus diajukan atau dikembalikan.',
+            ], 422);
+        }
+
         $file = $request->file('lampiran');
         $realPath = $file->getRealPath();
 
@@ -57,35 +68,15 @@ class LampiranPermintaanDanaController extends Controller
 
         $detectedMime = $this->detectRealMimeType($realPath);
 
-        if (! $realPath || ! is_file($realPath)) {
-            return response()->json(['pesan' => 'Berkas lampiran tidak valid.'], 422);
+        if (! in_array($detectedMime, self::ALLOWED_MIME, true) || ! $this->hasValidFileSignature($realPath, $detectedMime)) {
+            return response()->json(['pesan' => 'Isi berkas harus benar PDF, JPG, atau PNG.'], 422);
         }
 
-if (! in_array($detectedMime, self::ALLOWED_MIME, true) || ! $this->hasValidFileSignature($realPath, $detectedMime)) {
-    return response()->json([
-        'pesan' => 'Isi berkas lampiran tidak sesuai dengan format PDF, JPG, atau PNG yang diizinkan.',
-    ], 422);
-}
+        if ($detectedMime !== 'application/pdf' && $file->getSize() > 2 * 1024 * 1024) {
+            return response()->json(['pesan' => 'Ukuran foto tidak boleh lebih dari 2 MB.'], 422);
+        }
 
-// PDF maksimal 5 MB, JPG dan PNG maksimal 2 MB.
-$batasUkuran = $detectedMime === 'application/pdf'
-    ? 5 * 1024 * 1024
-    : 2 * 1024 * 1024;
-
-if ($file->getSize() > $batasUkuran) {
-    return response()->json([
-        'pesan' => $detectedMime === 'application/pdf'
-            ? 'Ukuran PDF tidak boleh lebih dari 5 MB.'
-            : 'Ukuran foto tidak boleh lebih dari 2 MB.',
-    ], 422);
-}
-
-        $extMap = [
-            'application/pdf' => 'pdf',
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-        ];
-        $ext = $extMap[$detectedMime];
+        $ext = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'][$detectedMime];
         $namaSimpan = now()->format('Ymd_His') . '_' . Str::uuid() . '.' . $ext;
         $relativePath = "lampiran-permintaan-dana/{$idPermintaan}/{$namaSimpan}";
 
@@ -192,6 +183,46 @@ if ($file->getSize() > $batasUkuran) {
             'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function destroy(Request $request, int $idPermintaan, int $idLampiran): JsonResponse
+    {
+        $permintaan = DB::table('permintaan_dana')
+            ->where('id_permintaan_dana', $idPermintaan)
+            ->first();
+
+        if (! $permintaan) {
+            return response()->json(['pesan' => 'Permintaan dana tidak ditemukan.'], 404);
+        }
+
+        if ((int) $permintaan->id_bidang !== $this->resolveIdBidangPengguna($request->user())) {
+            return response()->json(['pesan' => 'Anda tidak berhak menghapus lampiran ini.'], 403);
+        }
+
+        if (! in_array(strtolower((string) $permintaan->status), ['diajukan', 'dikembalikan'], true)) {
+            return response()->json(['pesan' => 'Lampiran tidak bisa dihapus pada status ini.'], 422);
+        }
+
+        $query = DB::table('lampiran_permintaan_dana')
+            ->where('id_lampiran_permintaan_dana', $idLampiran)
+            ->where('id_permintaan_dana', $idPermintaan);
+
+        $lampiran = $query->first();
+
+        if (! $lampiran) {
+            return response()->json(['pesan' => 'Lampiran tidak ditemukan.'], 404);
+        }
+
+        $query->delete();
+        Storage::disk('local')->delete($lampiran->path_penyimpanan);
+
+        Log::info('permintaan_dana.lampiran_dihapus', [
+            'id_lampiran_permintaan_dana' => $idLampiran,
+            'id_permintaan_dana' => $idPermintaan,
+            'dihapus_oleh' => Auth::id(),
+        ]);
+
+        return response()->json(['pesan' => 'Lampiran dihapus.']);
     }
 
     private function detectRealMimeType(string $path): ?string

@@ -814,6 +814,11 @@ Route::get('/permintaan-dana/{idPermintaan}/lampiran/{idLampiran}', [\App\Http\C
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('permintaan-dana.lampiran.show');
 
+Route::delete('/permintaan-dana/{idPermintaan}/lampiran/{idLampiran}', [\App\Http\Controllers\LampiranPermintaanDanaController::class, 'destroy'])
+    ->whereNumber(['idPermintaan', 'idLampiran'])
+    ->middleware(['auth', 'role:Anggota Bidang', \App\Http\Middleware\NoCache::class])
+    ->name('permintaan-dana.lampiran.destroy');
+
 // Dokumen organisasi (US-064, B-107, T-025): daftar dan buka untuk semua peran, unggah hanya Admin
 Route::get('/api/dokumen', [\App\Http\Controllers\DokumenController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
