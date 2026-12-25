@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Support\DokumentasiLaporan;
 use App\Support\PesanHasilSimpan;
+use Illuminate\Support\Facades\Storage;
+use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\LogKeamanan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -254,6 +257,141 @@ class LaporanKegiatanController extends Controller
             'catatan' => $catatan,
             'foto'    => $foto,
         ]);
+    }
+
+    /**
+     * Unduh PDF laporan kegiatan bidang pemilik, termasuk catatan dan foto.
+     */
+    public function unduhPdf(Request $request, int $id)
+    {
+        $idBidang = $this->idBidangAkun();
+
+        if (! $idBidang) {
+            return response()->json([
+                'pesan' => 'Akun Anda belum terhubung dengan bidang.',
+            ], 403);
+        }
+
+        try {
+            $laporan = DB::table('laporan_kegiatan')
+                ->join('kegiatan', 'kegiatan.id_kegiatan', '=', 'laporan_kegiatan.id_kegiatan')
+                ->where('laporan_kegiatan.id_laporan_kegiatan', $id)
+                ->where('laporan_kegiatan.id_bidang', $idBidang)
+                ->first([
+                    'laporan_kegiatan.id_laporan_kegiatan',
+                    'laporan_kegiatan.judul_kegiatan',
+                    'laporan_kegiatan.tanggal_kegiatan',
+                    'laporan_kegiatan.penjelasan_singkat',
+                    'laporan_kegiatan.status',
+                    'laporan_kegiatan.dikirim_pada',
+                    'laporan_kegiatan.diperiksa_pada',
+                    'laporan_kegiatan.catatan as catatan_terakhir',
+                    'kegiatan.nama_kegiatan',
+                ]);
+
+            if (! $laporan) {
+                LogKeamanan::catat(
+                    'laporan_kegiatan.pdf',
+                    'ditolak',
+                    $request,
+                    Auth::id(),
+                    [
+                        'alasan' => 'laporan_tidak_ditemukan_atau_bukan_bidang_pemilik',
+                        'id_laporan_kegiatan' => $id,
+                    ]
+                );
+
+                return response()->json([
+                    'pesan' => 'Laporan tidak ditemukan.',
+                ], 404);
+            }
+
+            $catatan = DB::table('catatan_laporan')
+                ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'catatan_laporan.dibuat_oleh')
+                ->where('catatan_laporan.id_laporan_kegiatan', $id)
+                ->orderBy('catatan_laporan.created_at')
+                ->orderBy('catatan_laporan.id_catatan_laporan')
+                ->get([
+                    'catatan_laporan.isi',
+                    'catatan_laporan.created_at',
+                    'pengguna.nama_lengkap as nama_pembuat',
+                ]);
+
+            $fotoRows = DB::table('dokumentasi_laporan')
+                ->where('id_laporan_kegiatan', $id)
+                ->orderBy('created_at')
+                ->orderBy('id_dokumentasi_laporan')
+                ->get([
+                    'nama_file_asli',
+                    'path_file',
+                    'mime_type',
+                ]);
+
+            $disk = Storage::disk('local');
+            $foto = [];
+
+            foreach ($fotoRows as $item) {
+                if (! in_array($item->mime_type, ['image/jpeg', 'image/png'], true)) {
+                    continue;
+                }
+
+                if (! $disk->exists($item->path_file)) {
+                    Log::warning('Foto dokumentasi laporan tidak ditemukan saat PDF dibuat', [
+                        'id_laporan_kegiatan' => $id,
+                        'dicatat_pada' => now()->toDateTimeString(),
+                    ]);
+
+                    continue;
+                }
+
+                $isiBerkas = $disk->get($item->path_file);
+
+                $foto[] = [
+                    'nama_file_asli' => $item->nama_file_asli ?: 'Dokumentasi foto',
+                    'data_uri' => 'data:' . $item->mime_type . ';base64,' . base64_encode($isiBerkas),
+                ];
+            }
+        } catch (QueryException $e) {
+            Log::error('Gagal menyiapkan PDF laporan kegiatan', [
+                'pengguna_id' => Auth::id(),
+                'kode_galat' => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json([
+                'pesan' => 'PDF laporan belum bisa dibuat. Silakan coba lagi.',
+            ], 500);
+        } catch (\Throwable $e) {
+            Log::error('Gagal membaca dokumentasi untuk PDF laporan kegiatan', [
+                'pengguna_id' => Auth::id(),
+                'kelas_galat' => get_class($e),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json([
+                'pesan' => 'PDF laporan belum bisa dibuat. Silakan coba lagi.',
+            ], 500);
+        }
+
+        $pdf = Pdf::loadView('laporan-kegiatan.pdf', [
+            'laporan' => $laporan,
+            'catatan' => $catatan,
+            'foto' => $foto,
+        ])->setPaper('a4', 'portrait');
+
+        LogKeamanan::catat(
+            'laporan_kegiatan.pdf',
+            'berhasil',
+            $request,
+            Auth::id(),
+            [
+                'id_laporan_kegiatan' => $id,
+                'id_bidang' => $idBidang,
+                'jumlah_foto' => count($foto),
+            ]
+        );
+
+        return $pdf->download("laporan-kegiatan-{$id}.pdf");
     }
 
     /**

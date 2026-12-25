@@ -42,6 +42,7 @@ use App\Http\Controllers\UbahTransaksiKeuanganController;
 use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\DaftarPermintaanDanaController;
 use App\Http\Controllers\PostingTransaksiKeuanganController;
+use App\Http\Controllers\BuktiTransaksiController;
 use App\Http\Controllers\VerifikasiPermintaanDanaController;
 use App\Http\Controllers\StatusPermintaanDanaController;
 use App\Http\Controllers\KembalikanPermintaanDanaController;
@@ -108,6 +109,11 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
     ->name('api.pemeriksaan-laporan.')
     ->group(function () {
         Route::get('/', [PemeriksaanLaporanController::class, 'index'])->name('index');
+        Route::get('/kegiatan-belum-terkirim', [
+            PemeriksaanLaporanController::class,
+            'kegiatanBelumLaporanTerkirim',
+        ])->name('kegiatan-belum-terkirim');
+
         Route::get('/{id}', [PemeriksaanLaporanController::class, 'show'])
             ->whereNumber('id')
             ->name('show');
@@ -257,6 +263,19 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
 
+// Unggah bukti transaksi belum diposting (B-094)
+Route::post('/keuangan/transaksi/{idTransaksi}/bukti', [BuktiTransaksiController::class, 'store'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara', NoCache::class])
+    ->name('keuangan.transaksi.bukti.store');
+
+// Baca bukti transaksi (Bendahara dan Penasihat) - B-094
+Route::get('/keuangan/transaksi/{idTransaksi}/bukti/{idBukti}', [BuktiTransaksiController::class, 'buka'])
+    ->whereNumber('idTransaksi')
+    ->whereNumber('idBukti')
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('keuangan.transaksi.bukti.buka');
+
 // Batalkan (hapus) transaksi keuangan yang belum diposting (hanya Bendahara) - B-091 (T-150)
 Route::delete('/keuangan/transaksi/{idTransaksi}', [BatalkanTransaksiKeuanganController::class, 'destroy'])
     ->whereNumber('idTransaksi')
@@ -267,6 +286,14 @@ Route::post('/keuangan/transaksi/{idTransaksi}/batal', [BatalkanTransaksiKeuanga
     ->whereNumber('idTransaksi')
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.batal');
+
+// Pencarian transaksi berdasarkan keterangan (B-095, T-156)
+Route::get('/api/keuangan/transaksi/cari', [
+    \App\Http\Controllers\PencarianTransaksiKeuanganController::class,
+    'index',
+])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('api.keuangan.transaksi.cari');
 
 // Laporan keuangan organisasi (Bendahara dan Penasihat) - B-071 (T-130)
 Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
@@ -626,6 +653,9 @@ Route::middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang', NoCache::class
     ->group(function () {
         Route::get('/formulir', [LaporanKegiatanController::class, 'formulir'])->name('formulir');
         Route::get('/', [LaporanKegiatanController::class, 'index'])->name('index');
+        Route::get('/{id}/pdf', [LaporanKegiatanController::class, 'unduhPdf'])
+            ->whereNumber('id')
+            ->name('pdf');
         Route::get('/{id}', [LaporanKegiatanController::class, 'show'])
             ->whereNumber('id')
             ->name('show');
@@ -836,6 +866,11 @@ Route::post('/admin/dokumen/{jenis}', [\App\Http\Controllers\DokumenController::
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
     ->name('admin.dokumen.store');
 
+Route::delete('/admin/dokumen/{id}', [\App\Http\Controllers\DokumenController::class, 'hapus'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
+    ->name('admin.dokumen.hapus');
+
 // Acara kalender dari kegiatan program kerja untuk semua peran (US-012, B-113, T-002)
 Route::get('/api/kalender-acara', [\App\Http\Controllers\KalenderAcaraController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
@@ -859,6 +894,32 @@ Route::get('/bendahara/anggaran-program-kerja/{id}/riwayat', [\App\Http\Controll
     ->name('bendahara.anggaran-program-kerja.riwayat');
 
 // Tautan laporan kegiatan ke laporan realisasi bidang sendiri (US-152, B-085, T-096)
+
+
+// B-084 / T-090: Laporan Realisasi
+Route::middleware(['auth'])->group(function () {
+    Route::get('/api/laporan-realisasi',
+        [\App\Http\Controllers\LaporanRealisasiController::class, 'index']
+    )->name('api.laporan-realisasi.index');
+
+    Route::post('/api/laporan-realisasi',
+        [\App\Http\Controllers\LaporanRealisasiController::class, 'store']
+    )->name('api.laporan-realisasi.store');
+
+    Route::get('/api/laporan-realisasi/{id}',
+        [\App\Http\Controllers\LaporanRealisasiController::class, 'show']
+    )->whereNumber('id')->name('api.laporan-realisasi.show');
+
+    Route::post('/api/laporan-realisasi/{id}/dokumentasi',
+        [\App\Http\Controllers\LaporanRealisasiController::class, 'unggahDokumentasi']
+    )->whereNumber('id')->name('api.laporan-realisasi.dokumentasi.store');
+
+    Route::get('/api/laporan-realisasi/{id}/dokumentasi/{idFoto}',
+        [\App\Http\Controllers\LaporanRealisasiController::class, 'bukaDokumentasi']
+    )->whereNumber('id')->whereNumber('idFoto')
+    ->name('api.laporan-realisasi.dokumentasi.buka');
+});
+
 Route::get('/api/laporan-kegiatan/{id}/laporan-realisasi', [\App\Http\Controllers\TautanLaporanRealisasiController::class, 'show'])
     ->whereNumber('id')
     ->middleware(['auth', 'role:Pimpinan Bidang,Anggota Bidang,Admin,Penasihat', \App\Http\Middleware\NoCache::class])
@@ -907,6 +968,17 @@ Route::get('/keuangan/vendor', [\App\Http\Controllers\VendorController::class, '
 Route::get('/keuangan/anggaran', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'halaman'])
     ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.anggaran.index');
+
+// B-106 (T-083): Daftar dan detail data yang sudah diarsipkan.
+Route::get('/admin/arsip-data', [\App\Http\Controllers\Admin\ArsipDataController::class, 'index'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('admin.arsip-data.index');
+
+Route::get('/admin/arsip-data/{jenis}/{id}', [\App\Http\Controllers\Admin\ArsipDataController::class, 'detail'])
+    ->whereIn('jenis', ['program-kerja', 'laporan-kegiatan'])
+    ->whereNumber('id')
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('admin.arsip-data.detail');
 
 // Halaman Arsipkan Data beserta ringkasannya, hanya Admin (US-062, B-105, T-079)
 Route::get('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaController::class, 'halaman'])

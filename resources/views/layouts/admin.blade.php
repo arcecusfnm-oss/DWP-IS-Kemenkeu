@@ -94,6 +94,7 @@
             ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
             ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
             ['label' => 'Arsip Data Lama', 'icon' => 'archive', 'href' => 'admin.arsip-data-lama.index', 'route' => 'admin.arsip-data-lama.*'],
+            ['label' => 'Daftar Arsip Data', 'icon' => 'archive', 'href' => 'admin.arsip-data.index', 'route' => 'admin.arsip-data.*'],
         ];
         $profilUrl = route('admin.profil');
     }

@@ -160,4 +160,57 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
                 && ($context['jumlah_laporan'] ?? null) === 1;
         });
     }
+
+    public function test_tamu_tidak_dapat_mengunduh_pdf_laporan_bidang(): void
+    {
+        $idLaporan = $this->insertLaporan();
+
+        $response = $this->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_bidang_pemilik_dapat_mengunduh_pdf_laporan(): void
+    {
+        $user = Pengguna::findOrFail($this->idPembuat);
+        $idLaporan = $this->insertLaporan([
+            'judul_kegiatan' => 'Laporan PDF Bidang Pemilik',
+            'penjelasan_singkat' => 'Isi laporan untuk pengujian PDF.',
+            'status' => 'Diperiksa',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString(
+            "laporan-kegiatan-{$idLaporan}.pdf",
+            (string) $response->headers->get('content-disposition')
+        );
+        $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
+    }
+
+    public function test_bidang_lain_tidak_dapat_mengunduh_pdf_laporan(): void
+    {
+        $idBidangLain = DB::table('bidang')->insertGetId([
+            'nama_bidang' => 'Bidang Lain T073',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_bidang');
+
+        $idLaporan = $this->insertLaporan([
+            'id_bidang' => $idBidangLain,
+        ]);
+
+        $user = Pengguna::findOrFail($this->idPembuat);
+
+        $response = $this->actingAs($user)
+            ->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
+
+        $response->assertStatus(404);
+        $response->assertJson([
+            'pesan' => 'Laporan tidak ditemukan.',
+        ]);
+    }
+
 }
