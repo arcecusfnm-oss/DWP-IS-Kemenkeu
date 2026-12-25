@@ -29,7 +29,7 @@ class RekapLaporanSemesterController extends Controller
             ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
             ->whereNotNull('lk.tanggal_kegiatan')
             ->whereBetween('lk.tanggal_kegiatan', [$tanggalMulai, $tanggalSelesai])
-            ->where('lk.status', 'Diperiksa')
+            ->whereIn('lk.status', ['Terkirim', 'Diperiksa'])
             ->select(
                 'lk.id_laporan_kegiatan',
                 'lk.judul_kegiatan',

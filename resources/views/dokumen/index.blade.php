@@ -48,6 +48,9 @@
         .dok-jenis { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fde8dc; color: #5a2d1c;
             font-size: 12px; font-weight: 600; white-space: nowrap; }
         .dok-buka { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: #9a3f1d; font-weight: 600; text-decoration: underline; }
+        .dok-hapus { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; margin-left: 12px; padding: 6px 12px; border: 1px solid #b42318; border-radius: 6px; background: #fff; color: #b42318; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .dok-hapus:hover { background: #fdecea; }
+        .dok-hapus:disabled { opacity: .6; cursor: wait; }
 
         /* Ponsel: setiap baris tabel menjadi kartu agar tidak perlu gulir ke samping. */
         @media (max-width: 768px) {
@@ -67,6 +70,7 @@
             .dok-tabel td { padding: 4px 0; border: 0; }
             .dok-tabel td[data-label]::before { content: attr(data-label) ": "; color: var(--coklat); font-size: 12px; }
             .dok-buka { margin: 0; }
+            .dok-hapus { margin-left: 12px; }
         }
     </style>
 @endpush
@@ -151,7 +155,9 @@
         (() => {
             const URL_DAFTAR = "{{ route('api.dokumen.index', [], false) }}";
             const URL_UNGGAH = "{{ route('admin.dokumen.store', ['jenis' => '__JENIS__'], false) }}";
+            const URL_HAPUS = "{{ route('admin.dokumen.hapus', ['id' => '__ID__'], false) }}";
             const URL_MASUK = "{{ route('login', [], false) }}";
+            const BOLEH_HAPUS = @json($bolehUnggah);
             const TOKEN = "{{ csrf_token() }}";
             const MAKS_BYTE = 5 * 1024 * 1024; // sama dengan DokumenController::BATAS_KB
 
@@ -200,6 +206,51 @@
                 buka.rel = 'noopener';
                 buka.setAttribute('aria-label', `Buka ${d.judul} di tab baru`);
                 aksi.append(buka);
+
+                if (BOLEH_HAPUS) {
+                    const hapus = buat('button', 'dok-hapus', 'Hapus');
+                    hapus.type = 'button';
+                    hapus.setAttribute('aria-label', `Hapus dokumen ${d.judul}`);
+
+                    hapus.addEventListener('click', async () => {
+                        if (!confirm(`Yakin ingin menghapus dokumen "${d.judul}"?`)) {
+                            return;
+                        }
+
+                        hapus.disabled = true;
+
+                        try {
+                            const url = URL_HAPUS.replace('__ID__', encodeURIComponent(d.id_dokumen));
+                            const r = await fetch(url, {
+                                method: 'DELETE',
+                                headers: {
+                                    Accept: 'application/json',
+                                    'X-CSRF-TOKEN': TOKEN,
+                                },
+                            });
+
+                            if (r.status === 401) {
+                                location.href = URL_MASUK;
+                                return;
+                            }
+
+                            const hasil = await r.json();
+
+                            if (!r.ok) {
+                                throw new Error(hasil.pesan || 'Dokumen gagal dihapus.');
+                            }
+
+                            await muat();
+                            pesan(el('dokPesanDaftar'), hasil.pesan || 'Dokumen berhasil dihapus.', 'berhasil');
+                        } catch (error) {
+                            pesan(el('dokPesanDaftar'), error.message || 'Dokumen gagal dihapus.', 'galat');
+                        } finally {
+                            hapus.disabled = false;
+                        }
+                    });
+
+                    aksi.append(hapus);
+                }
 
                 tr.append(judul, jenis, pengunggah, tanggal, aksi);
                 return tr;

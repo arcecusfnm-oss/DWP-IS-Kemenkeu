@@ -36,16 +36,20 @@ class DokumenController extends Controller
     /** Jenis dokumen yang dapat diunggah beserta format yang diterima. */
     private const JENIS = [
         'ad_art' => ['label' => 'AD/ART', 'format' => ['pdf']],
+        'notulen' => ['label' => 'Notulen', 'format' => ['pdf', 'docx']],
         'kebijakan' => ['label' => 'Kebijakan', 'format' => ['pdf', 'docx']],
+        'dokumentasi_lama' => ['label' => 'Dokumentasi Lama', 'format' => ['jpg', 'png']],
     ];
 
     /** Jenis yang tampil pada formulir unggah di halaman Dokumen. */
-    private const FORMULIR = ['ad_art', 'kebijakan'];
+    private const FORMULIR = ['ad_art', 'notulen', 'kebijakan', 'dokumentasi_lama'];
 
     /** Tipe yang disimpan dan dikirim ke browser; tidak pernah dari klien. */
     private const MIME = [
         'pdf' => 'application/pdf',
         'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'jpg' => 'image/jpeg',
+        'png' => 'image/png',
     ];
 
     private const BATAS_KB = 5120; // 5 MB (asumsi tim, belum dikonfirmasi klien)
@@ -240,6 +244,47 @@ class DokumenController extends Controller
         return redirect()->back()->with('sukses', $pesan);
     }
 
+    /** Soft-delete dokumen organisasi (Admin); berkas fisik tetap disimpan. */
+    public function hapus(int $id): JsonResponse
+    {
+        $dokumen = DB::table('dokumen')
+            ->where('id_dokumen', $id)
+            ->whereNull('dihapus_pada')
+            ->first(['id_dokumen', 'jenis']);
+
+        if (! $dokumen) {
+            return response()->json([
+                'pesan' => 'Dokumen tidak ditemukan atau sudah dihapus.',
+            ], 404);
+        }
+
+        $waktu = now();
+
+        $jumlah = DB::table('dokumen')
+            ->where('id_dokumen', $id)
+            ->whereNull('dihapus_pada')
+            ->update([
+                'dihapus_pada' => $waktu,
+                'updated_at' => $waktu,
+            ]);
+
+        if ($jumlah !== 1) {
+            return response()->json([
+                'pesan' => 'Dokumen gagal dihapus. Silakan coba lagi.',
+            ], 500);
+        }
+
+        Log::info('dokumen.dihapus', [
+            'id_dokumen' => $id,
+            'jenis' => $dokumen->jenis,
+            'dihapus_oleh' => Auth::id(),
+        ]);
+
+        return response()->json([
+            'pesan' => 'Dokumen berhasil dihapus.',
+        ]);
+    }
+
     /** Buka berkas dokumen. Berkas dicari lewat ID, path tidak pernah dikirim ke klien. */
     public function berkas(int $id)
     {
@@ -287,8 +332,20 @@ class DokumenController extends Controller
         return match (strtolower($berkas->getClientOriginalExtension())) {
             'pdf' => $berkas->getMimeType() === self::MIME['pdf'] && $this->isiPdf($jalur),
             'docx' => $this->isiDocx($jalur),
+            'jpg' => $berkas->getMimeType() === self::MIME['jpg'] && $this->isiGambar($jalur, IMAGETYPE_JPEG),
+            'png' => $berkas->getMimeType() === self::MIME['png'] && $this->isiGambar($jalur, IMAGETYPE_PNG),
             default => false,
         };
+    }
+
+    /** Pastikan berkas benar-benar gambar dengan tipe JPEG atau PNG yang sesuai. */
+    private function isiGambar(string $jalur, int $tipe): bool
+    {
+        $info = @getimagesize($jalur);
+
+        return $info !== false
+            && ($info[2] ?? null) === $tipe
+            && ($info['mime'] ?? null) === ($tipe === IMAGETYPE_JPEG ? self::MIME['jpg'] : self::MIME['png']);
     }
 
     private function isiPdf(string $jalur): bool

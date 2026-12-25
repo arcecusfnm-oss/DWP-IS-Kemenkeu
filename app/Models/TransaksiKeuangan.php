@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TransaksiKeuangan extends Model
@@ -70,5 +71,14 @@ class TransaksiKeuangan extends Model
     public function pencatat(): BelongsTo
     {
         return $this->belongsTo(Pengguna::class, 'dicatat_oleh', 'id_pengguna');
+    }
+
+    public function buktiTransaksi(): HasMany
+    {
+        return $this->hasMany(
+            BuktiTransaksi::class,
+            'id_transaksi_keuangan',
+            'id_transaksi_keuangan'
+        );
     }
 }

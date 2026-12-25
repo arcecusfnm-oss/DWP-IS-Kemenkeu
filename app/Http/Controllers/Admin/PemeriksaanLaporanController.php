@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\DokumentasiLaporan;
+use App\Support\LogKeamanan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,6 +58,74 @@ class PemeriksaanLaporanController extends Controller
         }
 
         return response()->json($laporan);
+    }
+
+
+    /**
+     * B-075 (T-161): Daftar kegiatan yang sudah selesai,
+     * tetapi belum memiliki laporan aktif berstatus Terkirim.
+     * Akses dibatasi untuk Admin melalui middleware route.
+     */
+    public function kegiatanBelumLaporanTerkirim(Request $request)
+    {
+        try {
+            $data = DB::table('kegiatan as k')
+                ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+                ->join('bidang as b', 'b.id_bidang', '=', 'pk.id_bidang')
+                ->whereDate('k.tanggal_selesai', '<', now()->toDateString())
+                ->whereNull('k.dihapus_pada')
+                ->whereNotExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('laporan_kegiatan as l')
+                        ->whereColumn('l.id_kegiatan', 'k.id_kegiatan')
+                        ->where('l.status', 'Terkirim')
+                        ->whereNull('l.diarsipkan_pada');
+                })
+                ->orderBy('k.tanggal_selesai')
+                ->orderBy('k.id_kegiatan')
+                ->select([
+                    'k.id_kegiatan',
+                    'k.nama_kegiatan',
+                    'k.tanggal_mulai',
+                    'k.tanggal_selesai',
+                    'pk.id_program_kerja',
+                    'pk.nama_program',
+                    'b.id_bidang',
+                    'b.nama_bidang',
+                ])
+                ->get();
+
+            LogKeamanan::catat(
+                'daftar_kegiatan_belum_laporan_terkirim',
+                'berhasil',
+                $request,
+                (int) Auth::id(),
+                ['total' => $data->count()]
+            );
+        } catch (QueryException $e) {
+            Log::error('Gagal memuat daftar kegiatan belum memiliki laporan terkirim', [
+                'admin_id'     => Auth::id(),
+                'kode_galat'   => $e->getCode(),
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            LogKeamanan::catat(
+                'daftar_kegiatan_belum_laporan_terkirim',
+                'gagal',
+                $request,
+                (int) Auth::id(),
+                ['kode_galat' => $e->getCode()]
+            );
+
+            return response()->json([
+                'pesan' => 'Daftar kegiatan belum bisa dimuat. Silakan coba lagi.',
+            ], 500);
+        }
+
+        return response()->json([
+            'data'  => $data,
+            'total' => $data->count(),
+        ]);
     }
 
     // Detail laporan Terkirim untuk diperiksa (AC 1).
