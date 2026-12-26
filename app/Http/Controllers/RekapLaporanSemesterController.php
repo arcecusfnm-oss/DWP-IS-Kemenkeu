@@ -115,7 +115,7 @@ class RekapLaporanSemesterController extends Controller
             }
         }
 
-        $dicetakPada = e(now()->format('d/m/Y H:i'));
+        $dicetakPada = e(now('Asia/Jakarta')->format('d/m/Y H:i'));
         $totalLaporan = $laporanList->count();
 
         $html = "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><style>"

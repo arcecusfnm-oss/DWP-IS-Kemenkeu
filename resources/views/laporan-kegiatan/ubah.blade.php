@@ -110,7 +110,7 @@
             </div>
             <div class="akun-input">
                 <input type="date" id="tanggal_kegiatan" name="tanggal_kegiatan"
-                       max="{{ now()->toDateString() }}"
+                       max="{{ now('Asia/Jakarta')->toDateString() }}"
                        value="{{ old('tanggal_kegiatan', substr((string) $laporan->tanggal_kegiatan, 0, 10)) }}">
             </div>
             @error('tanggal_kegiatan')

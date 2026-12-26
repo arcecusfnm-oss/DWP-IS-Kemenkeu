@@ -93,7 +93,7 @@ class LaporanKegiatanController extends Controller
             'kolom'               => $kolom,
             'kegiatan'            => $kegiatan,
             'batas_penjelasan'    => self::MAKS_PENJELASAN,
-            'tanggal_maks'        => now()->toDateString(),
+            'tanggal_maks'        => now('Asia/Jakarta')->toDateString(),
         ]);
     }
 
@@ -408,7 +408,7 @@ class LaporanKegiatanController extends Controller
         $data = Validator::make($request->all(), [
             'id_kegiatan'        => ['required', 'integer'],
             'judul_kegiatan'     => ['nullable', 'string', 'max:255'],
-            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()],
             'penjelasan_singkat' => ['nullable', 'string', 'max:' . self::MAKS_PENJELASAN],
         ], [
             'id_kegiatan.required'              => 'Pilih kegiatan terlebih dahulu',
@@ -507,7 +507,7 @@ class LaporanKegiatanController extends Controller
         $validator = Validator::make($request->all(), [
             'id_kegiatan'        => ['required', 'integer'],
             'judul_kegiatan'     => ['nullable', 'string', 'max:255'],
-            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'tanggal_kegiatan'   => ['nullable', 'bail', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()],
             'penjelasan_singkat' => ['nullable', 'string', 'max:' . self::MAKS_PENJELASAN],
         ], [
             'id_kegiatan.required'             => 'Pilih kegiatan terlebih dahulu',

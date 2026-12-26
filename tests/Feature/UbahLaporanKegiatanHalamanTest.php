@@ -243,7 +243,7 @@ class UbahLaporanKegiatanHalamanTest extends TestCase
             ->put(route('api.laporan-kegiatan.update', $idLaporan), [
                 'id_kegiatan'        => $kegiatan,
                 'judul_kegiatan'     => 'Judul Baru',
-                'tanggal_kegiatan'   => now()->addDay()->toDateString(),
+                'tanggal_kegiatan'   => now('Asia/Jakarta')->addDay()->toDateString(),
                 'penjelasan_singkat' => 'Penjelasan baru.',
             ])
             ->assertSessionHasErrors('tanggal_kegiatan');
