@@ -142,7 +142,7 @@ class RekapLaporanSemesterController extends Controller
     // Ganti seluruh method halaman() yang lama dengan ini
     public function halaman(Request $request): \Illuminate\View\View
     {
-        $request->mergeIfMissing(['tahun' => now()->year, 'semester' => now()->month <= 6 ? 1 : 2]);
+        $request->mergeIfMissing(['tahun' => now('Asia/Jakarta')->year, 'semester' => now('Asia/Jakarta')->month <= 6 ? 1 : 2]);
 
         $v = $request->validate([
             'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
@@ -175,7 +175,7 @@ class RekapLaporanSemesterController extends Controller
             ->whereNull('k.dihapus_pada')
             ->whereNull('pk.dihapus_pada')
             ->whereBetween('k.tanggal_selesai', $periode)
-            ->whereDate('k.tanggal_selesai', '<', now()->toDateString())
+            ->whereDate('k.tanggal_selesai', '<', now('Asia/Jakarta')->toDateString())
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('laporan_kegiatan as l')
                 ->whereColumn('l.id_kegiatan', 'k.id_kegiatan')
                 ->whereIn('l.status', $status))

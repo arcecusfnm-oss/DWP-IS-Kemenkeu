@@ -72,7 +72,7 @@ class PemeriksaanLaporanController extends Controller
             $data = DB::table('kegiatan as k')
                 ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
                 ->join('bidang as b', 'b.id_bidang', '=', 'pk.id_bidang')
-                ->whereDate('k.tanggal_selesai', '<', now()->toDateString())
+                ->whereDate('k.tanggal_selesai', '<', now('Asia/Jakarta')->toDateString())
                 ->whereNull('k.dihapus_pada')
                 ->whereNotExists(function ($query) {
                     $query->select(DB::raw(1))
