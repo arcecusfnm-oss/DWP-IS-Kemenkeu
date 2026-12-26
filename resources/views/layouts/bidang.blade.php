@@ -101,6 +101,13 @@
             'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
         ],
         [
+            'label' => 'Laporan Realisasi',
+            'icon' => 'file-check',
+            'href' => 'laporan-realisasi.index',
+            'route' => 'laporan-realisasi.index',
+            'disabled' => $namaPeran !== 'Anggota Bidang',
+        ],
+        [
             'label' => 'Laporan Bidang Lain',
             'icon' => 'list',
             'href' => 'laporan-kegiatan.bidang-lain',

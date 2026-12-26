@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -905,6 +905,9 @@ Route::get('/bendahara/anggaran-program-kerja/{id}/riwayat', [\App\Http\Controll
 
 // Tautan laporan kegiatan ke laporan realisasi bidang sendiri (US-152, B-085, T-096)
 
+Route::get('/laporan-realisasi', [\App\Http\Controllers\LaporanRealisasiController::class, 'halaman'])
+    ->middleware(['auth', 'role:Anggota Bidang', \App\Http\Middleware\NoCache::class])
+    ->name('laporan-realisasi.index');
 
 // B-084 / T-090: Laporan Realisasi
 Route::middleware(['auth'])->group(function () {

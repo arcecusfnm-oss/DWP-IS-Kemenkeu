@@ -135,6 +135,9 @@
         </div>
 
         {{-- Dokumentasi --}}
+        {{-- T-097: tautan laporan realisasi --}}
+        <div class="akun-field" id="lkRealisasiUbah"></div>
+
         <div class="akun-field">
             <div class="lk-label-baris">
                 <label for="inputFoto">Dokumentasi</label>
@@ -172,6 +175,7 @@
     </form>
     </div>
 </div>
+    @include('laporan-kegiatan._tautan-realisasi')
 @endsection
 
 @push('styles')
@@ -451,4 +455,9 @@
         perbaruiJumlahFoto();
     }
 </script>
+@endpush
+@push('scripts')
+    <script>
+        document.getElementById('lkRealisasiUbah').append(kotakTautanRealisasi({{ (int) $laporan->id_laporan_kegiatan }}, { diFormulir: true }));
+    </script>
 @endpush
