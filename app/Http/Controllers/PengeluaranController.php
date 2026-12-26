@@ -25,6 +25,10 @@ class PengeluaranController extends Controller
 
     public function index(Request $request)
     {
+        if (! is_string($request->query("cari"))) {
+            $request->query->remove("cari");
+        }
+
         try {
             $pengeluaran = DB::table('transaksi_keuangan as t')
                 ->join('rekening as r', 'r.id_rekening', '=', 't.id_rekening')

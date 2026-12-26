@@ -27,6 +27,10 @@ class PemasukanController extends Controller
      */
     public function index(Request $request)
     {
+        if (! is_string($request->query("cari"))) {
+            $request->query->remove("cari");
+        }
+
         try {
             $pemasukan = DB::table('transaksi_keuangan')
                 ->join('rekening', 'rekening.id_rekening', '=', 'transaksi_keuangan.id_rekening')
