@@ -233,4 +233,73 @@ class AksesArsipTest extends TestCase
             \Illuminate\Support\Carbon::setTestNow();
         }
     }
+
+    public function test_admin_dapat_membuka_arsip_dalam_mode_baca(): void
+    {
+        $admin = $this->buatPenggunaDenganPeran('Admin', 'admin_buka_arsip');
+        $idProgram = $this->insertProgramKerja([
+            'nama_program' => 'Proker Terarsip T085',
+            'diarsipkan_pada' => now(),
+        ]);
+        $this->insertLaporan($this->insertKegiatan($idProgram), [
+            'judul_kegiatan' => 'Laporan Terarsip T085',
+            'diarsipkan_pada' => now(),
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.arsip-data.index'))
+            ->assertOk()
+            ->assertSee('Mode baca')
+            ->assertSee('Proker Terarsip T085')
+            ->assertSee('Laporan Terarsip T085');
+    }
+
+    public function test_arsip_kosong_menampilkan_pesan(): void
+    {
+        $admin = $this->buatPenggunaDenganPeran('Admin', 'admin_lihat_kosong');
+
+        $this->actingAs($admin)->get(route('admin.arsip-data.index'))
+            ->assertOk()
+            ->assertSee('Belum ada data yang diarsipkan.');
+    }
+
+    public function test_peran_selain_admin_tidak_dapat_membuka_daftar_maupun_detail(): void
+    {
+        $idProgram = $this->insertProgramKerja(['diarsipkan_pada' => now()]);
+        $idLaporan = $this->insertLaporan($this->insertKegiatan($idProgram), ['diarsipkan_pada' => now()]);
+        $alamat = [
+            route('admin.arsip-data.index'),
+            route('admin.arsip-data.detail', ['jenis' => 'program-kerja', 'id' => $idProgram]),
+            route('admin.arsip-data.detail', ['jenis' => 'laporan-kegiatan', 'id' => $idLaporan]),
+        ];
+        $peran = ['Sekretariat', 'Bendahara', 'Penasihat', 'Pimpinan Bidang', 'Anggota Bidang'];
+
+        foreach ($peran as $i => $namaPeran) {
+            $this->actingAs($this->buatPenggunaDenganPeran($namaPeran, "tolak_arsip_{$i}"));
+
+            foreach ($alamat as $url) {
+                $this->get($url)->assertForbidden()->assertSee('Akses ditolak');
+            }
+        }
+    }
+
+    public function test_tamu_diarahkan_ke_halaman_masuk_saat_membuka_arsip(): void
+    {
+        $idProgram = $this->insertProgramKerja(['diarsipkan_pada' => now()]);
+
+        $this->get(route('admin.arsip-data.index'))->assertRedirect(route('login'));
+        $this->get(route('admin.arsip-data.detail', ['jenis' => 'program-kerja', 'id' => $idProgram]))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_id_yang_tidak_ada_atau_belum_diarsipkan_tidak_ditemukan(): void
+    {
+        $admin = $this->buatPenggunaDenganPeran('Admin', 'admin_id_arsip');
+        $idAktif = $this->insertProgramKerja();
+        $this->actingAs($admin);
+
+        foreach ([$idAktif, 999999] as $id) {
+            $this->get(route('admin.arsip-data.detail', ['jenis' => 'program-kerja', 'id' => $id]))
+                ->assertNotFound();
+        }
+    }
 }
