@@ -39,6 +39,29 @@ class LaporanRealisasiController extends Controller
             && (int) $user->id_bidang === (int) $laporan->id_bidang;
     }
 
+    // T-091: halaman formulir dan daftar (Anggota Bidang)
+    public function halaman()
+    {
+        $user = $this->pengguna();
+        abort_unless($user && $user->id_bidang, 403, 'Akses ditolak');
+
+        $daftar = DB::table('laporan_realisasi as lr')
+            ->leftJoin('pengguna as p', 'p.id_pengguna', '=', 'lr.dibuat_oleh')
+            ->where('lr.id_bidang', $user->id_bidang)
+            ->select('lr.*', 'p.nama_lengkap as pengisi')
+            ->selectSub(DB::table('dokumentasi_realisasi as d')
+                ->selectRaw('count(*)')
+                ->whereColumn('d.id_laporan_realisasi', 'lr.id_laporan_realisasi'), 'jumlah_foto')
+            ->orderByDesc('lr.tanggal')
+            ->get();
+
+        return view('laporan-kegiatan.realisasi', [
+            'daftar' => $daftar,
+            'namaBidang' => DB::table('bidang')->where('id_bidang', $user->id_bidang)->value('nama_bidang'),
+            'templat' => DB::table('template_laporan')->orderBy('id_template_laporan')->first(),
+        ]);
+    }
+
     public function index(Request $request)
     {
         $user = $this->pengguna();

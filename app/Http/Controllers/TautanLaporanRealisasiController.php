@@ -135,7 +135,10 @@ class TautanLaporanRealisasiController extends Controller
     {
         return $id === null ? null : DB::table('laporan_realisasi')
             ->where('id_laporan_realisasi', $id)
-            ->first(['id_laporan_realisasi', 'judul_kegiatan', 'tanggal', 'penjelasan_singkat', 'status']);
+            ->select('id_laporan_realisasi', 'judul_kegiatan', 'tanggal', 'penjelasan_singkat', 'status')
+            ->selectSub(DB::table('dokumentasi_realisasi')->selectRaw('count(*)')
+                ->whereColumn('dokumentasi_realisasi.id_laporan_realisasi', 'laporan_realisasi.id_laporan_realisasi'), 'jumlah_foto')
+            ->first();
     }
 
     private function idBidangAkun(): ?int
