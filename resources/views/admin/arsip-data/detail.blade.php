@@ -2,30 +2,27 @@
 
 @section('title', $judul)
 
+@include('admin.arsip-data._gaya')
+
 @section('content')
-<div class="content akun-page">
-    <div class="bidang-header-card">
-        <div class="bidang-header">
-            <div>
-                <h1>{{ $judul }}</h1>
-                <p>Informasi data arsip dalam mode baca.</p>
-            </div>
-            <a class="skb-pindah" href="{{ route('admin.arsip-data.index') }}">
-                Kembali ke Daftar Arsip
-            </a>
+<div class="content ars">
+    <div class="ars-kartu ars-kepala">
+        <div>
+            <h1>{{ $judul }}</h1>
+            <p>Informasi data arsip dalam mode baca.</p>
         </div>
+        <a class="ars-tombol" href="{{ route('admin.arsip-data.index') }}">Kembali ke Daftar Arsip</a>
     </div>
 
-    <section class="bidang-header-card" style="margin-top: 20px;">
-        <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
+    <section class="ars-kartu">
+        <dl>
             @foreach ($data->getAttributes() as $kolom => $nilai)
-                <div style="padding:12px;border:1px solid #eee;border-radius:8px;">
-                    <dt style="font-weight:600;margin-bottom:6px;">
-                        {{ str($kolom)->replace('_', ' ')->title() }}
-                    </dt>
-                    <dd style="margin:0;overflow-wrap:anywhere;">
-                        {{ $nilai ?? '-' }}
-                    </dd>
+                {{-- ID dan kolom teknis tidak ditampilkan --}}
+                @continue(str_starts_with($kolom, 'id_') || str_ends_with($kolom, '_id') || str_ends_with($kolom, '_oleh')
+                    || in_array($kolom, ['created_at', 'updated_at', 'dihapus_pada']))
+                <div>
+                    <dt>{{ str($kolom)->replace('_', ' ')->title() }}</dt>
+                    <dd>{{ $nilai ?? '-' }}</dd>
                 </div>
             @endforeach
         </dl>

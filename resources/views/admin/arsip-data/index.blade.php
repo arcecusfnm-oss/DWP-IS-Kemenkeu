@@ -2,92 +2,63 @@
 
 @section('title', 'Daftar Arsip Data')
 
+@include('admin.arsip-data._gaya')
+
 @section('content')
-<div class="content akun-page">
-    <div class="bidang-header-card">
-        <div class="bidang-header">
-            <div>
-                <h1>Daftar Arsip Data</h1>
-                <p>Daftar program kerja dan laporan kegiatan yang telah diarsipkan.</p>
-            </div>
-            <a class="skb-pindah" href="{{ route('admin.arsip-data-lama.index') }}">
-                Kembali ke Pengarsipan
-            </a>
+@php
+    $cari = is_string(request('cari')) ? trim(request('cari')) : '';
+    $saring = fn ($data, $kolom) => $cari === '' ? $data
+        : $data->filter(fn ($d) => mb_stripos((string) $d->{$kolom}, $cari) !== false);
+    $tgl = fn ($t) => $t ? \Carbon\Carbon::parse($t)->locale('id')->translatedFormat('d M Y') : '-';
+    $kelompok = [
+        ['judul' => 'Arsip Program Kerja', 'jenis' => 'program-kerja', 'nama' => 'Nama Program', 'kolom' => 'nama_program',
+            'tanggal' => 'tanggal_mulai', 'data' => $saring($programKerja, 'nama_program')],
+        ['judul' => 'Arsip Laporan Kegiatan', 'jenis' => 'laporan-kegiatan', 'nama' => 'Judul Kegiatan', 'kolom' => 'judul_kegiatan',
+            'tanggal' => 'tanggal_kegiatan', 'data' => $saring($laporanKegiatan, 'judul_kegiatan')],
+    ];
+@endphp
+<div class="content ars">
+    <div class="ars-kartu ars-kepala">
+        <div>
+            <h1>Daftar Arsip Data</h1>
+            <p>Program kerja dan laporan kegiatan yang telah diarsipkan (hanya baca).</p>
         </div>
+        <a class="ars-tombol" href="{{ route('admin.arsip-data-lama.index') }}">Kembali ke Pengarsipan</a>
     </div>
 
-    <section class="bidang-header-card" style="margin-top: 20px;">
-        <h2>Arsip Program Kerja</h2>
-        <p>Total: {{ $programKerja->count() }} data</p>
+    <form class="ars-kartu ars-cari" method="GET" action="{{ route('admin.arsip-data.index') }}">
+        <input type="search" name="cari" value="{{ $cari }}" maxlength="100" placeholder="Cari nama program atau judul laporan..." aria-label="Cari arsip">
+        <button type="submit" class="ars-tombol">Cari</button>
+        @if ($cari !== '')
+            <a class="ars-tombol" href="{{ route('admin.arsip-data.index') }}">Atur Ulang</a>
+        @endif
+    </form>
 
-        <div style="overflow-x:auto;">
-            <table class="table">
+    @foreach ($kelompok as $g)
+        <section class="ars-kartu">
+            <div class="ars-judul">
+                <h2>{{ $g['judul'] }}</h2>
+                <p>Total: {{ $g['data']->count() }} data</p>
+            </div>
+            <table>
                 <thead>
-                    <tr>
-                        <th>Nama Program</th>
-                        <th>Tanggal Mulai</th>
-                        <th>Tanggal Selesai</th>
-                        <th>Status</th>
-                        <th>Diarsipkan Pada</th>
-                        <th>Aksi</th>
-                    </tr>
+                    <tr><th>{{ $g['nama'] }}</th><th>Tanggal</th><th>Status</th><th>Diarsipkan Pada</th><th>Aksi</th></tr>
                 </thead>
                 <tbody>
-                @forelse ($programKerja as $item)
-                    <tr>
-                        <td>{{ $item->nama_program ?? '-' }}</td>
-                        <td>{{ $item->tanggal_mulai ?? '-' }}</td>
-                        <td>{{ $item->tanggal_selesai ?? '-' }}</td>
-                        <td>{{ $item->status ?? '-' }}</td>
-                        <td>{{ $item->diarsipkan_pada?->format('d-m-Y H:i') ?? '-' }}</td>
-                        <td>
-                            <a href="{{ route('admin.arsip-data.detail', ['jenis' => 'program-kerja', 'id' => $item->getKey()]) }}">
-                                Lihat Detail
-                            </a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6">Belum ada program kerja yang diarsipkan.</td></tr>
-                @endforelse
+                    @forelse ($g['data'] as $item)
+                        <tr>
+                            <td data-label="{{ $g['nama'] }}">{{ $item->{$g['kolom']} ?? '-' }}</td>
+                            <td data-label="Tanggal">{{ $tgl($item->{$g['tanggal']}) }}</td>
+                            <td data-label="Status"><span class="ars-pil">{{ $item->status ?? '-' }}</span></td>
+                            <td data-label="Diarsipkan">{{ $tgl($item->diarsipkan_pada) }}</td>
+                            <td><a href="{{ route('admin.arsip-data.detail', ['jenis' => $g['jenis'], 'id' => $item->getKey()]) }}">Lihat Detail</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="ars-kosong">{{ $cari !== '' ? 'Data tidak ditemukan.' : 'Belum ada data yang diarsipkan.' }}</td></tr>
+                    @endforelse
                 </tbody>
             </table>
-        </div>
-    </section>
-
-    <section class="bidang-header-card" style="margin-top: 20px;">
-        <h2>Arsip Laporan Kegiatan</h2>
-        <p>Total: {{ $laporanKegiatan->count() }} data</p>
-
-        <div style="overflow-x:auto;">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Judul Kegiatan</th>
-                        <th>Tanggal Kegiatan</th>
-                        <th>Status</th>
-                        <th>Diarsipkan Pada</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse ($laporanKegiatan as $item)
-                    <tr>
-                        <td>{{ $item->judul_kegiatan ?? '-' }}</td>
-                        <td>{{ $item->tanggal_kegiatan ?? '-' }}</td>
-                        <td>{{ $item->status ?? '-' }}</td>
-                        <td>{{ $item->diarsipkan_pada?->format('d-m-Y H:i') ?? '-' }}</td>
-                        <td>
-                            <a href="{{ route('admin.arsip-data.detail', ['jenis' => 'laporan-kegiatan', 'id' => $item->getKey()]) }}">
-                                Lihat Detail
-                            </a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5">Belum ada laporan kegiatan yang diarsipkan.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+        </section>
+    @endforeach
 </div>
 @endsection
