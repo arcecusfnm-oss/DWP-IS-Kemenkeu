@@ -34,6 +34,8 @@
     .ntf-kosong { padding: 44px 20px; color: var(--coklat); font-size: 13px; text-align: center; }
     .ntf-kosong svg { display: block; width: 44px; height: 44px; margin: 0 auto 14px; padding: 11px; border-radius: 50%; background: #f6f2f0; }
     .ntf-lagi { display: block; width: 100%; }
+    .ntf-lihat-semua { display: block; padding: 10px 14px; border-top: 1px solid #f1dfd5; color: var(--coklat); text-align: center; text-decoration: none; font-size: 12px; font-weight: 700; }
+    .ntf-lihat-semua:hover { background: #fff4ed; text-decoration: underline; }
     @media (max-width: 600px) { .ntf-panel { position: fixed; top: 84px; left: 8px; right: 8px; width: auto; } }
 </style>
 
@@ -52,6 +54,7 @@
             <button type="button" data-status="belum-dibaca" aria-pressed="true">Belum Dibaca</button>
             <button type="button" data-status="sudah-dibaca" aria-pressed="false">Sudah Dibaca</button>
         </div>
+        <a class="ntf-lihat-semua" href="{{ route('notifikasi.halaman') }}">Lihat Semua Notifikasi</a>
         <div class="ntf-isi">
             <div id="ntfDaftar"></div>
             <div class="ntf-kosong" id="ntfKosong" hidden>

@@ -146,6 +146,72 @@
                     @enderror
                 </div>
 
+                @if (!$isPemasukan)
+                    <div class="akun-field {{ $errors->has('id_program_kerja') ? 'has-error' : '' }}">
+                        <label for="id_program_kerja">Program Kerja <span class="pemasukan-opsional">(Opsional)</span></label>
+                        <div class="akun-input">
+                            <select id="id_program_kerja" name="id_program_kerja"
+                                    aria-invalid="{{ $errors->has('id_program_kerja') ? 'true' : 'false' }}">
+                                <option value="">Pilih Program Kerja (jika ada)</option>
+                                @foreach ($daftarProgramKerja as $program)
+                                    <option value="{{ $program->id_program_kerja }}"
+                                            data-bidang="{{ $program->id_bidang }}"
+                                        {{ (string) old('id_program_kerja', $transaksi->id_program_kerja) === (string) $program->id_program_kerja ? 'selected' : '' }}>
+                                        {{ $program->nama_program }} - {{ $program->nama_bidang }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('id_program_kerja')
+                            <p class="akun-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const programSelect = document.getElementById('id_program_kerja');
+                            const bidangSelect = document.getElementById('id_bidang');
+
+                            if (!programSelect || !bidangSelect) return;
+
+                            function sesuaikanBidang() {
+                                const option = programSelect.options[programSelect.selectedIndex];
+
+                                if (programSelect.value && option.dataset.bidang) {
+                                    bidangSelect.value = option.dataset.bidang;
+                                    bidangSelect.disabled = true;
+                                } else {
+                                    bidangSelect.disabled = false;
+                                }
+                            }
+
+                            programSelect.addEventListener('change', sesuaikanBidang);
+                            sesuaikanBidang();
+                        });
+                    </script>
+                @endif
+
+                @if (!$isPemasukan)
+                    <div class="akun-field {{ $errors->has('id_vendor') ? 'has-error' : '' }}">
+                        <label for="id_vendor">Vendor <span class="pemasukan-opsional">(Opsional)</span></label>
+                        <div class="akun-input">
+                            <select id="id_vendor" name="id_vendor"
+                                    aria-invalid="{{ $errors->has('id_vendor') ? 'true' : 'false' }}">
+                                <option value="">Pilih Vendor (jika ada)</option>
+                                @foreach ($daftarVendor as $vendor)
+                                    <option value="{{ $vendor->id_vendor }}"
+                                        {{ (string) old('id_vendor', $transaksi->id_vendor) === (string) $vendor->id_vendor ? 'selected' : '' }}>
+                                        {{ $vendor->nama_vendor }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('id_vendor')
+                            <p class="akun-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+
                 <div class="akun-field {{ $errors->has('id_kategori_keuangan') ? 'has-error' : '' }}">
                     <label for="id_kategori_keuangan">
                         Kategori {{ $jenisLabel }} <span class="pemasukan-opsional">(Opsional)</span>

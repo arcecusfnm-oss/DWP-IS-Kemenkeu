@@ -33,6 +33,8 @@ class UbahTransaksiKeuanganController extends Controller
         'nominal',
         'keterangan',
         'id_bidang',
+        'id_vendor',
+        'id_program_kerja',
         'id_kategori_keuangan',
         'nomor_nota',
         'status_pembayaran',
@@ -54,6 +56,8 @@ class UbahTransaksiKeuanganController extends Controller
                 'nominal',
                 'keterangan',
                 'id_bidang',
+                'id_vendor',
+                'id_program_kerja',
                 'id_kategori_keuangan',
                 'nomor_nota',
                 'status_pembayaran',
@@ -84,11 +88,31 @@ class UbahTransaksiKeuanganController extends Controller
                 ->orderBy('nama_bidang')
                 ->get(['id_bidang', 'nama_bidang']);
 
+            $daftarVendor = $transaksi->jenis === 'keluar'
+                ? DB::table('vendor')
+                    ->orderBy('nama_vendor')
+                    ->get(['id_vendor', 'nama_vendor'])
+                : collect();
+
             $daftarKategori = DB::table('kategori_keuangan')
                 ->where('aktif', true)
                 ->whereIn('jenis', [$transaksi->jenis, 'keduanya'])
                 ->orderBy('id_kategori_keuangan')
                 ->get(['id_kategori_keuangan', 'nama_kategori']);
+
+            $daftarProgramKerja = $transaksi->jenis === 'keluar'
+                ? DB::table('program_kerja')
+                    ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
+                    ->whereNull('program_kerja.dihapus_pada')
+                    ->whereNull('program_kerja.diarsipkan_pada')
+                    ->orderBy('program_kerja.nama_program')
+                    ->get([
+                        'program_kerja.id_program_kerja',
+                        'program_kerja.id_bidang',
+                        'program_kerja.nama_program',
+                        'bidang.nama_bidang',
+                    ])
+                : collect();
         } catch (QueryException $e) {
             Log::error('Gagal memuat pilihan formulir edit transaksi', [
                 'pelaku_id'             => Auth::id(),
@@ -105,6 +129,8 @@ class UbahTransaksiKeuanganController extends Controller
             'daftarRekening' => $daftarRekening,
             'daftarBidang'   => $daftarBidang,
             'daftarKategori' => $daftarKategori,
+            'daftarProgramKerja' => $daftarProgramKerja,
+            'daftarVendor' => $daftarVendor,
         ]);
     }
 
@@ -126,6 +152,37 @@ class UbahTransaksiKeuanganController extends Controller
 
         $data = $request->validate($this->aturan($transaksi->jenis), $this->pesan());
 
+        $idProgramKerja = null;
+
+        if ($transaksi->jenis === 'keluar') {
+            $idProgramKerja = $data['id_program_kerja'] ?? null;
+
+            if ($idProgramKerja !== null) {
+                $programKerja = DB::table('program_kerja')
+                    ->where('id_program_kerja', $idProgramKerja)
+                    ->whereNull('dihapus_pada')
+                    ->whereNull('diarsipkan_pada')
+                    ->first(['id_bidang']);
+
+                if (! $programKerja) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'id_program_kerja' => 'Program Kerja tidak tersedia.',
+                    ]);
+                }
+
+                if (
+                    isset($data['id_bidang'])
+                    && (int) $data['id_bidang'] !== (int) $programKerja->id_bidang
+                ) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'id_program_kerja' => 'Bidang yang dipilih tidak sesuai dengan Program Kerja.',
+                    ]);
+                }
+
+                $data['id_bidang'] = (int) $programKerja->id_bidang;
+            }
+        }
+
         $baru = [
             'tanggal'              => $data['tanggal'],
             'id_rekening'          => (int) $data['id_rekening'],
@@ -133,6 +190,8 @@ class UbahTransaksiKeuanganController extends Controller
             'nominal'              => (string) $data['nominal'],
             'keterangan'           => trim($data['keterangan']),
             'id_bidang'            => isset($data['id_bidang']) ? (int) $data['id_bidang'] : null,
+            'id_vendor'             => $transaksi->jenis === 'keluar' && isset($data['id_vendor']) ? (int) $data['id_vendor'] : null,
+            'id_program_kerja'     => $idProgramKerja,
             'id_kategori_keuangan' => isset($data['id_kategori_keuangan']) ? (int) $data['id_kategori_keuangan'] : null,
             'nomor_nota'           => isset($data['nomor_nota']) && trim($data['nomor_nota']) !== ''
                 ? trim($data['nomor_nota'])
@@ -238,7 +297,22 @@ class UbahTransaksiKeuanganController extends Controller
             'nomor_nota' => ['nullable', 'string', 'max:100'],
         ] + ($jenis === 'masuk'
             ? ['status_pembayaran' => ['bail', 'required', 'in:lunas,belum_lunas']]
-            : []);
+            : [
+                'id_vendor' => [
+                    'bail',
+                    'nullable',
+                    'integer',
+                    Rule::exists('vendor', 'id_vendor'),
+                ],
+                'id_program_kerja' => [
+                    'bail',
+                    'nullable',
+                    'integer',
+                    Rule::exists('program_kerja', 'id_program_kerja')
+                        ->whereNull('dihapus_pada')
+                        ->whereNull('diarsipkan_pada'),
+                ],
+            ]);
     }
 
     private function pesan(): array
@@ -258,6 +332,10 @@ class UbahTransaksiKeuanganController extends Controller
             'keterangan.max'                => 'Keterangan maksimal 2000 karakter.',
             'id_bidang.integer'             => 'Bidang tidak tersedia.',
             'id_bidang.exists'              => 'Bidang tidak tersedia.',
+            'id_vendor.integer'              => 'Vendor tidak tersedia.',
+            'id_vendor.exists'               => 'Vendor tidak tersedia.',
+            'id_program_kerja.integer'       => 'Program Kerja tidak tersedia.',
+            'id_program_kerja.exists'        => 'Program Kerja tidak tersedia atau sudah tidak aktif.',
             'id_kategori_keuangan.integer'  => 'Kategori tidak tersedia.',
             'id_kategori_keuangan.exists'   => 'Kategori tidak tersedia.',
             'nomor_nota.max'                => 'Nomor nota maksimal 100 karakter.',
@@ -283,7 +361,7 @@ class UbahTransaksiKeuanganController extends Controller
             $sama = match ($kolom) {
                 'nominal' => $this->normalNominal($nilaiLama) === $this->normalNominal($nilaiBaru),
                 'tanggal' => substr((string) $nilaiLama, 0, 10) === (string) $nilaiBaru,
-                'id_rekening', 'id_bidang', 'id_kategori_keuangan'
+                'id_rekening', 'id_bidang', 'id_vendor', 'id_program_kerja', 'id_kategori_keuangan'
                           => ($nilaiLama === null ? null : (int) $nilaiLama) === $nilaiBaru,
                 default   => $nilaiLama === $nilaiBaru,
             };

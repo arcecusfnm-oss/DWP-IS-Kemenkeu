@@ -108,6 +108,49 @@
                     @enderror
                 </div>
 
+                <div class="akun-field {{ $errors->has('id_program_kerja') ? 'has-error' : '' }}">
+                    <label for="id_program_kerja">Program Kerja <span class="pengeluaran-opsional">(Opsional)</span></label>
+                    <div class="akun-input">
+                        <select id="id_program_kerja" name="id_program_kerja"
+                                aria-invalid="{{ $errors->has('id_program_kerja') ? 'true' : 'false' }}">
+                            <option value="">Pilih Program Kerja (jika ada)</option>
+                            @foreach ($daftarProgramKerja as $program)
+                                <option value="{{ $program->id_program_kerja }}"
+                                        data-bidang="{{ $program->id_bidang }}"
+                                    {{ (string) old('id_program_kerja') === (string) $program->id_program_kerja ? 'selected' : '' }}>
+                                    {{ $program->nama_program }} - {{ $program->nama_bidang }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @error('id_program_kerja')
+                        <p class="akun-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const programSelect = document.getElementById('id_program_kerja');
+                        const bidangSelect = document.getElementById('id_bidang');
+
+                        if (!programSelect || !bidangSelect) return;
+
+                        function sesuaikanBidang() {
+                            const option = programSelect.options[programSelect.selectedIndex];
+
+                            if (programSelect.value && option.dataset.bidang) {
+                                bidangSelect.value = option.dataset.bidang;
+                                bidangSelect.disabled = true;
+                            } else {
+                                bidangSelect.disabled = false;
+                            }
+                        }
+
+                        programSelect.addEventListener('change', sesuaikanBidang);
+                        sesuaikanBidang();
+                    });
+                </script>
+
                 <div class="akun-field {{ $errors->has('id_kategori_keuangan') ? 'has-error' : '' }}">
                     <label for="id_kategori_keuangan">Kategori Pengeluaran <span class="pengeluaran-opsional">(Opsional)</span></label>
                     <div class="akun-input">

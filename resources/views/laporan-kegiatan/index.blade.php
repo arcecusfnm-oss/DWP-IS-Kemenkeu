@@ -323,6 +323,26 @@
     .lk-btn-detail:hover { background: #fbe3d5; }
     .lk-btn-detail svg { width: 15px; height: 15px; flex-shrink: 0; }
 
+    .lk-btn-unduh {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        background: #526b8a;
+        border: 1px solid #526b8a;
+        border-radius: 8px;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .15s;
+    }
+    .lk-btn-unduh:hover { background: #405572; }
+    .lk-btn-unduh svg { width: 14px; height: 14px; flex-shrink: 0; }
+
     .lk-btn-kirim-tabel {
         display: inline-flex;
         align-items: center;
@@ -953,6 +973,14 @@
                 btnDetail.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Detail</span>`;
                 btnDetail.addEventListener('click', () => bukaDetail(l.id_laporan_kegiatan));
                 aksiGrup.append(btnDetail);
+
+                const btnUnduh = document.createElement('a');
+                btnUnduh.className = 'lk-btn-unduh';
+                btnUnduh.href = `${form.dataset.daftar}/${encodeURIComponent(l.id_laporan_kegiatan)}/pdf`;
+                btnUnduh.setAttribute('download', `laporan-kegiatan-${l.id_laporan_kegiatan}.pdf`);
+                btnUnduh.setAttribute('aria-label', `Unduh PDF laporan ${l.judul_kegiatan || l.id_laporan_kegiatan}`);
+                btnUnduh.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Unduh PDF</span>`;
+                aksiGrup.append(btnUnduh);
 
                 if (isDraf || l.status === 'Dikembalikan') {
                     const btnKirim = document.createElement('button');
