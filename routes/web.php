@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -824,6 +824,11 @@ Route::get('/laporan-kegiatan/rekap-semester/pdf', [\App\Http\Controllers\RekapL
 Route::get('/api/laporan-kegiatan/rekap-semester', [\App\Http\Controllers\RekapLaporanSemesterController::class, 'rekapSemester'])
     ->middleware(['auth', 'role:Penasihat,Admin', \App\Http\Middleware\NoCache::class])
     ->name('api.laporan-kegiatan.rekap-semester');
+
+Route::get('/laporan-kegiatan/rekap-semester', [\App\Http\Controllers\RekapLaporanSemesterController::class, 'halaman'])
+    ->middleware(['auth', 'role:Penasihat,Admin', \App\Http\Middleware\NoCache::class])
+    ->name('laporan-kegiatan.rekap-semester');
+
 // Arsipkan data program kerja & laporan berusia lebih dari 1 tahun oleh Admin (US-062, B-105, T-078)
 Route::post('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaController::class, 'arsipkan'])
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
