@@ -115,9 +115,7 @@
         </div>
 
         <div class="topbar-right">
-            <button class="icon-btn" type="button" aria-label="Notifikasi">
-                <x-icon name="bell" :size="24" />
-            </button>
+            <x-lonceng-notifikasi />
             <a href="{{ $profilUrl }}" class="profile">
                 <span class="avatar">
                     <x-icon name="user" :size="24" />
