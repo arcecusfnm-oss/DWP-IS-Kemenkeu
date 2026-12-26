@@ -21,6 +21,9 @@
         .ven-kolom [aria-invalid="true"] { border-color: #b3211b; }
         .ven-galat { margin-top: 6px; color: #b3211b; font-size: 13px; }
         .ven-aksi { grid-column: 1 / -1; }
+        .ven-aksi-tombol { display: flex; gap: 10px; flex-wrap: wrap; }
+        .ven-tabel .ven-tombol { min-height: 36px; padding: 0 12px; width: auto; }
+        .ven-edit-panel { margin-top: 16px; }
         .ven-tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
             border-radius: 8px; background: var(--utama, #f4b99a); color: var(--utama-teks, #3b2a25); font-size: 14px; font-weight: 600; }
         .ven-tombol:hover:not(:disabled) { background: var(--utama-hover, #eeab88); }
@@ -94,10 +97,49 @@
                     <tr>
                         <th scope="col">Nama vendor</th>
                         <th scope="col">Kontak</th>
+                        <th scope="col">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="venIsi"></tbody>
             </table>
+
+            <section class="ven-kartu ven-edit-panel" id="venEditPanel"
+                aria-labelledby="venEditJudul" hidden>
+                <h2 id="venEditJudul">Ubah Vendor</h2>
+                <p class="ven-sub">Perbarui nama atau kontak vendor yang dipilih.</p>
+
+                <div class="ven-pesan" id="venPesanEdit" role="status" tabindex="-1" hidden></div>
+
+                <form class="ven-form" id="venEditForm" novalidate>
+                    <div class="ven-kolom">
+                        <label for="venEditNama">Nama vendor</label>
+                        <input type="text" id="venEditNama" name="nama_vendor"
+                            maxlength="150" autocomplete="off"
+                            aria-describedby="venEditGalatNama">
+                        <p class="ven-galat" id="venEditGalatNama"
+                            data-galat-edit="nama_vendor" hidden></p>
+                    </div>
+
+                    <div class="ven-kolom">
+                        <label for="venEditKontak">Kontak</label>
+                        <input type="text" id="venEditKontak" name="kontak"
+                            maxlength="100" autocomplete="off"
+                            placeholder="Nomor telepon atau email"
+                            aria-describedby="venEditGalatKontak">
+                        <p class="ven-galat" id="venEditGalatKontak"
+                            data-galat-edit="kontak" hidden></p>
+                    </div>
+
+                    <div class="ven-aksi ven-aksi-tombol">
+                        <button type="submit" class="ven-tombol" id="venEditSimpan">
+                            Simpan Perubahan
+                        </button>
+                        <button type="button" class="ven-tombol" id="venEditBatal">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </section>
         </section>
     </div>
 @endsection
@@ -106,12 +148,16 @@
     <script>
         (() => {
             const URL_VENDOR = "{{ route('api.vendor.index', [], false) }}";
+            const URL_UPDATE = "{{ url('/api/vendor') }}";
             const URL_MASUK = "{{ route('login', [], false) }}";
             const TOKEN = "{{ csrf_token() }}";
             const KOLOM = { nama_vendor: 'Nama vendor wajib diisi.', kontak: 'Kontak wajib diisi.' };
 
             const el = (id) => document.getElementById(id);
             const form = el('venForm');
+            const formEdit = el('venEditForm');
+            let vendorAktif = null;
+
             const buat = (tag, teks) => {
                 const e = document.createElement(tag);
                 e.textContent = teks; // textContent: data tidak pernah menjadi HTML
@@ -146,9 +192,130 @@
                 const tr = document.createElement('tr');
                 const nama = buat('th', v.nama_vendor);
                 nama.scope = 'row';
-                tr.append(nama, buat('td', v.kontak));
+                const kontak = buat('td', v.kontak);
+                const kolomAksi = document.createElement('td');
+                const tombolEdit = buat('button', 'Edit');
+                tombolEdit.type = 'button';
+                tombolEdit.className = 'ven-tombol';
+                tombolEdit.addEventListener('click', () => bukaEdit(v));
+                kolomAksi.append(tombolEdit);
+
+                tr.append(nama, kontak, kolomAksi);
                 return tr;
             };
+
+            const galatEdit = (kolom, teks) => {
+                const p = formEdit.querySelector(`[data-galat-edit="${kolom}"]`);
+                p.hidden = !teks;
+                p.textContent = teks ?? '';
+                formEdit.elements[kolom].setAttribute('aria-invalid', teks ? 'true' : 'false');
+            };
+
+            const bersihkanEdit = () => {
+                ['nama_vendor', 'kontak'].forEach((k) => galatEdit(k, null));
+                pesan(el('venPesanEdit'), null);
+            };
+
+            const bukaEdit = (vendor) => {
+                vendorAktif = vendor.id_vendor;
+                formEdit.elements.nama_vendor.value = vendor.nama_vendor ?? '';
+                formEdit.elements.kontak.value = vendor.kontak ?? '';
+                bersihkanEdit();
+                el('venEditPanel').hidden = false;
+                el('venEditNama').focus();
+                el('venEditPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+
+            const tutupEdit = () => {
+                el('venEditPanel').hidden = true;
+                formEdit.reset();
+                bersihkanEdit();
+                vendorAktif = null;
+            };
+
+            el('venEditBatal').addEventListener('click', tutupEdit);
+
+            formEdit.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                if (vendorAktif === null || el('venEditSimpan').disabled) return;
+
+                bersihkanEdit();
+
+                const kolomWajib = {
+                    nama_vendor: 'Nama vendor wajib diisi.',
+                    kontak: 'Kontak wajib diisi.',
+                };
+
+                Object.entries(kolomWajib).forEach(([k, teks]) => {
+                    galatEdit(k, formEdit.elements[k].value.trim() ? null : teks);
+                });
+
+                const salah = formEdit.querySelector('[aria-invalid="true"]');
+                if (salah) {
+                    salah.focus();
+                    return;
+                }
+
+                el('venEditSimpan').disabled = true;
+                el('venEditSimpan').textContent = 'Menyimpan…';
+
+                try {
+                    const r = await fetch(
+                        `${URL_UPDATE}/${encodeURIComponent(vendorAktif)}`,
+                        {
+                            method: 'PUT',
+                            body: new FormData(formEdit),
+                            headers: {
+                                Accept: 'application/json',
+                                'X-CSRF-TOKEN': TOKEN,
+                            },
+                        }
+                    );
+
+                    const hasil = await r.json().catch(() => ({}));
+
+                    if (r.status === 422) {
+                        Object.keys(kolomWajib).forEach((k) => {
+                            galatEdit(k, hasil.errors?.[k]?.[0]);
+                        });
+
+                        formEdit.querySelector('[aria-invalid="true"]')?.focus();
+                    } else if (r.status === 401 || r.status === 419) {
+                        pesan(
+                            el('venPesanEdit'),
+                            'Sesi Anda sudah berakhir. Muat ulang halaman, lalu coba lagi.',
+                            'galat'
+                        );
+                        el('venPesanEdit').focus();
+                    } else if (!r.ok) {
+                        pesan(
+                            el('venPesanEdit'),
+                            hasil.pesan ?? 'Vendor belum bisa diperbarui. Silakan coba lagi.',
+                            'galat'
+                        );
+                        el('venPesanEdit').focus();
+                    } else {
+                        tutupEdit();
+                        await muat();
+                        pesan(
+                            el('venPesanDaftar'),
+                            hasil.pesan ?? 'Data vendor berhasil diperbarui.',
+                            'sukses'
+                        );
+                    }
+                } catch {
+                    pesan(
+                        el('venPesanEdit'),
+                        'Perubahan vendor belum bisa dikirim. Periksa koneksi, lalu coba lagi.',
+                        'galat'
+                    );
+                    el('venPesanEdit').focus();
+                } finally {
+                    el('venEditSimpan').disabled = false;
+                    el('venEditSimpan').textContent = 'Simpan Perubahan';
+                }
+            });
 
             const muat = async () => {
                 try {

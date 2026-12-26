@@ -103,6 +103,17 @@ class PengeluaranController extends Controller
                 ->orderBy('id_kategori_keuangan')->get(['id_kategori_keuangan', 'nama_kategori']),
             'daftarVendor'   => DB::table('vendor')
                 ->orderBy('nama_vendor')->get(['id_vendor', 'nama_vendor']),
+            'daftarProgramKerja' => DB::table('program_kerja')
+                ->join('bidang', 'bidang.id_bidang', '=', 'program_kerja.id_bidang')
+                ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('program_kerja.diarsipkan_pada')
+                ->orderBy('program_kerja.nama_program')
+                ->get([
+                    'program_kerja.id_program_kerja',
+                    'program_kerja.id_bidang',
+                    'program_kerja.nama_program',
+                    'bidang.nama_bidang',
+                ]),
             'idKategoriAwal' => $this->idKategoriAwal(),
         ];
 
@@ -130,6 +141,14 @@ class PengeluaranController extends Controller
                     ->whereIn('jenis', ['keluar', 'keduanya'])],
             'nomor_nota'  => ['nullable', 'string', 'max:100'],
             'id_vendor'   => ['bail', 'nullable', 'integer', Rule::exists('vendor', 'id_vendor')],
+            'id_program_kerja' => [
+                'bail',
+                'nullable',
+                'integer',
+                Rule::exists('program_kerja', 'id_program_kerja')
+                    ->whereNull('dihapus_pada')
+                    ->whereNull('diarsipkan_pada'),
+            ],
         ], [
             'tanggal.required'             => 'Tanggal wajib diisi.',
             'tanggal.date_format'          => 'Format tanggal tidak sah.',
@@ -150,7 +169,40 @@ class PengeluaranController extends Controller
             'nomor_nota.max'               => 'Nomor nota maksimal 100 karakter.',
             'id_vendor.integer'            => 'Vendor tidak tersedia.',
             'id_vendor.exists'             => 'Vendor tidak tersedia.',
+            'id_program_kerja.integer'      => 'Program Kerja tidak tersedia.',
+            'id_program_kerja.exists'       => 'Program Kerja tidak tersedia atau sudah tidak aktif.',
         ]);
+
+        $idProgramKerja = $data['id_program_kerja'] ?? null;
+
+        if ($idProgramKerja !== null) {
+            $programKerja = DB::table('program_kerja')
+                ->where('id_program_kerja', $idProgramKerja)
+                ->whereNull('dihapus_pada')
+                ->whereNull('diarsipkan_pada')
+                ->first(['id_bidang']);
+
+            if (! $programKerja) {
+                return $request->expectsJson()
+                    ? response()->json(['pesan' => 'Program Kerja tidak tersedia.'], 422)
+                    : redirect()->back()->withInput()->withErrors([
+                        'id_program_kerja' => 'Program Kerja tidak tersedia.',
+                    ]);
+            }
+
+            if (
+                isset($data['id_bidang'])
+                && (int) $data['id_bidang'] !== (int) $programKerja->id_bidang
+            ) {
+                return $request->expectsJson()
+                    ? response()->json(['pesan' => 'Bidang harus sesuai dengan Program Kerja.'], 422)
+                    : redirect()->back()->withInput()->withErrors([
+                        'id_program_kerja' => 'Bidang yang dipilih tidak sesuai dengan Program Kerja.',
+                    ]);
+            }
+
+            $data['id_bidang'] = (int) $programKerja->id_bidang;
+        }
 
         try {
             $idTransaksi = DB::table('transaksi_keuangan')->insertGetId([
@@ -161,6 +213,7 @@ class PengeluaranController extends Controller
                 'nominal'              => $data['nominal'],
                 'status_pembayaran'    => null,
                 'id_bidang'            => isset($data['id_bidang']) ? (int) $data['id_bidang'] : null,
+                'id_program_kerja'     => $idProgramKerja,
                 'id_kategori_keuangan' => isset($data['id_kategori_keuangan']) ? (int) $data['id_kategori_keuangan'] : null,
                 'nomor_nota'           => trim((string) ($data['nomor_nota'] ?? '')) ?: null,
                 'id_vendor'            => isset($data['id_vendor']) ? (int) $data['id_vendor'] : null,

@@ -19,7 +19,7 @@
         <input type="hidden" name="tab" value="{{ $tab }}">
         <label>Tahun
             <select name="tahun" onchange="this.form.submit()">
-                @foreach (range(now()->year, now()->year - 4) as $t)
+                @foreach (range(2100, 2000) as $t)
                     <option value="{{ $t }}" @selected($t === $tahun)>{{ $t }}</option>
                 @endforeach
             </select>
@@ -39,11 +39,18 @@
             </select>
         </label>
         @if ($laporan->isNotEmpty())
-            <a class="rk-pdf" href="{{ route('laporan-kegiatan.rekap-semester.pdf', ['tahun' => $tahun, 'semester' => $semester]) }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M3 7v12a2 2 0 0 0 2 2h12M9 13V8h1.5a1.5 1.5 0 0 1 0 3H9M15 13V8h3M15 10.500h2"/></svg> Unduh PDF</a>
+            <button type="button" class="rk-pdf" id="rk-pdf-download"
+                data-url="{{ route('laporan-kegiatan.rekap-semester.pdf', ['tahun' => $tahun, 'semester' => $semester]) }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M3 7v12a2 2 0 0 0 2 2h12M9 13V8h1.5a1.5 1.5 0 0 1 0 3H9M15 13V8h3M15 10.500h2"/></svg>
+                <span class="rk-pdf-label">Unduh PDF</span>
+                <span class="rk-spinner" aria-hidden="true"></span>
+            </button>
         @else
             <span class="rk-pdf mati" aria-disabled="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M3 7v12a2 2 0 0 0 2 2h12M9 13V8h1.5a1.5 1.5 0 0 1 0 3H9M15 13V8h3M15 10.500h2"/></svg> Unduh PDF</span>
         @endif
     </form>
+
+    <p id="rk-pdf-status" class="rk-pdf-status" role="status" aria-live="polite" hidden></p>
 
     <div class="rk-ringkas">
         <div class="rk-kartu rk-stat ">
@@ -81,10 +88,10 @@
                         @foreach ($grup as $r)
                             <tr>
                                 <td class="no">{{ $no++ }}</td>
-                                <td><strong>{{ $r->nama_kegiatan }}</strong></td>
-                                <td>{{ $r->nama_program }}</td>
-                                <td>{{ \Carbon\Carbon::parse($r->tanggal)->locale('id')->translatedFormat('d M Y') }}</td>
-                                <td><span class="rk-status">{{ $r->status }}</span></td>
+                                <td data-label="Nama Kegiatan"><strong>{{ $r->nama_kegiatan }}</strong></td>
+                                <td data-label="Program Kerja">{{ $r->nama_program }}</td>
+                                <td data-label="Tanggal">{{ \Carbon\Carbon::parse($r->tanggal)->locale('id')->translatedFormat('d M Y') }}</td>
+                                <td data-label="Status"><span class="rk-status">{{ $r->status }}</span></td>
                             </tr>
                         @endforeach
                         <tr class="sub"><td colspan="5">Subtotal {{ $nama }}: {{ $grup->count() }} Kegiatan</td></tr>
@@ -106,6 +113,35 @@
     .rk-filter select { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 1px solid #F0D6C6; border-radius: 10px; background: #fff; font: inherit; }
     .rk-pdf { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 1px solid #8C3B14; border-radius: 10px; color: #8C3B14; font-weight: 600; text-decoration: none; }
     .rk-pdf.mati { opacity: .45; }
+    button.rk-pdf {
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+    }
+    button.rk-pdf:disabled {
+        opacity: .65;
+        cursor: wait;
+    }
+    .rk-spinner {
+        display: none;
+        width: 15px;
+        height: 15px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: rk-pdf-spin .7s linear infinite;
+    }
+    .rk-pdf.loading .rk-spinner { display: inline-block; }
+    .rk-pdf-status {
+        margin: -8px 0 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #8C3B14;
+    }
+    .rk-pdf-status.error { color: #B42318; }
+    @keyframes rk-pdf-spin {
+        to { transform: rotate(360deg); }
+    }
     .rk-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
     .rk-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; }
     .rk-stat span { display: block; font-size: 13px; font-weight: 500; color: #4a3f39; }
@@ -130,7 +166,94 @@
         .rk thead, .rk td.no { display: none; }
         .rk tr { padding: 6px 0; border-bottom: 1px solid #F4EAE4; }
         .rk th, .rk td { border: 0; padding: 3px 14px; }
+        .rk td:not(.no) {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 6px 14px;
+        }
+        .rk td:not(.no)::before {
+            content: attr(data-label);
+            flex: 0 0 105px;
+            font-weight: 600;
+            color: #7A6A62;
+        }
         .rk .sub td { text-align: left; }
     }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const button = document.getElementById('rk-pdf-download');
+    const status = document.getElementById('rk-pdf-status');
+
+    if (!button || !status) return;
+
+    const label = button.querySelector('.rk-pdf-label');
+    const labelAwal = label.textContent;
+
+    button.addEventListener('click', async function () {
+        if (button.disabled) return;
+
+        button.disabled = true;
+        button.classList.add('loading');
+        label.textContent = 'Sedang menyiapkan PDF...';
+        status.hidden = true;
+        status.classList.remove('error');
+        status.textContent = '';
+
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/pdf' }
+            });
+
+            if (!response.ok) {
+                let pesan = 'Unduhan PDF gagal. Silakan coba lagi.';
+                try {
+                    const data = await response.json();
+                    if (data.message) pesan = data.message;
+                } catch (_) {}
+                throw new Error(pesan);
+            }
+
+            const blob = await response.blob();
+            if (!blob.size) {
+                throw new Error('File PDF kosong. Silakan coba lagi.');
+            }
+
+            const disposition = response.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+            const namaFile = match
+                ? decodeURIComponent(match[1].replace(/"/g, '').trim())
+                : 'rekap-laporan-kegiatan.pdf';
+
+            const urlBlob = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = urlBlob;
+            link.download = namaFile;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(urlBlob), 1000);
+
+            status.textContent = 'PDF berhasil diunduh.';
+            status.hidden = false;
+        } catch (error) {
+            status.textContent = error.message || 'Unduhan PDF gagal. Silakan coba lagi.';
+            status.classList.add('error');
+            status.hidden = false;
+        } finally {
+            button.disabled = false;
+            button.classList.remove('loading');
+            label.textContent = labelAwal;
+        }
+    });
+});
+</script>
 @endpush

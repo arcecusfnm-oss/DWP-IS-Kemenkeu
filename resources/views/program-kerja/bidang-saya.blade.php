@@ -97,6 +97,16 @@
                                 <td>{{ $programKerja->firstItem() +$index }}</td>
                                 <td>
                                     <strong>{{ $program->nama_program }}</strong>
+                                    <div style="margin-top: 8px;">
+                                        <button type="button"
+                                            class="pk-btn pk-btn-lihat"
+                                            data-transaksi-toggle
+                                            data-url="{{ route('program-kerja.transaksi.index', ['idProgramKerja' => $program->id_program_kerja]) }}"
+                                            aria-expanded="false"
+                                            style="font-size: 11px; padding: 7px 10px;">
+                                            Lihat Transaksi
+                                        </button>
+                                    </div>
                                 </td>
                                 <td>
                                     <span class="program-bidang-badge">
@@ -170,6 +180,15 @@
                                     </td>
                                 @endif
                             </tr>
+                            <tr class="transaksi-program-row" hidden>
+                                <td colspan="{{ $adaAksi ? 9 : 8 }}" style="padding: 0;">
+                                    <div class="transaksi-program-panel">
+                                        <div class="transaksi-program-content">
+                                            <p>Memuat transaksi...</p>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
                         @empty
                             <tr>
                                 <td colspan="{{ $adaAksi ? 9 : 8 }}" class="bidang-kosong">
@@ -220,6 +239,148 @@
         judul="Hapus Program Kerja?"
         awalan="Program kerja"
         akhiran="beserta seluruh kegiatannya akan dihapus dari daftar program kerja bidang Anda." />
+
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[data-transaksi-toggle]').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const detailRow = button.closest('tr')?.nextElementSibling;
+                    const panel = detailRow?.querySelector('.transaksi-program-content');
+
+                    if (!detailRow || !panel) return;
+
+                    if (!detailRow.hidden) {
+                        detailRow.hidden = true;
+                        button.setAttribute('aria-expanded', 'false');
+                        button.textContent = 'Lihat Transaksi';
+                        return;
+                    }
+
+                    detailRow.hidden = false;
+                    button.setAttribute('aria-expanded', 'true');
+                    button.textContent = 'Tutup Transaksi';
+
+                    if (detailRow.dataset.loaded === 'true') return;
+
+                    panel.textContent = 'Memuat transaksi...';
+
+                    try {
+                        const response = await fetch(button.dataset.url, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        const result = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(result.pesan || 'Transaksi gagal dimuat.');
+                        }
+
+                        const transactions = Array.isArray(result.data) ? result.data : [];
+
+                        if (transactions.length === 0) {
+                            panel.textContent = 'Belum ada transaksi yang terhubung dengan program kerja ini.';
+                            detailRow.dataset.loaded = 'true';
+                            return;
+                        }
+
+                        const table = document.createElement('table');
+                        table.className = 'transaksi-program-table';
+
+                        const thead = document.createElement('thead');
+                        const header = document.createElement('tr');
+
+                        ['Tanggal', 'Jenis', 'Keterangan', 'Kategori', 'Rekening', 'Nominal']
+                            .forEach(function (label) {
+                                const th = document.createElement('th');
+                                th.textContent = label;
+                                header.appendChild(th);
+                            });
+
+                        thead.appendChild(header);
+                        table.appendChild(thead);
+
+                        const tbody = document.createElement('tbody');
+
+                        transactions.forEach(function (item) {
+                            const row = document.createElement('tr');
+                            const date = item.tanggal ? new Date(item.tanggal) : null;
+                            const tanggal = date && !Number.isNaN(date.getTime())
+                                ? date.toLocaleDateString('id-ID', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    timeZone: 'UTC'
+                                })
+                                : '-';
+
+                            const values = [
+                                tanggal,
+                                item.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran',
+                                item.keterangan || '-',
+                                item.kategori?.nama_kategori || '-',
+                                item.rekening?.nama_rekening || item.rekening?.nama || '-',
+                                Number(item.nominal || 0).toLocaleString('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    maximumFractionDigits: 0
+                                })
+                            ];
+
+                            values.forEach(function (value) {
+                                const td = document.createElement('td');
+                                td.textContent = value;
+                                row.appendChild(td);
+                            });
+
+                            tbody.appendChild(row);
+                        });
+
+                        table.appendChild(tbody);
+                        panel.replaceChildren(table);
+                        detailRow.dataset.loaded = 'true';
+
+                    } catch (error) {
+                        panel.textContent = error.message || 'Terjadi kesalahan saat memuat transaksi.';
+                    }
+                });
+            });
+        });
+        </script>
+
+        .transaksi-program-panel {
+            padding: 16px 20px;
+            background: #FFF9F5;
+            border-top: 1px solid #F0DED3;
+            text-align: left;
+        }
+        .transaksi-program-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            background: #fff;
+        }
+        .transaksi-program-table th,
+        .transaksi-program-table td {
+            padding: 10px 12px;
+            border: 1px solid #EADDD5;
+            text-align: left;
+        }
+        .transaksi-program-table th {
+            background: #F6E9E1;
+            color: #493126;
+        }
+        .transaksi-program-table td:last-child {
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        @media (max-width: 768px) {
+            .transaksi-program-panel { overflow-x: auto; }
+            .transaksi-program-table { min-width: 650px; }
+        }
 
         <style>
         .status-proker {

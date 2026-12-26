@@ -67,4 +67,46 @@ class NotifikasiController extends Controller
         ]);
     }
 
+
+    /**
+     * T-009: Menampilkan halaman daftar notifikasi pengguna.
+     */
+    public function halamanDaftar(Request $request)
+    {
+        $pengguna = $request->user();
+
+        $status = $request->query('status', 'semua');
+
+        if (!in_array($status, ['semua', 'belum-dibaca', 'sudah-dibaca'], true)) {
+            $status = 'semua';
+        }
+
+        $query = Notifikasi::where('id_pengguna', $pengguna->id_pengguna);
+
+        if ($status === 'belum-dibaca') {
+            $query->whereNull('dibaca_pada');
+        } elseif ($status === 'sudah-dibaca') {
+            $query->whereNotNull('dibaca_pada');
+        }
+
+        $notifikasi = $query
+            ->orderByDesc('id_notifikasi')
+            ->paginate(15)
+            ->withQueryString();
+
+        $jumlahBelumDibaca = Notifikasi::where(
+            'id_pengguna',
+            $pengguna->id_pengguna
+        )->whereNull('dibaca_pada')->count();
+
+        $layout = \App\Support\PeranProgramKerja::layoutHalaman($pengguna);
+
+        return view('notifikasi.daftar', compact(
+            'notifikasi',
+            'status',
+            'jumlahBelumDibaca',
+            'layout'
+        ));
+    }
+
 }

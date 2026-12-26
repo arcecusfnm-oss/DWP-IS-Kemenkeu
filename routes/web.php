@@ -792,6 +792,7 @@ Route::middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('notifikasi.')
     ->group(function () {
         Route::get('/', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('index');
+        Route::get('/daftar', [\App\Http\Controllers\NotifikasiController::class, 'halamanDaftar'])->name('halaman');
         Route::get('/jumlah-belum-dibaca', [\App\Http\Controllers\NotifikasiController::class, 'unreadCount'])->name('unread-count');
 
         Route::patch('/{idNotifikasi}/dibaca', [
