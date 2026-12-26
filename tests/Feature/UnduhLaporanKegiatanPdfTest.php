@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Pengguna;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UnduhLaporanKegiatanPdfTest extends TestCase
@@ -213,4 +215,85 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
         ]);
     }
 
+    public function test_pimpinan_bidang_pemilik_dapat_mengunduh(): void
+    {
+        $pimpinan = $this->buatPenggunaDenganPeran('Pimpinan Bidang', 'pimpinan_t073');
+        $idLaporan = $this->insertLaporan();
+
+        $response = $this->actingAs($pimpinan)->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
+
+        $response->assertOk();
+        $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
+    }
+
+    public function test_id_laporan_yang_tidak_ada_tidak_menghasilkan_berkas(): void
+    {
+        $response = $this->actingAs(Pengguna::findOrFail($this->idPembuat))
+            ->get('/api/laporan-kegiatan/999999/pdf');
+
+        $response->assertNotFound()
+            ->assertJson(['pesan' => 'Laporan tidak ditemukan.'])
+            ->assertHeaderMissing('content-disposition');
+    }
+
+    public function test_draf_bidang_lain_tidak_dapat_diunduh(): void
+    {
+        $idBidangLain = DB::table('bidang')->insertGetId([
+            'nama_bidang' => 'Bidang Draf T073',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_bidang');
+        $idLaporan = $this->insertLaporan(['id_bidang' => $idBidangLain, 'status' => 'Draf']);
+
+        $this->actingAs(Pengguna::findOrFail($this->idPembuat))
+            ->get("/api/laporan-kegiatan/{$idLaporan}/pdf")
+            ->assertNotFound()
+            ->assertHeaderMissing('content-disposition');
+    }
+
+    public function test_peran_selain_bidang_mendapat_403(): void
+    {
+        $idLaporan = $this->insertLaporan();
+
+        foreach (['Admin', 'Sekretariat', 'Bendahara', 'Penasihat'] as $i => $peran) {
+            $user = $this->buatPenggunaDenganPeran($peran, "peran_t073_{$i}");
+
+            $this->actingAs($user)
+                ->get("/api/laporan-kegiatan/{$idLaporan}/pdf")
+                ->assertForbidden();
+        }
+    }
+
+    public function test_foto_dokumentasi_ikut_masuk_ke_pdf(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('dokumentasi/foto-t073.png', 'isi-foto');
+        $idLaporan = $this->insertLaporan(['judul_kegiatan' => 'Laporan Berfoto']);
+
+        DB::table('dokumentasi_laporan')->insert([
+            'id_laporan_kegiatan' => $idLaporan,
+            'nama_file_asli' => 'foto-t073.png',
+            'path_file' => 'dokumentasi/foto-t073.png',
+            'ukuran_file' => 8,
+            'mime_type' => 'image/png',
+            'diunggah_oleh' => $this->idPembuat,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Teks dan gambar di dalam PDF termampatkan, jadi yang diperiksa data untuk templatnya.
+        Pdf::shouldReceive('loadView')
+            ->once()
+            ->withArgs(fn ($view, $data) => $view === 'laporan-kegiatan.pdf'
+                && $data['laporan']->judul_kegiatan === 'Laporan Berfoto'
+                && count($data['foto']) === 1
+                && $data['foto'][0]['data_uri'] === 'data:image/png;base64,' . base64_encode('isi-foto'))
+            ->andReturnSelf();
+        Pdf::shouldReceive('setPaper')->andReturnSelf();
+        Pdf::shouldReceive('download')->andReturn(response('pdf'));
+
+        $this->actingAs(Pengguna::findOrFail($this->idPembuat))
+            ->get("/api/laporan-kegiatan/{$idLaporan}/pdf")
+            ->assertOk();
+    }
 }
