@@ -56,9 +56,7 @@
         </div>
 
         <div class="topbar-right">
-            <button class="icon-btn" type="button" aria-label="Notifikasi">
-                <x-icon name="bell" :size="24" />
-            </button>
+            <x-lonceng-notifikasi />
 
             {{-- Halaman profil dikunci role:Admin, jadi tidak ada tautan ke sana --}}
             <div class="profile">
