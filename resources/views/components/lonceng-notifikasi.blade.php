@@ -198,6 +198,6 @@
         });
 
         jumlah();
-        setInterval(jumlah, 60000);
+        setInterval(jumlah, 30000);
     })();
 </script>
