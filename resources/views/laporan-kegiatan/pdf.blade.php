@@ -172,7 +172,7 @@
     @endif
 
     <div class="footer">
-        Dicetak pada: {{ now()->format('d/m/Y H:i') }}
+        Dicetak pada: {{ now('Asia/Jakarta')->format('d/m/Y H:i') }}
     </div>
 </body>
 </html>

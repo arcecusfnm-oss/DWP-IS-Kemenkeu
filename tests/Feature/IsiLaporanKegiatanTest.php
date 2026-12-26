@@ -600,7 +600,7 @@ class IsiLaporanKegiatanTest extends TestCase
 
         $this->simpan($anggota, $this->dataValid([
             'id_kegiatan'      => $kegiatan,
-            'tanggal_kegiatan' => now()->addDay()->toDateString(),
+            'tanggal_kegiatan' => now('Asia/Jakarta')->addDay()->toDateString(),
         ]))->assertUnprocessable()
             ->assertJsonValidationErrors(['tanggal_kegiatan']);
 
@@ -919,7 +919,7 @@ class IsiLaporanKegiatanTest extends TestCase
         $this->actingAs($anggota)
             ->putJson(route('api.laporan-kegiatan.update', $id), $this->dataValid([
                 'id_kegiatan' => $kegiatan,
-                'tanggal_kegiatan' => now()->addDay()->toDateString(),
+                'tanggal_kegiatan' => now('Asia/Jakarta')->addDay()->toDateString(),
             ]))
             ->assertUnprocessable();
     }
