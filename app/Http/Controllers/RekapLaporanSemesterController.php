@@ -138,4 +138,67 @@ class RekapLaporanSemesterController extends Controller
 
         return $pdf->download("rekap-laporan-kegiatan-{$tahun}-semester-{$semester}.pdf");
     }
+
+    // Ganti seluruh method halaman() yang lama dengan ini
+    public function halaman(Request $request): \Illuminate\View\View
+    {
+        $request->mergeIfMissing(['tahun' => now()->year, 'semester' => now()->month <= 6 ? 1 : 2]);
+
+        $v = $request->validate([
+            'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'semester' => ['required', 'integer', 'in:1,2'],
+            'bidang' => ['nullable', 'integer', 'exists:bidang,id_bidang'],
+            'tab' => ['nullable', 'in:rekap,belum'],
+        ]);
+
+        $tahun = (int) $v['tahun'];
+        $semester = (int) $v['semester'];
+        $bidang = $v['bidang'] ?? null;
+        $periode = $semester === 1 ? ["{$tahun}-01-01", "{$tahun}-06-30"] : ["{$tahun}-07-01", "{$tahun}-12-31"];
+        $status = ['Terkirim', 'Diperiksa'];
+
+        $laporan = DB::table('laporan_kegiatan as lk')
+            ->join('bidang as b', 'b.id_bidang', '=', 'lk.id_bidang')
+            ->join('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
+            ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+            ->whereBetween('lk.tanggal_kegiatan', $periode)
+            ->whereIn('lk.status', $status)
+            ->when($bidang, fn ($q) => $q->where('lk.id_bidang', $bidang))
+            ->orderBy('b.nama_bidang')->orderBy('lk.tanggal_kegiatan')
+            ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'b.nama_bidang',
+                'lk.tanggal_kegiatan as tanggal', 'lk.status']);
+
+        // Kegiatan yang sudah selesai pada periode ini dan belum punya laporan
+        $belum = DB::table('kegiatan as k')
+            ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+            ->join('bidang as b', 'b.id_bidang', '=', 'pk.id_bidang')
+            ->whereNull('k.dihapus_pada')
+            ->whereNull('pk.dihapus_pada')
+            ->whereBetween('k.tanggal_selesai', $periode)
+            ->whereDate('k.tanggal_selesai', '<', now()->toDateString())
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('laporan_kegiatan as l')
+                ->whereColumn('l.id_kegiatan', 'k.id_kegiatan')
+                ->whereIn('l.status', $status))
+            ->when($bidang, fn ($q) => $q->where('pk.id_bidang', $bidang))
+            ->orderBy('b.nama_bidang')->orderBy('k.tanggal_selesai')
+            ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'b.nama_bidang',
+                'k.tanggal_selesai as tanggal', DB::raw("'Belum Ada Laporan' as status")]);
+
+        Log::info('laporan_kegiatan.rekap_semester_halaman', [
+            'tahun' => $tahun,
+            'semester' => $semester,
+            'dilihat_oleh' => $request->user()?->id_pengguna,
+        ]);
+
+        return view('laporan-kegiatan.rekap-penasihat', [
+            'tahun' => $tahun,
+            'semester' => $semester,
+            'bidang' => $bidang,
+            'tab' => $v['tab'] ?? 'rekap',
+            'daftarBidang' => DB::table('bidang')->orderBy('nama_bidang')->get(['id_bidang', 'nama_bidang']),
+            'laporan' => $laporan,
+            'belum' => $belum,
+            'sudah' => $laporan->unique('id_kegiatan')->count(),
+        ]);
+    }
 }

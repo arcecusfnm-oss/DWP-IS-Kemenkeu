@@ -16,10 +16,16 @@
             <h1>Laporan Kegiatan</h1>
             <p>Daftar laporan kegiatan dari semua bidang.</p>
         </div>
-        <a href="{{ route('laporan-kegiatan.riwayat') }}" class="lk-btn-riwayat">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            Riwayat
-        </a>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="{{ route('laporan-kegiatan.rekap-semester') }}"
+            style="display:inline-flex;align-items:center;padding:12px 20px;border:1px solid #F4B89A;border-radius:10px;background:#F4B89A;color:#2b2b2b;font-weight:600;text-decoration:none;">
+                Rekap Laporan
+            </a>
+            <a href="{{ route('laporan-kegiatan.riwayat') }}" class="lk-btn-riwayat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                Riwayat
+            </a>
+        </div>
     </div>
 
     <div class="lk-table-card"
