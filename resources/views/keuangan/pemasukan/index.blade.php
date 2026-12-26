@@ -49,16 +49,18 @@
                     <p>Seluruh pemasukan organisasi yang tercatat oleh Bendahara.</p>
                 </div>
 
-                <form action="{{ route('keuangan.pemasukan.index') }}" method="GET" class="program-search">
-                    @if (request()->boolean('tampilkan_batal'))
-                        <input type="hidden" name="tampilkan_batal" value="1">
-                    @endif
-                    <input type="search" name="cari" value="{{ request('cari') }}" maxlength="100"
-                        placeholder="Cari keterangan..." aria-label="Cari keterangan pemasukan">
-                    <button type="submit" aria-label="Cari">Cari</button>
-                </form>
+                @include('keuangan.transaksi._cari', ['rute' => 'keuangan.pemasukan.index', 'jenis' => 'pemasukan'])
             </div>
 
+            @if (request()->filled('cari') && $pemasukan->total() === 0)
+                <div class="trx-kosong" role="status">
+                    <span aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8.5 8.5l5 5m0-5-5 5"/></svg>
+                    </span>
+                    <strong>Data tidak ditemukan</strong>
+                    <p>Coba kata kunci lain.</p>
+                </div>
+            @else
             <div class="bidang-table-wrapper">
                 <table class="bidang-table program-table">
                     <thead>
@@ -138,6 +140,7 @@
                     </tbody>
                 </table>
             </div>
+            @endif
 
             @if ($pemasukan->hasPages())
                 <div class="program-pagination">
