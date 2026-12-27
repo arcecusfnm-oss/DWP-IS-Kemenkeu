@@ -351,6 +351,7 @@
         });
         </script>
 
+    <style>
         .transaksi-program-panel {
             padding: 16px 20px;
             background: #FFF9F5;
@@ -382,7 +383,6 @@
             .transaksi-program-table { min-width: 650px; }
         }
 
-        <style>
         .status-proker {
             display: inline-block;
             padding: 4px 12px;
