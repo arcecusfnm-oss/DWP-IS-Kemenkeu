@@ -170,6 +170,51 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
         });
     }
 
+    public function test_rekap_semester_kosong_tetap_menghasilkan_pdf(): void
+    {
+        Log::spy();
+
+        $user = $this->buatPenggunaDenganPeran('Admin', 'admin_t073_kosong');
+
+        Pdf::shouldReceive('loadHTML')
+            ->once()
+            ->withArgs(fn ($html) => str_contains($html, 'Data tidak ditemukan')
+                && str_contains($html, 'Total laporan: 0'))
+            ->andReturnSelf();
+
+        Pdf::shouldReceive('setPaper')
+            ->once()
+            ->with('a4', 'portrait')
+            ->andReturnSelf();
+
+        Pdf::shouldReceive('download')
+            ->once()
+            ->with('rekap-laporan-kegiatan-2026-semester-2.pdf')
+            ->andReturn(response('pdf'));
+
+        $response = $this->actingAs($user)
+            ->get('/laporan-kegiatan/rekap-semester/pdf?tahun=2026&semester=2');
+
+        $response->assertOk();
+        $this->assertSame('pdf', $response->getContent());
+
+        Log::shouldHaveReceived('info')->withArgs(function ($message, $context) {
+            return $message === 'laporan_kegiatan.rekap_semester_pdf'
+                && ($context['tahun'] ?? null) === 2026
+                && ($context['semester'] ?? null) === 2
+                && ($context['jumlah_laporan'] ?? null) === 0;
+        });
+    }
+
+    public function test_role_selain_admin_dan_penasihat_mendapat_403_rekap_semester_pdf(): void
+    {
+        $user = $this->buatPenggunaDenganPeran('Bendahara', 'bendahara_t073_rekap');
+
+        $this->actingAs($user)
+            ->get('/laporan-kegiatan/rekap-semester/pdf?tahun=2026&semester=1')
+            ->assertForbidden();
+    }
+
     public function test_tamu_tidak_dapat_mengunduh_pdf_laporan_bidang(): void
     {
         $idLaporan = $this->insertLaporan();

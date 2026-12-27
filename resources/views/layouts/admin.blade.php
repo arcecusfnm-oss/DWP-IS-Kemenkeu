@@ -88,6 +88,7 @@
                     'admin.laporan.*',
                     'admin.template-laporan.*',
                     'admin.pemeriksaan-laporan.*',
+                    'admin.kegiatan-belum-dilaporkan.*',
                     'laporan-kegiatan.riwayat',
                     'laporan-kegiatan.rekap-semester',
                 ],

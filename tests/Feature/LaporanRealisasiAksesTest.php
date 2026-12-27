@@ -143,7 +143,7 @@ class LaporanRealisasiAksesTest extends TestCase
         $this->get(route('laporan-realisasi.index'))->assertForbidden();
         $this->postJson(route('api.laporan-realisasi.store'), self::ISIAN)->assertForbidden();
         $this->postJson(route('api.laporan-realisasi.dokumentasi.store', $id), [
-            'foto' => UploadedFile::fake()->image('foto.jpg'),
+            'foto' => UploadedFile::fake()->create('foto.jpg', 100, 'image/jpeg'),
         ])->assertForbidden();
 
         $this->assertDatabaseCount('laporan_realisasi', 1);
@@ -156,18 +156,45 @@ class LaporanRealisasiAksesTest extends TestCase
     }
 
     #[DataProvider('peranPembaca')]
-    public function test_admin_dan_penasihat_hanya_membaca_laporan_yang_bukan_draf(string $peran): void
+    public function test_admin_dan_penasihat_dapat_membaca_semua_laporan_termasuk_draf(string $peran): void
     {
         $bidang = $this->buatBidang('Bidang A');
         $draf = $this->buatLaporan($bidang, 'Masih draf.');
         $terkirim = $this->buatLaporan($bidang, 'Sudah terkirim.', 'Terkirim');
         $this->actingAs($this->buatPengguna($peran));
 
+        $this->getJson(route('api.laporan-realisasi.show', $draf))->assertOk();
         $this->getJson(route('api.laporan-realisasi.show', $terkirim))->assertOk();
-        $this->getJson(route('api.laporan-realisasi.show', $draf))->assertForbidden();
 
         $daftar = $this->getJson(route('api.laporan-realisasi.index'))->assertOk()->json('data');
-        $this->assertSame([$terkirim], array_column($daftar, 'id_laporan_realisasi'));
+        $this->assertEqualsCanonicalizing(
+            [$draf, $terkirim],
+            array_column($daftar, 'id_laporan_realisasi')
+        );
+    }
+
+    public static function peranTanpaHakBaca(): array
+    {
+        return [
+            'Pimpinan Bidang' => ['Pimpinan Bidang'],
+            'Bendahara' => ['Bendahara'],
+            'Penanggung Jawab' => ['Penanggung Jawab'],
+        ];
+    }
+
+    #[DataProvider('peranTanpaHakBaca')]
+    public function test_peran_selain_admin_penasihat_dan_anggota_bidang_ditolak_membaca(string $peran): void
+    {
+        $bidang = $this->buatBidang('Bidang A');
+        $id = $this->buatLaporan($bidang, 'Laporan draf.');
+
+        $this->actingAs($this->buatPengguna($peran, $bidang))
+            ->getJson(route('api.laporan-realisasi.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->buatPengguna($peran, $bidang))
+            ->getJson(route('api.laporan-realisasi.show', $id))
+            ->assertForbidden();
     }
 
     public function test_tanpa_sesi_diarahkan_ke_login_dan_api_ditolak(): void

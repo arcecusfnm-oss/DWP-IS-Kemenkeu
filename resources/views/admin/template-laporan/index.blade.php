@@ -12,6 +12,11 @@
             </div>
 
             <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <a href="{{ route('admin.kegiatan-belum-dilaporkan.index') }}"
+                    style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #8C3B14; border-radius:10px; background:#FFF1EC; color:#8C3B14; font-weight:600; text-decoration:none;">
+                    Kegiatan Belum Dilaporkan
+                </a>
+
                 <a href="{{ route('admin.pemeriksaan-laporan.index') }}"
                     style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #8C3B14; border-radius:10px; background:#8C3B14; color:#FFFFFF; font-weight:600; text-decoration:none;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

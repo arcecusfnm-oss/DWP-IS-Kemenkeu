@@ -178,13 +178,46 @@ class KegiatanBelumDilaporkanTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_halaman_admin_kegiatan_belum_dilaporkan_tampil_dengan_kolom_dan_empty_state(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.kegiatan-belum-dilaporkan.index'))
+            ->assertOk()
+            ->assertSee('Kegiatan Belum Dilaporkan')
+            ->assertSee('NAMA KEGIATAN')
+            ->assertSee('TANGGAL MULAI')
+            ->assertSee('TANGGAL SELESAI')
+            ->assertSee('BIDANG')
+            ->assertSee('STATUS LAPORAN')
+            ->assertSee('Data tidak ditemukan');
+    }
+
+    public function test_halaman_kegiatan_belum_dilaporkan_hanya_dapat_diakses_admin(): void
+    {
+        $this->actingAs($this->buatPengguna('Bendahara'))
+            ->get(route('admin.kegiatan-belum-dilaporkan.index'))
+            ->assertForbidden();
+    }
+
     public function test_laporan_diperiksa_tidak_muncul(): void
     {
-        $this->markTestSkipped('Bug T-161: laporan Diperiksa masih muncul (AC 1). Hapus baris ini setelah diperbaiki.');
 
         [$kegiatan, $bidang] = $this->buatKegiatan();
         $this->buatLaporan($kegiatan, $bidang, 'Diperiksa');
 
         $this->assertSame([], $this->idYangMuncul());
     }
+
+    public function test_laporan_diperiksa_yang_diarsipkan_tidak_membuat_kegiatan_muncul(): void
+    {
+        [$kegiatan, $bidang] = $this->buatKegiatan();
+        $laporan = $this->buatLaporan($kegiatan, $bidang, 'Diperiksa');
+
+        DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $laporan)
+            ->update(['diarsipkan_pada' => now()]);
+
+        $this->assertSame([], $this->idYangMuncul());
+    }
+
 }
