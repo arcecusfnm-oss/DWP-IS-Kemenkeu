@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TransaksiKeuangan;
+use App\Support\LogKeamanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,23 +63,37 @@ class TautanTransaksiProgramKerjaController extends Controller
         ]);
     }
 
-    public function transaksiProgramKerja(int $idProgramKerja): JsonResponse
+    public function transaksiProgramKerja(Request $request, int $idProgramKerja): JsonResponse
     {
-        $programAda = DB::table('program_kerja')
+        $program = DB::table('program_kerja')
             ->where('id_program_kerja', $idProgramKerja)
-            ->when(\Illuminate\Support\Facades\Schema::hasColumn('program_kerja', 'dihapus_pada'), function ($query) {
-                $query->whereNull('dihapus_pada');
-            })
-            ->exists();
+            ->whereNull('dihapus_pada')
+            ->first(['id_bidang']);
 
-        if (!$programAda) {
+        if (!$program) {
             return response()->json([
                 'pesan' => 'Program kerja tidak ditemukan.',
             ], 404);
         }
 
+        // Bendahara, Penasihat, dan Admin melihat semua; peran lain hanya program bidangnya.
+        $pengguna = $request->user();
+
+        if (!in_array($pengguna->peran?->nama_peran, ['Bendahara', 'Penasihat', 'Admin'], true)
+            && (int) $pengguna->id_bidang !== (int) $program->id_bidang) {
+            LogKeamanan::catat('akses_ditolak', 'ditolak', $request, $pengguna->id_pengguna, [
+                'rute' => $request->path(),
+                'metode' => $request->method(),
+            ]);
+
+            return response()->json([
+                'pesan' => 'Anda tidak memiliki hak akses.',
+            ], 403);
+        }
+
         $transaksiList = TransaksiKeuangan::with(['rekening', 'bidang', 'kategori'])
             ->where('id_program_kerja', $idProgramKerja)
+            ->where('status_posting', '!=', 'batal')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_transaksi_keuangan')
             ->get();
