@@ -18,10 +18,16 @@ class JabatanDwpSeeder extends Seeder
         ];
 
         foreach ($slot as [$nama, $jenis, $urutan]) {
-            DB::table('jabatan_dwp')->updateOrInsert(
-                ['nama_jabatan' => $nama],
-                ['jenis' => $jenis, 'urutan' => $urutan, 'updated_at' => now(), 'created_at' => now()]
-            );
+            // Hanya dibuat jika belum ada, supaya data lama tidak ditimpa
+            if (! DB::table('jabatan_dwp')->where('nama_jabatan', $nama)->exists()) {
+                DB::table('jabatan_dwp')->insert([
+                    'nama_jabatan' => $nama,
+                    'jenis'        => $jenis,
+                    'urutan'       => $urutan,
+                    'created_at'   => now(),
+                    'updated_at'   => now(),
+                ]);
+            }
         }
     }
 }

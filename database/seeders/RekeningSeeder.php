@@ -27,15 +27,14 @@ class RekeningSeeder extends Seeder
         ];
 
         foreach ($daftarRekening as $item) {
-            DB::table('rekening')->updateOrInsert(
-                ['nama_rekening' => $item['nama_rekening']],
-                [
-                    'jenis'      => $item['jenis'],
+            // Hanya dibuat jika belum ada, supaya status aktif tidak ditimpa
+            if (! DB::table('rekening')->where('nama_rekening', $item['nama_rekening'])->exists()) {
+                DB::table('rekening')->insert($item + [
                     'aktif'      => true,
-                    'updated_at' => $sekarang,
                     'created_at' => $sekarang,
-                ]
-            );
+                    'updated_at' => $sekarang,
+                ]);
+            }
         }
     }
 }
