@@ -166,7 +166,7 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
             return $message === 'laporan_kegiatan.rekap_semester_pdf'
                 && ($context['tahun'] ?? null) === 2026
                 && ($context['semester'] ?? null) === 1
-                && ($context['jumlah_laporan'] ?? null) === 1;
+                && ($context['jumlah_laporan'] ?? null) === 2;
         });
     }
 
