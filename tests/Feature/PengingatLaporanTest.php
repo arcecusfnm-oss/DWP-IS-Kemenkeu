@@ -218,4 +218,23 @@ class PengingatLaporanTest extends TestCase
 
         $this->assertSame(0, $this->pengingat($data['kegiatan'])->count());
     }
+
+    
+    public function test_daftar_laporan_menampilkan_sisa_hari(): void
+    {
+        $data = $this->siapkan();
+        $this->buatLaporan($data, 'Draf');
+
+        foreach (['2037-03-17' => 7, '2037-03-24' => 0, '2037-03-26' => -2] as $hariIni => $sisa) {
+            Carbon::setTestNow($hariIni . ' 12:00:00');
+            $this->actingAs($data['anggota'])
+                ->getJson(route('api.laporan-kegiatan.index'))
+                ->assertOk()
+                ->assertJsonPath('data.0.sisa_hari', $sisa);
+        }
+
+        DB::table('laporan_kegiatan')->where('id_kegiatan', $data['kegiatan'])->update(['status' => 'Terkirim']);
+        $this->getJson(route('api.laporan-kegiatan.index'))->assertJsonPath('data.0.sisa_hari', null);
+        Carbon::setTestNow();
+    }
 }

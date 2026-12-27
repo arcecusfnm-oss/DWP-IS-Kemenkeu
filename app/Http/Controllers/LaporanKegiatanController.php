@@ -9,6 +9,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Support\LogKeamanan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -74,6 +75,7 @@ class LaporanKegiatanController extends Controller
                 ->get([
                     'kegiatan.id_kegiatan',
                     'kegiatan.nama_kegiatan',
+                    'kegiatan.tanggal_mulai as tanggal_acuan_batas',
                     'kegiatan.tanggal_mulai',
                     'kegiatan.tanggal_selesai',
                     'program_kerja.nama_program',
@@ -139,6 +141,7 @@ class LaporanKegiatanController extends Controller
                     'laporan_kegiatan.status',
                     'laporan_kegiatan.created_at',
                     'kegiatan.nama_kegiatan',
+                    'kegiatan.tanggal_mulai as tanggal_acuan_batas',
                 ])
                 ->selectRaw(
                     'EXISTS (
@@ -160,6 +163,19 @@ class LaporanKegiatanController extends Controller
 
             return response()->json(['pesan' => 'Daftar laporan belum bisa dimuat. Silakan coba lagi.'], 500);
         }
+
+        // B-115 AC 2: batas kirim = 14 hari setelah tanggal kegiatan, hanya untuk laporan yang belum terkirim.
+        $hariIni = Carbon::parse(now('Asia/Jakarta')->toDateString());
+        $laporan->getCollection()->transform(function ($l) use ($hariIni) {
+            $l->sisa_hari = null;
+            if (in_array($l->status, ['Draf', 'Dikembalikan'], true)) {
+                $batas = Carbon::parse(Carbon::parse($l->tanggal_acuan_batas)->toDateString())->addDays(14);
+                $l->sisa_hari = (int) $hariIni->diffInDays($batas, false);
+            }
+            unset($l->tanggal_acuan_batas);
+
+            return $l;
+        });
 
         return response()->json($laporan);
     }

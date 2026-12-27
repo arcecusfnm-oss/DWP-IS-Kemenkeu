@@ -960,6 +960,15 @@
                     statusWrap.append(tagKurang);
                 }
 
+                if (l.sisa_hari !== null && l.sisa_hari !== undefined) {
+                    const tagSisa = document.createElement('span');
+                    tagSisa.className = 'lk-kurang-tag';
+                    tagSisa.textContent = l.sisa_hari > 0
+                        ? `Sisa ${l.sisa_hari} hari untuk dikirim`
+                        : l.sisa_hari === 0 ? 'Batas kirim hari ini' : `Lewat batas ${-l.sisa_hari} hari`;
+                    statusWrap.append(tagSisa);
+                }
+
                 tdStatus.append(statusWrap);
                 tr.append(tdStatus);
 

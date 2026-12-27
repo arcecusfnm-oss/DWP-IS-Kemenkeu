@@ -121,7 +121,7 @@ class KirimNotifikasiAgendaCommand extends Command
                     ],
                     [
                         'judul' => "Pengingat Laporan: {$kegiatan->nama_kegiatan}",
-                        'pesan' => "Laporan kegiatan {$kegiatan->nama_kegiatan} belum berstatus Terkirim. Batas pengumpulan laporan adalah {$tglBatasLaporan} (hari ke-14 setelah kegiatan).",
+                        'pesan' => "Laporan kegiatan {$kegiatan->nama_kegiatan} belum berstatus Terkirim. Batas pengumpulan laporan adalah {$tglBatasLaporan} (hari ke-14 setelah kegiatan), sisa 7 hari saat pengingat ini dibuat.",
                         'dibuat_pada' => now(),
                     ]
                 );
