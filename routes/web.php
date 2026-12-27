@@ -263,6 +263,12 @@ Route::post('/keuangan/transaksi/{idTransaksi}/posting', [PostingTransaksiKeuang
     ->middleware(['auth', 'role:Bendahara', NoCache::class])
     ->name('keuangan.transaksi.posting');
 
+// Halaman bukti transaksi (B-094, T-152)
+Route::get('/keuangan/transaksi/{idTransaksi}/bukti', [BuktiTransaksiController::class, 'halaman'])
+    ->whereNumber('idTransaksi')
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('keuangan.transaksi.bukti.index');
+
 // Unggah bukti transaksi belum diposting (B-094)
 Route::post('/keuangan/transaksi/{idTransaksi}/bukti', [BuktiTransaksiController::class, 'store'])
     ->whereNumber('idTransaksi')

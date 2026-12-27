@@ -113,6 +113,8 @@
                                 </td>
                                 <td>
                                     <div class="trx-aksi">
+                                        <a href="{{ route('keuangan.transaksi.bukti.index', $item->id_transaksi_keuangan) }}"
+                                            class="trx-btn trx-btn-posting">Bukti</a>
                                         @if ($bisaHapus && auth()->user()?->peran?->nama_peran === 'Bendahara')
                                             <a href="{{ route('keuangan.transaksi.edit', $item->id_transaksi_keuangan) }}"
                                                 class="trx-btn trx-btn-posting">Edit</a>
@@ -120,8 +122,6 @@
                                                 data-url="{{ route('keuangan.transaksi.posting', $item->id_transaksi_keuangan) }}">Posting</button>
                                             <button type="button" class="trx-btn trx-btn-hapus"
                                                 data-url="{{ route('keuangan.transaksi.destroy', $item->id_transaksi_keuangan) }}">Hapus</button>
-                                        @else
-                                            <span class="trx-tanpa-aksi">-</span>
                                         @endif
                                     </div>
                                 </td>

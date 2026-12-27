@@ -23,6 +23,25 @@ class BuktiTransaksiController extends Controller
     private const AKSI_BUKA = 'buka_bukti_transaksi';
     private const BATAS_KB = 5120;
 
+    /** Halaman daftar bukti satu transaksi (T-152, US-186 AC 2). */
+    public function halaman(int $idTransaksi)
+    {
+        $transaksi = DB::table('transaksi_keuangan')
+            ->where('id_transaksi_keuangan', $idTransaksi)
+            ->whereNull('dihapus_pada')
+            ->first(['id_transaksi_keuangan', 'tanggal', 'jenis', 'nominal', 'keterangan', 'status_posting']);
+
+        abort_if(! $transaksi, 404);
+
+        return view('keuangan.transaksi.bukti', [
+            'transaksi' => $transaksi,
+            'daftarBukti' => DB::table('bukti_transaksi')
+                ->where('id_transaksi_keuangan', $idTransaksi)
+                ->orderBy('id_bukti_transaksi')
+                ->get(['id_bukti_transaksi', 'nama_asli', 'ukuran_byte', 'created_at']),
+        ]);
+    }
+
     public function store(Request $request, int $idTransaksi)
     {
         $unggahan = $request->file('bukti');
