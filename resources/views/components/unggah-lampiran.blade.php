@@ -4,16 +4,24 @@
     'url',
     'daftar',
     'bisaUnggah' => false,
-    'idKolom' => 'id_lampiran_permintaan_dana'
+    'idKolom' => 'id_lampiran_permintaan_dana',
+    'judul' => 'Lampiran',
+    'namaField' => 'lampiran',
+    'kunciHasil' => 'data',
+    'maksFotoMb' => 2,
 ])
 
 <div {{ $attributes->class('ul-card') }}
     data-unggah
     data-url="{{ $url }}"
-    data-id="{{ $idKolom }}">
+    data-id="{{ $idKolom }}"
+    data-field="{{ $namaField }}"
+    data-hasil="{{ $kunciHasil }}"
+    data-maks-foto="{{ $maksFotoMb }}"
+    data-judul="{{ strtolower($judul) }}">
 
     <div class="ul-heading">
-        <h2 class="ul-title serif">Lampiran</h2>
+        <h2 class="ul-title serif">{{ $judul }}</h2>
         <span class="ul-optional">(opsional)</span>
     </div>
 
@@ -23,7 +31,7 @@
                 class="ul-input"
                 multiple
                 accept=".pdf,.jpg,.jpeg,.png"
-                aria-label="Pilih berkas lampiran">
+                aria-label="Pilih berkas {{ strtolower($judul) }}">
 
             <span class="ul-upload-icon">
                 <svg viewBox="0 0 24 24" fill="none"
@@ -38,7 +46,7 @@
             <strong>Seret berkas ke sini atau klik untuk memilih</strong>
             <span class="ul-hint">
                 Format PDF, JPG, atau PNG. PDF maksimal 5 MB,
-                foto maksimal 2 MB.
+                foto maksimal {{ $maksFotoMb }} MB.
             </span>
         </label>
 
@@ -112,7 +120,7 @@
     </ul>
 
     @if ($daftar->isEmpty())
-        <p class="ul-empty">Belum ada lampiran</p>
+        <p class="ul-empty">Belum ada {{ strtolower($judul) }}</p>
     @endif
 </div>
 
@@ -459,8 +467,8 @@ document.querySelectorAll('[data-unggah]').forEach(function (root) {
             const ext = file.name.split('.').pop().toLowerCase();
             if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
                 errors.push(file.name + ': format tidak didukung.');
-            } else if (file.size > (ext === 'pdf' ? 5 : 2) * 1048576) {
-                errors.push(file.name + ': melebihi ' + (ext === 'pdf' ? 5 : 2) + ' MB.');
+            } else if (file.size > (ext === 'pdf' ? 5 : Number(root.dataset.maksFoto)) * 1048576) {
+                errors.push(file.name + ': melebihi ' + (ext === 'pdf' ? 5 : Number(root.dataset.maksFoto)) + ' MB.');
             } else {
                 queue.push(file);
             }
@@ -525,7 +533,7 @@ document.querySelectorAll('[data-unggah]').forEach(function (root) {
         for (const [index, file] of files.entries()) {
             submit.querySelector('span').textContent = `Mengunggah ${index + 1}/${files.length}...`;
             const formData = new FormData();
-            formData.append('lampiran', file);
+            formData.append(root.dataset.field, file);
 
             try {
                 const response = await fetch(root.dataset.url, {
@@ -536,7 +544,7 @@ document.querySelectorAll('[data-unggah]').forEach(function (root) {
                 const result = await response.json().catch(() => ({}));
 
                 if (response.status === 201) {
-                    appendToList(result.data);
+                    appendToList(result[root.dataset.hasil]);
                     queue = queue.filter((item) => item !== file);
                     done++;
                     render();
@@ -544,7 +552,7 @@ document.querySelectorAll('[data-unggah]').forEach(function (root) {
                     errors.push('Sesi sudah berakhir. Muat ulang halaman, lalu coba lagi.');
                     break;
                 } else {
-                    errors.push(file.name + ': ' + (result.errors?.lampiran?.[0] || result.pesan || 'gagal diunggah.'));
+                    errors.push(file.name + ': ' + (result.errors?.[root.dataset.field]?.[0] || result.pesan || 'gagal diunggah.'));
                 }
             } catch (error) {
                 errors.push(file.name + ': koneksi bermasalah.');
@@ -556,7 +564,7 @@ document.querySelectorAll('[data-unggah]').forEach(function (root) {
         submit.querySelector('span').textContent = 'Unggah';
         render();
         showMessage(
-            errors.length ? errors.join('\n') : done + ' lampiran berhasil diunggah.',
+            errors.length ? errors.join('\n') : done + ' ' + root.dataset.judul + ' berhasil diunggah.',
             errors.length === 0
         );
     });
