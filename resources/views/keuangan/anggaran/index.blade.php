@@ -106,7 +106,7 @@
     <div class="content ang-halaman">
         <div class="ang-kartu ang-kepala">
             <div>
-                <h1>{{ $adalahPenasihat ? 'Program Kerja Seluruh Bidang' : 'Anggaran Program Kerja' }}</h1>
+                <h1>Anggaran Program Kerja</h1>
                 <p>{{ $bolehBuat || $adalahPenasihat ? 'Anggaran program kerja dari semua bidang.' : 'Anggaran program kerja bidang Anda.' }}</p>
             </div>
             @unless ($bolehBuat)
@@ -182,13 +182,8 @@
         @endif
 
         <section class="ang-kartu" aria-label="Daftar anggaran">
-            @if ($adalahPenasihat)
-                @include('keuangan.anggaran._tab', ['tabAktif' => 'anggaran'])
-            @else
                 <h2>Daftar Anggaran</h2>
                 <p class="ang-sub">Urut menurut tahun, bidang, dan program kerja.</p>
-            @endif
-
             <form class="ang-saring" id="angSaring">
                 <div class="ang-kolom">
                     <label for="angSaringTahun">Tahun</label>
