@@ -31,11 +31,16 @@ class LaporanRealisasiController extends Controller
 
     private function akses($user, $laporan): bool
     {
-        if (in_array($this->peran($user), ['Admin', 'Penasihat'], true)) {
-            return $laporan->status !== 'Draf';
+        if (!$user) {
+            return false;
         }
 
-        return $user && $user->id_bidang
+        if (in_array($this->peran($user), ['Admin', 'Penasihat'], true)) {
+            return true;
+        }
+
+        return $this->peran($user) === 'Anggota Bidang'
+            && $user->id_bidang
             && (int) $user->id_bidang === (int) $laporan->id_bidang;
     }
 
@@ -70,11 +75,11 @@ class LaporanRealisasiController extends Controller
         $query = DB::table('laporan_realisasi');
 
         if (in_array($this->peran($user), ['Admin', 'Penasihat'], true)) {
-            $query->where('status', '!=', 'Draf');
-        } elseif ($user->id_bidang) {
+            // Admin dan Penasihat dapat membaca seluruh laporan, termasuk Draf.
+        } elseif ($this->peran($user) === 'Anggota Bidang' && $user->id_bidang) {
             $query->where('id_bidang', $user->id_bidang);
         } else {
-            return response()->json(['message' => 'Bidang tidak ditemukan.'], 403);
+            return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 
         $templat = DB::table('template_laporan')->orderBy('id_template_laporan')->first();

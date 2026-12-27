@@ -128,6 +128,11 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->name('catatan.store');
     });
 
+// Halaman kegiatan yang belum dilaporkan untuk Admin (T-162)
+Route::view('/admin/kegiatan-belum-dilaporkan', 'admin.kegiatan-belum-dilaporkan.index')
+    ->middleware(['auth', 'role:Admin', NoCache::class])
+    ->name('admin.kegiatan-belum-dilaporkan.index');
+
 // Halaman pemeriksaan laporan kegiatan Admin (B-060 / B-073, T-098)
 Route::view('/admin/pemeriksaan-laporan', 'admin.pemeriksaan-laporan.index')
     ->middleware(['auth', 'role:Admin', NoCache::class])

@@ -148,12 +148,12 @@ class TandaiNotifikasiDibacaTest extends TestCase
         $this->assertSame(1, $this->jumlahBelumDibaca());
     }
 
-    public function test_notifikasi_milik_orang_lain_ditolak(): void
+    public function test_notifikasi_milik_orang_lain_ditolak_dengan_403(): void
     {
         $notif = $this->buatNotifikasi($this->buatPengguna('Admin'));
 
         $this->actingAs($this->buatPengguna('Admin'));
-        $this->tandai($notif->id_notifikasi)->assertNotFound();
+        $this->tandai($notif->id_notifikasi)->assertForbidden();
 
         $this->assertNull($notif->fresh()->dibaca_pada);
     }

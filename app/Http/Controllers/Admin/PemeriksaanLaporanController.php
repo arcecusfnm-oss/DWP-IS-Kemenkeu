@@ -78,11 +78,19 @@ class PemeriksaanLaporanController extends Controller
                     $query->select(DB::raw(1))
                         ->from('laporan_kegiatan as l')
                         ->whereColumn('l.id_kegiatan', 'k.id_kegiatan')
-                        ->where('l.status', 'Terkirim')
-                        ->whereNull('l.diarsipkan_pada');
+                        ->whereIn('l.status', ['Terkirim', 'Diperiksa']);
                 })
                 ->orderBy('k.tanggal_selesai')
                 ->orderBy('k.id_kegiatan')
+                ->addSelect([
+                    'status_laporan' => DB::table('laporan_kegiatan as l')
+                        ->select('l.status')
+                        ->whereColumn('l.id_kegiatan', 'k.id_kegiatan')
+                        ->whereNull('l.diarsipkan_pada')
+                        ->orderByDesc('l.updated_at')
+                        ->orderByDesc('l.id_laporan_kegiatan')
+                        ->limit(1),
+                ])
                 ->select([
                     'k.id_kegiatan',
                     'k.nama_kegiatan',

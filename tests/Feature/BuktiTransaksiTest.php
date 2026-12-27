@@ -252,4 +252,85 @@ class BuktiTransaksiTest extends TestCase
         $this->assertDatabaseCount('bukti_transaksi', 0);
     }
 
+
+
+    private function buatBuktiUntukDaftar(int $idTransaksi, string $nama): void
+    {
+        $path = 'bukti-transaksi/'.$idTransaksi.'/'.str_replace(' ', '-', $nama);
+
+        Storage::disk('local')->put($path, self::PDF);
+
+        DB::table('bukti_transaksi')->insert([
+            'id_transaksi_keuangan' => $idTransaksi,
+            'nama_asli' => $nama,
+            'path_penyimpanan' => $path,
+            'mime_type' => 'application/pdf',
+            'ukuran_byte' => strlen(self::PDF),
+            'diunggah_oleh' => $this->bendahara->id_pengguna,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_bendahara_dapat_melihat_daftar_bukti_transaksi(): void
+    {
+        $idTransaksi = $this->buatTransaksi();
+        $idTransaksiLain = $this->buatTransaksi();
+
+        $this->buatBuktiUntukDaftar($idTransaksi, 'nota-target.pdf');
+        $this->buatBuktiUntukDaftar($idTransaksiLain, 'nota-transaksi-lain.pdf');
+
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.bukti.index', $idTransaksi))
+            ->assertOk()
+            ->assertSee('Bukti Transaksi')
+            ->assertSee('nota-target.pdf')
+            ->assertDontSee('nota-transaksi-lain.pdf');
+    }
+
+    public function test_penasihat_dapat_melihat_daftar_bukti_transaksi(): void
+    {
+        $idTransaksi = $this->buatTransaksi();
+
+        $this->buatBuktiUntukDaftar($idTransaksi, 'nota-penasihat.pdf');
+
+        $this->actingAs($this->penasihat)
+            ->get(route('keuangan.transaksi.bukti.index', $idTransaksi))
+            ->assertOk()
+            ->assertSee('Bukti Transaksi')
+            ->assertSee('nota-penasihat.pdf');
+    }
+
+    public function test_role_selain_bendahara_dan_penasihat_ditolak_dari_daftar_bukti(): void
+    {
+        $idTransaksi = $this->buatTransaksi();
+
+        $idPeran = DB::table('peran')->where('nama_peran', 'Anggota Bidang')->value('id_peran')
+            ?? DB::table('peran')->insertGetId([
+                'nama_peran' => 'Anggota Bidang',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], 'id_peran');
+
+        $anggota = Pengguna::create([
+            'nama_lengkap' => 'Anggota Uji Bukti',
+            'nama_pengguna' => 'anggota_bukti_test',
+            'kata_sandi_hash' => 'Password123!',
+            'status' => 'aktif',
+            'perlu_ganti_kata_sandi' => false,
+            'id_peran' => $idPeran,
+        ]);
+
+        $this->actingAs($anggota)
+            ->get(route('keuangan.transaksi.bukti.index', $idTransaksi))
+            ->assertForbidden();
+    }
+
+    public function test_daftar_bukti_transaksi_yang_tidak_ada_menghasilkan_404(): void
+    {
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.transaksi.bukti.index', 999999))
+            ->assertNotFound();
+    }
+
 }

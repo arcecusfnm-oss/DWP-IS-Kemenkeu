@@ -48,8 +48,11 @@ class NotifikasiController extends Controller
         $penggunaId = $request->user()->id_pengguna;
 
         $notifikasi = Notifikasi::where('id_notifikasi', $idNotifikasi)
-            ->where('id_pengguna', $penggunaId)
             ->firstOrFail();
+
+        if ((int) $notifikasi->id_pengguna !== (int) $penggunaId) {
+            abort(403, 'Anda tidak berhak mengakses notifikasi ini.');
+        }
 
         if ($notifikasi->dibaca_pada === null) {
             $notifikasi->dibaca_pada = Carbon::now();
