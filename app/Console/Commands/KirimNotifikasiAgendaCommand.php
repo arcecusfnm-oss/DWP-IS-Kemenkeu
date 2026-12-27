@@ -86,7 +86,7 @@ class KirimNotifikasiAgendaCommand extends Command
                 $query->select(DB::raw(1))
                     ->from('laporan_kegiatan as lk')
                     ->whereColumn('lk.id_kegiatan', 'k.id_kegiatan')
-                    ->where('lk.status', 'Terkirim');
+                    ->whereIn('lk.status', ['Terkirim', 'Diperiksa']);
             })
             ->select(
                 'k.id_kegiatan',
