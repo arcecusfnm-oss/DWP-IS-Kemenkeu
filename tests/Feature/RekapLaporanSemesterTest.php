@@ -188,4 +188,47 @@ class RekapLaporanSemesterTest extends TestCase
     {
         $this->halaman(['tahun' => 2037, 'semester' => 1])->assertRedirect(route('login'));
     }
+
+    /** Buka unduhan PDF dan kembalikan HTML yang dikirim ke dompdf. */
+    private function htmlPdf(array $query): string
+    {
+        $html = '';
+        $pdf = \Mockery::mock(\Barryvdh\DomPDF\PDF::class);
+        $pdf->shouldReceive('setPaper')->andReturnSelf();
+        $pdf->shouldReceive('download')->andReturn(response('pdf'));
+        \Barryvdh\DomPDF\Facade\Pdf::shouldReceive('loadHTML')->once()
+            ->andReturnUsing(function (string $isi) use (&$html, $pdf) {
+                $html = $isi;
+
+                return $pdf;
+            });
+
+        $this->get(route('laporan-kegiatan.rekap-semester.pdf', $query))->assertOk();
+
+        return $html;
+    }
+
+    public function test_pdf_memakai_kolom_dan_kelompok_yang_sama_dengan_layar(): void
+    {
+        $id = $this->buatLaporan('2037-02-01');
+        $nama = DB::table('laporan_kegiatan as lk')
+            ->join('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
+            ->where('lk.id_laporan_kegiatan', $id)->value('k.nama_kegiatan');
+        $this->actingAs($this->buatPengguna('Admin'));
+
+        $html = $this->htmlPdf(['tahun' => 2037, 'semester' => 1]);
+
+        preg_match_all('/<th[^>]*>([^<]+)<\/th>/', $html, $kolom);
+        $this->assertSame(['No', 'Nama Kegiatan', 'Program Kerja', 'Tanggal', 'Status'], $kolom[1]);
+        $this->assertStringContainsString($nama, $html);
+        $this->assertStringContainsString('Program Rekap', $html);
+        $this->assertStringContainsString('Subtotal Bidang Rekap', $html);
+    }
+
+    public function test_pdf_kosong_menampilkan_data_tidak_ditemukan(): void
+    {
+        $this->actingAs($this->buatPengguna('Admin'));
+
+        $this->assertStringContainsString('Data tidak ditemukan', $this->htmlPdf(['tahun' => 2099, 'semester' => 1]));
+    }
 }
