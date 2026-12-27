@@ -89,6 +89,7 @@
                     'admin.template-laporan.*',
                     'admin.pemeriksaan-laporan.*',
                     'laporan-kegiatan.riwayat',
+                    'laporan-kegiatan.rekap-semester',
                 ],
             ],
             ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
