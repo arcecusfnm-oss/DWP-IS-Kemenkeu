@@ -1,15 +1,15 @@
 {{-- T-157 (B-095, US-187): kotak cari daftar transaksi dengan tombol hapus pencarian.
      Dipakai di daftar Pemasukan dan Pengeluaran. Parameter: $rute, $jenis. --}}
 <style>
-    .trx-cari { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 380px; min-height: 44px;
+    .trx-cari { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 380px; min-height: 48px;
         padding: 0 4px 0 14px; border: 1px solid #d9c3b8; border-radius: 8px; background: #fff; color: var(--coklat); }
     .trx-cari:focus-within { border-color: #8e3714; }
     .trx-cari svg { flex: none; width: 18px; height: 18px; }
     .trx-cari input { flex: 1; min-width: 0; min-height: 42px; border: 0; outline: 0; background: transparent;
         color: var(--ink); font: inherit; font-size: 13px; }
     .trx-cari input::-webkit-search-cancel-button { display: none; }
-    .trx-cari a, .trx-cari button { display: flex; flex: none; align-items: center; justify-content: center; min-width: 40px;
-        height: 36px; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
+    .trx-cari a, .trx-cari button { display: flex; flex: none; align-items: center; justify-content: center; min-width: 44px;
+        height: 44px; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
     .trx-cari button { padding: 0 14px; background: #8e3714; color: #fff; font: inherit; font-size: 13px; font-weight: 600; }
     .trx-cari :is(a, button):focus-visible { outline: 3px solid #9a3f1d; outline-offset: 1px; }
     .trx-kosong { padding: 56px 16px; text-align: center; }
