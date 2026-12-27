@@ -121,7 +121,7 @@
             <td class="label">Dikirim Pada</td>
             <td>
                 {{ $laporan->dikirim_pada
-                    ? \Carbon\Carbon::parse($laporan->dikirim_pada)->format('d/m/Y H:i')
+                    ? \Carbon\Carbon::parse($laporan->dikirim_pada)->timezone('Asia/Jakarta')->format('d/m/Y H:i')
                     : '-' }}
             </td>
         </tr>
@@ -129,7 +129,7 @@
             <td class="label">Diperiksa Pada</td>
             <td>
                 {{ $laporan->diperiksa_pada
-                    ? \Carbon\Carbon::parse($laporan->diperiksa_pada)->format('d/m/Y H:i')
+                    ? \Carbon\Carbon::parse($laporan->diperiksa_pada)->timezone('Asia/Jakarta')->format('d/m/Y H:i')
                     : '-' }}
             </td>
         </tr>
@@ -144,7 +144,7 @@
                     {{ $item->nama_pembuat ?: 'Sekretariat' }}
                     |
                     {{ $item->created_at
-                        ? \Carbon\Carbon::parse($item->created_at)->format('d/m/Y H:i')
+                        ? \Carbon\Carbon::parse($item->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i')
                         : '-' }}
                 </div>
                 {!! nl2br(e($item->isi)) !!}
