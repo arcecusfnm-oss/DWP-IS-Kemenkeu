@@ -21,16 +21,26 @@ class KirimNotifikasiAgendaCommand extends Command
             ? Carbon::parse($this->option('tanggal'))->startOfDay()
             : Carbon::today();
 
-        $tgl2Bulan = $acuan->copy()->addMonthsNoOverflow(2)->toDateString();
-        $tgl1Bulan = $acuan->copy()->addMonthNoOverflow()->toDateString();
+        // Hitung mundur dari tanggal_mulai. Kalau dihitung maju dari tanggal acuan,
+        // agenda akhir bulan terlewat (28 Feb + 2 bulan = 28 Apr, bukan 30 Apr).
+        $jenisPengingat = function (string $tanggalMulai) use ($acuan): ?array {
+            foreach ([2, 1] as $bulan) {
+                if (Carbon::parse($tanggalMulai)->startOfDay()->subMonthsNoOverflow($bulan)->isSameDay($acuan)) {
+                    return ["pengingat_{$bulan}_bulan", "{$bulan} bulan"];
+                }
+            }
+
+            return null;
+        };
 
         $agendas = DB::table('kegiatan as k')
             ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
             ->whereNull('k.dihapus_pada')
-            ->whereDate('k.tanggal_mulai', '>=', $acuan->toDateString())
-            ->whereIn(DB::raw('DATE(k.tanggal_mulai)'), [$tgl2Bulan, $tgl1Bulan])
+            ->whereDate('k.tanggal_mulai', '>=', $acuan->copy()->addMonthNoOverflow()->toDateString())
+            ->whereDate('k.tanggal_mulai', '<=', $acuan->copy()->addMonthsNoOverflow(2)->endOfMonth()->toDateString())
             ->select('k.id_kegiatan', 'k.nama_kegiatan', 'k.tanggal_mulai', 'pk.id_bidang')
-            ->get();
+            ->get()
+            ->filter(fn ($agenda) => $jenisPengingat($agenda->tanggal_mulai) !== null);
 
         $adminIds = Pengguna::whereNull('dihapus_pada')
             ->whereHas('peran', fn ($q) => $q->whereIn('nama_peran', ['Admin', 'Sekretariat']))
@@ -41,9 +51,7 @@ class KirimNotifikasiAgendaCommand extends Command
 
         foreach ($agendas as $agenda) {
             $tgl = Carbon::parse($agenda->tanggal_mulai)->toDateString();
-            $is2Bulan = $tgl === $tgl2Bulan;
-            $jenis = $is2Bulan ? 'pengingat_2_bulan' : 'pengingat_1_bulan';
-            $label = $is2Bulan ? '2 bulan' : '1 bulan';
+            [$jenis, $label] = $jenisPengingat($agenda->tanggal_mulai);
 
             $bidangUserIds = Pengguna::whereNull('dihapus_pada')
                 ->where('id_bidang', $agenda->id_bidang)
