@@ -26,6 +26,11 @@
                     Riwayat
                 </a>
 
+                <a href="{{ route('laporan-kegiatan.rekap-semester') }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border:1px solid #166534; border-radius:10px; background:#166534; color:#FFFFFF; font-weight:600; text-decoration:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                    Rekap Semester
+                </a>
+
                 @if (!$templat)
                     <a href="{{ route('admin.template-laporan.edit') }}" class="bidang-btn-tambah">
                         <span>+</span>
