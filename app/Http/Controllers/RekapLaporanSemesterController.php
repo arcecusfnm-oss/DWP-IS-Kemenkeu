@@ -66,6 +66,7 @@ class RekapLaporanSemesterController extends Controller
         $validated = $request->validate([
             'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
             'semester' => ['required', 'integer', 'in:1,2'],
+            'bidang' => ['nullable', 'integer', 'exists:bidang,id_bidang'],
         ]);
 
         $tahun = (int) $validated['tahun'];
@@ -79,7 +80,8 @@ class RekapLaporanSemesterController extends Controller
             ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
             ->whereNotNull('lk.tanggal_kegiatan')
             ->whereBetween('lk.tanggal_kegiatan', [$tanggalMulai, $tanggalSelesai])
-            ->where('lk.status', 'Diperiksa')
+            ->whereIn('lk.status', ['Terkirim', 'Diperiksa'])
+            ->when($validated['bidang'] ?? null, fn ($q, $id) => $q->where('lk.id_bidang', $id))
             ->select(
                 'lk.id_laporan_kegiatan',
                 'lk.judul_kegiatan',
@@ -102,7 +104,7 @@ class RekapLaporanSemesterController extends Controller
 
         $rowsHtml = '';
         if ($laporanList->isEmpty()) {
-            $rowsHtml = '<tr><td colspan="6" style="text-align:center;font-style:italic;color:#666;padding:14px;">Tidak ada laporan kegiatan berstatus Diperiksa pada periode ini.</td></tr>';
+            $rowsHtml = '<tr><td colspan="6" style="text-align:center;font-style:italic;color:#666;padding:14px;">Tidak ada laporan kegiatan pada periode ini.</td></tr>';
         } else {
             foreach ($laporanList as $i => $item) {
                 $no = $i + 1;
@@ -140,16 +142,22 @@ class RekapLaporanSemesterController extends Controller
     }
 
     // Ganti seluruh method halaman() yang lama dengan ini
-    public function halaman(Request $request): \Illuminate\View\View
+    public function halaman(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
     {
         $request->mergeIfMissing(['tahun' => now('Asia/Jakarta')->year, 'semester' => now('Asia/Jakarta')->month <= 6 ? 1 : 2]);
 
-        $v = $request->validate([
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
             'semester' => ['required', 'integer', 'in:1,2'],
             'bidang' => ['nullable', 'integer', 'exists:bidang,id_bidang'],
             'tab' => ['nullable', 'in:rekap,belum'],
         ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('laporan-kegiatan.rekap-semester')->withErrors($validator);
+        }
+
+        $v = $validator->validated();
 
         $tahun = (int) $v['tahun'];
         $semester = (int) $v['semester'];
