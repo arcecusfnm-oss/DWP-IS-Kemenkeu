@@ -75,25 +75,7 @@ class RekapLaporanSemesterController extends Controller
         $tanggalMulai = $semester === 1 ? "{$tahun}-01-01" : "{$tahun}-07-01";
         $tanggalSelesai = $semester === 1 ? "{$tahun}-06-30" : "{$tahun}-12-31";
 
-        $laporanList = DB::table('laporan_kegiatan as lk')
-            ->leftJoin('bidang as b', 'b.id_bidang', '=', 'lk.id_bidang')
-            ->leftJoin('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
-            ->whereNotNull('lk.tanggal_kegiatan')
-            ->whereBetween('lk.tanggal_kegiatan', [$tanggalMulai, $tanggalSelesai])
-            ->whereIn('lk.status', ['Terkirim', 'Diperiksa'])
-            ->when($validated['bidang'] ?? null, fn ($q, $id) => $q->where('lk.id_bidang', $id))
-            ->select(
-                'lk.id_laporan_kegiatan',
-                'lk.judul_kegiatan',
-                'lk.tanggal_kegiatan',
-                'lk.penjelasan_singkat',
-                'lk.status',
-                'b.nama_bidang',
-                'k.nama_kegiatan'
-            )
-            ->orderBy('lk.tanggal_kegiatan')
-            ->orderBy('lk.id_laporan_kegiatan')
-            ->get();
+        $laporanList = $this->laporanRekap([$tanggalMulai, $tanggalSelesai], $validated['bidang'] ?? null);
 
         Log::info('laporan_kegiatan.rekap_semester_pdf', [
             'tahun' => $tahun,
@@ -102,19 +84,27 @@ class RekapLaporanSemesterController extends Controller
             'diunduh_oleh' => $request->user()?->id_pengguna,
         ]);
 
+        // Kolom dan urutan sama dengan tabel di layar: per bidang + subtotal
         $rowsHtml = '';
-        if ($laporanList->isEmpty()) {
-            $rowsHtml = '<tr><td colspan="6" style="text-align:center;font-style:italic;color:#666;padding:14px;">Tidak ada laporan kegiatan pada periode ini.</td></tr>';
-        } else {
-            foreach ($laporanList as $i => $item) {
-                $no = $i + 1;
-                $tgl = e(\Carbon\Carbon::parse($item->tanggal_kegiatan)->format('d/m/Y'));
-                $bidang = e($item->nama_bidang ?? '-');
-                $judul = e($item->judul_kegiatan ?? $item->nama_kegiatan ?? '-');
-                $ket = e($item->penjelasan_singkat ?? '-');
+        $no = 1;
+        foreach ($laporanList->groupBy('nama_bidang') as $namaBidang => $grup) {
+            $bidang = e($namaBidang);
+            $rowsHtml .= "<tr class=\"grup\"><td colspan=\"5\">{$bidang}</td></tr>";
+
+            foreach ($grup as $item) {
+                $kegiatan = e($item->nama_kegiatan);
+                $program = e($item->nama_program);
+                $tgl = e(\Carbon\Carbon::parse($item->tanggal)->locale('id')->translatedFormat('d M Y'));
                 $status = e($item->status);
-                $rowsHtml .= "<tr><td>{$no}</td><td>{$tgl}</td><td>{$bidang}</td><td>{$judul}</td><td>{$ket}</td><td>{$status}</td></tr>";
+                $rowsHtml .= "<tr><td>{$no}</td><td>{$kegiatan}</td><td>{$program}</td><td>{$tgl}</td><td>{$status}</td></tr>";
+                $no++;
             }
+
+            $rowsHtml .= "<tr class=\"subtotal\"><td colspan=\"5\">Subtotal {$bidang}: {$grup->count()} Kegiatan</td></tr>";
+        }
+
+        if ($laporanList->isEmpty()) {
+            $rowsHtml = '<tr><td colspan="5" style="text-align:center;font-style:italic;color:#666;padding:14px;">Data tidak ditemukan</td></tr>';
         }
 
         $dicetakPada = e(now('Asia/Jakarta')->format('d/m/Y H:i'));
@@ -127,11 +117,13 @@ class RekapLaporanSemesterController extends Controller
             . "table{width:100%;border-collapse:collapse;}"
             . "th,td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top;}"
             . "th{background:#e9ecef;font-weight:bold;}"
+            . ".grup td{background:#f5f5f5;font-weight:bold;}"
+            . ".subtotal td{text-align:right;font-weight:bold;}"
             . ".footer{margin-top:14px;font-size:10px;color:#666;text-align:right;}"
             . "</style></head><body>"
             . "<h1>Rekapitulasi Laporan Kegiatan</h1>"
             . "<div class=\"sub\">Semester {$semester} Tahun {$tahun} ({$tanggalMulai} s.d. {$tanggalSelesai})</div>"
-            . "<table><thead><tr><th style=\"width:5%;\">No</th><th style=\"width:14%;\">Tanggal</th><th style=\"width:18%;\">Bidang</th><th style=\"width:23%;\">Judul Kegiatan</th><th style=\"width:28%;\">Penjelasan Singkat</th><th style=\"width:12%;\">Status</th></tr></thead>"
+            . "<table><thead><tr><th style=\"width:6%;\">No</th><th style=\"width:31%;\">Nama Kegiatan</th><th style=\"width:31%;\">Program Kerja</th><th style=\"width:17%;\">Tanggal</th><th style=\"width:15%;\">Status</th></tr></thead>"
             . "<tbody>{$rowsHtml}</tbody></table>"
             . "<div class=\"footer\">Total laporan: {$totalLaporan} | Dicetak pada: {$dicetakPada}</div>"
             . "</body></html>";
@@ -165,16 +157,7 @@ class RekapLaporanSemesterController extends Controller
         $periode = $semester === 1 ? ["{$tahun}-01-01", "{$tahun}-06-30"] : ["{$tahun}-07-01", "{$tahun}-12-31"];
         $status = ['Terkirim', 'Diperiksa'];
 
-        $laporan = DB::table('laporan_kegiatan as lk')
-            ->join('bidang as b', 'b.id_bidang', '=', 'lk.id_bidang')
-            ->join('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
-            ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
-            ->whereBetween('lk.tanggal_kegiatan', $periode)
-            ->whereIn('lk.status', $status)
-            ->when($bidang, fn ($q) => $q->where('lk.id_bidang', $bidang))
-            ->orderBy('b.nama_bidang')->orderBy('lk.tanggal_kegiatan')
-            ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'b.nama_bidang',
-                'lk.tanggal_kegiatan as tanggal', 'lk.status']);
+        $laporan = $this->laporanRekap($periode, $bidang);
 
         // Kegiatan yang sudah selesai pada periode ini dan belum punya laporan
         $belum = DB::table('kegiatan as k')
@@ -208,5 +191,20 @@ class RekapLaporanSemesterController extends Controller
             'belum' => $belum,
             'sudah' => $laporan->unique('id_kegiatan')->count(),
         ]);
+    }
+
+    /** Data rekap yang dipakai bersama oleh halaman() dan unduhPdf(). */
+    private function laporanRekap(array $periode, $bidang): \Illuminate\Support\Collection
+    {
+        return DB::table('laporan_kegiatan as lk')
+            ->join('bidang as b', 'b.id_bidang', '=', 'lk.id_bidang')
+            ->join('kegiatan as k', 'k.id_kegiatan', '=', 'lk.id_kegiatan')
+            ->join('program_kerja as pk', 'pk.id_program_kerja', '=', 'k.id_program_kerja')
+            ->whereBetween('lk.tanggal_kegiatan', $periode)
+            ->whereIn('lk.status', ['Terkirim', 'Diperiksa'])
+            ->when($bidang, fn ($q) => $q->where('lk.id_bidang', $bidang))
+            ->orderBy('b.nama_bidang')->orderBy('lk.tanggal_kegiatan')->orderBy('lk.id_laporan_kegiatan')
+            ->get(['k.id_kegiatan', 'k.nama_kegiatan', 'pk.nama_program', 'b.nama_bidang',
+                'lk.tanggal_kegiatan as tanggal', 'lk.status']);
     }
 }
