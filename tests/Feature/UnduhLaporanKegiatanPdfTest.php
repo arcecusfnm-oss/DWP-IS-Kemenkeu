@@ -137,11 +137,18 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
             'status' => 'Diperiksa',
         ]);
 
-        // Seharusnya tidak masuk karena belum berstatus Diperiksa
+        // Masuk: Terkirim ikut direkap, sama seperti di layar
         $this->insertLaporan([
-            'judul_kegiatan' => 'Kegiatan Belum Diperiksa',
+            'judul_kegiatan' => 'Kegiatan Terkirim',
             'tanggal_kegiatan' => '2026-05-01',
             'status' => 'Terkirim',
+        ]);
+
+        // Seharusnya tidak masuk karena masih Draf
+        $this->insertLaporan([
+            'judul_kegiatan' => 'Kegiatan Draf',
+            'tanggal_kegiatan' => '2026-05-02',
+            'status' => 'Draf',
         ]);
 
         $response = $this->actingAs($user)->get('/laporan-kegiatan/rekap-semester/pdf?tahun=2026&semester=1');
