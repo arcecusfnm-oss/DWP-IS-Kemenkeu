@@ -208,4 +208,14 @@ class PengingatLaporanTest extends TestCase
 
         $this->assertSame(0, $this->pengingat($data['kegiatan'])->count());
     }
+
+        public function test_laporan_diperiksa_tidak_menghasilkan_pengingat(): void
+    {
+        $data = $this->siapkan();
+        $this->buatLaporan($data, 'Diperiksa');
+
+        $this->jalankan();
+
+        $this->assertSame(0, $this->pengingat($data['kegiatan'])->count());
+    }
 }
