@@ -15,6 +15,12 @@
         <h1>Rekap Laporan Kegiatan per Semester</h1>
     </div>
 
+    @if ($errors->any())
+        <div role="alert" style="padding:12px 16px; margin-bottom:12px; border:1px solid #B91C1C; border-radius:10px; background:#FEF2F2; color:#B91C1C;">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
     <form class="rk-kartu rk-filter" method="GET" action="{{ route('laporan-kegiatan.rekap-semester') }}">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <label>Tahun
@@ -40,7 +46,7 @@
         </label>
         @if ($laporan->isNotEmpty())
             <button type="button" class="rk-pdf" id="rk-pdf-download"
-                data-url="{{ route('laporan-kegiatan.rekap-semester.pdf', ['tahun' => $tahun, 'semester' => $semester]) }}">
+                data-url="{{ route('laporan-kegiatan.rekap-semester.pdf', ['tahun' => $tahun, 'semester' => $semester, 'bidang' => $bidang]) }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M3 7v12a2 2 0 0 0 2 2h12M9 13V8h1.5a1.5 1.5 0 0 1 0 3H9M15 13V8h3M15 10.500h2"/></svg>
                 <span class="rk-pdf-label">Unduh PDF</span>
                 <span class="rk-spinner" aria-hidden="true"></span>
