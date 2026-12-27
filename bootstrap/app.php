@@ -68,11 +68,11 @@ return Application::configure(basePath: dirname(__DIR__))
             HttpExceptionInterface $e,
             Request $request
         ) {
-            if ($e->getStatusCode() === 403) {
+            if (in_array($e->getStatusCode(), [403, 419], true)) {
                 $idPengguna = $request->user()?->getKey();
 
                 \App\Support\LogKeamanan::catat(
-                    'akses_ditolak',
+                    $e->getStatusCode() === 419 ? 'csrf_ditolak' : 'akses_ditolak',
                     'ditolak',
                     $request,
                     $idPengguna !== null ? (int) $idPengguna : null,
