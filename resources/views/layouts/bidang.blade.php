@@ -29,106 +29,40 @@
     $namaPeran = $pengguna->peran?->nama_peran ?? 'Pengguna Bidang';
     $bolehKegiatan = \App\Support\PeranProgramKerja::bolehKelolaKegiatan($pengguna);
 
-    $menu = [
-        [
-            'label' => 'Dasbor',
-            'icon' => 'dashboard',
-            'href' => auth()->user()->peran->nama_peran === 'Anggota Bidang' ? 'dasbor.bidang' : '#',
-            'route' => ['dasbor.bidang', 'bidang.halaman'],
-            'disabled' => auth()->user()->peran->nama_peran !== 'Anggota Bidang',
-        ],
-        [
-            'label' => 'Kalender Acara',
-            'icon' => 'calendar',
-            'href' => 'kalender-acara.index',
-            'route' => 'kalender-acara.index',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Struktur Organisasi',
-            'icon' => 'org',
-            'href' => 'struktur-organisasi',
-            'route' => 'struktur-organisasi',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Anggota Bidang',
-            'icon' => 'users',
-            'href' => 'anggota.bidang-saya',
-            'route' => 'anggota.bidang-saya',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Cari Keahlian',
-            'icon' => 'search',
-            'href' => 'anggota.cari-keahlian',
-            'route' => 'anggota.cari-keahlian',
-            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
-        ],
-        [
-            'label' => 'Program Kerja',
-            'icon' => 'clipboard',
-            'href' => 'program-kerja.bidang-saya',
-            'route' => ['program-kerja.bidang-saya', 'program-kerja.create', 'program-kerja.edit'],
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Anggaran',
-            'icon' => 'landmark',
-            'href' => 'keuangan.anggaran.index',
-            'route' => 'keuangan.anggaran.index',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Program Bidang Lain',
-            'icon' => 'list',
-            'href' => 'program-kerja.bidang-lain',
-            'route' => 'program-kerja.bidang-lain',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Kegiatan',
-            'icon' => 'calendar',
-            'href' => 'kegiatan.index',
-            'route' => ['kegiatan.index', 'kegiatan.create', 'program-kerja.kegiatan.create'],
-            'disabled' => ! $bolehKegiatan,
-        ],
-        [
-            'label' => 'Laporan Kegiatan',
-            'icon' => 'file',
-            'href' => 'laporan-kegiatan.index',
-            'route' => ['laporan-kegiatan.index', 'laporan-kegiatan.ubah'],
-            'disabled' => ! in_array($namaPeran, ['Pimpinan Bidang', 'Anggota Bidang'], true),
-        ],
-        [
-            'label' => 'Laporan Realisasi',
-            'icon' => 'file-check',
-            'href' => 'laporan-realisasi.index',
-            'route' => 'laporan-realisasi.index',
-            'disabled' => $namaPeran !== 'Anggota Bidang',
-        ],
-        [
-            'label' => 'Laporan Bidang Lain',
-            'icon' => 'list',
-            'href' => 'laporan-kegiatan.bidang-lain',
-            'route' => 'laporan-kegiatan.bidang-lain',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Dokumen',
-            'icon' => 'file-check',
-            'href' => 'dokumen.index',
-            'route' => 'dokumen.index',
-            'disabled' => false,
-        ],
-        [
-            'label' => 'Permintaan Dana',
-            'icon' => 'hand-coins',
-            'href' => 'permintaan-dana.saya',
-            'route' => 'permintaan-dana.saya',
-            'disabled' => false,
-        ],
-    ];
+    // Menu Bidang dipusatkan di config/menu.php.
+    // Status disabled tetap mengikuti aturan akses per peran.
+    $menu = config('menu.bidang');
+
+    foreach ($menu as &$item) {
+        $item['disabled'] = false;
+
+        switch ($item['label']) {
+            case 'Dasbor':
+                $item['disabled'] = $namaPeran !== 'Anggota Bidang';
+                if ($item['disabled']) {
+                    $item['href'] = '#';
+                }
+                break;
+
+            case 'Cari Keahlian':
+            case 'Laporan Kegiatan':
+                $item['disabled'] = ! in_array(
+                    $namaPeran,
+                    ['Pimpinan Bidang', 'Anggota Bidang'],
+                    true
+                );
+                break;
+
+            case 'Kegiatan':
+                $item['disabled'] = ! $bolehKegiatan;
+                break;
+
+            case 'Laporan Realisasi':
+                $item['disabled'] = $namaPeran !== 'Anggota Bidang';
+                break;
+        }
+    }
+    unset($item);
 @endphp
 
 <body>

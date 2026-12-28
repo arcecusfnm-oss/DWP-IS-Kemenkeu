@@ -30,74 +30,12 @@
     $penasihat = $adminUnit === 'Penasihat';
 
     if ($penasihat) {
-        // Penasihat: view only, cuma dasbor pantau
-        $menu = [
-            [
-                'label' => 'Dasbor',
-                'icon' => 'dashboard',
-                'href' => 'penasihat.dashboard',
-                'route' => 'penasihat.dashboard',
-            ],
-            [
-                'label' => 'Struktur Organisasi',
-                'icon' => 'org',
-                'href' => 'struktur-organisasi',
-                'route' => 'struktur-organisasi',
-            ],
-            [
-                'label' => 'Cari Keahlian',
-                'icon' => 'search',
-                'href' => 'anggota.cari-keahlian',
-                'route' => 'anggota.cari-keahlian',
-            ],
-            [
-                'label' => 'Riwayat Program Kerja',
-                'icon' => 'clipboard',
-                'href' => 'program-kerja.riwayat',
-                'route' => 'program-kerja.riwayat',
-            ],
-        ];
+        // Penasihat menggunakan menu ringkas pada layout Admin.
+        $menu = config('menu.admin_penasihat');
         // Halaman profil admin dikunci role:Admin, jadi Penasihat tidak diarahkan ke sana
         $profilUrl = '#';
     } else {
-        $menu = [
-            ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'admin.dashboard', 'route' => 'admin.dashboard'],
-            ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
-            ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
-            ['label' => 'Kelola Akun', 'icon' => 'user-cog', 'href' => 'admin.akun.index', 'route' => 'admin.akun.*'],
-            [
-                'label' => 'Kelola Anggota',
-                'icon' => 'users',
-                'href' => 'admin.anggota.index',
-                'route' => 'admin.anggota.*',
-            ],
-            ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
-            [
-                'label' => 'Kelola Bidang',
-                'icon' => 'shapes',
-                'href' => 'admin.bidang.index',
-                'route' => 'admin.bidang.*',
-            ],
-            ['label' => 'Kelola Program Kerja', 'icon' => 'clipboard', 'href' => 'admin.program-kerja.index', 'route' => 'admin.program-kerja.*'],
-            ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
-            [
-                'label' => 'Laporan Kegiatan',
-                'icon' => 'file',
-                'href' => 'admin.laporan.templat',
-                'route' => [
-                    'admin.laporan.*',
-                    'admin.template-laporan.*',
-                    'admin.pemeriksaan-laporan.*',
-                    'admin.kegiatan-belum-dilaporkan.*',
-                    'laporan-kegiatan.riwayat',
-                    'laporan-kegiatan.rekap-semester',
-                ],
-            ],
-            ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
-            ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
-            ['label' => 'Arsip Data Lama', 'icon' => 'archive', 'href' => 'admin.arsip-data-lama.index', 'route' => 'admin.arsip-data-lama.*'],
-            ['label' => 'Daftar Arsip Data', 'icon' => 'archive', 'href' => 'admin.arsip-data.index', 'route' => 'admin.arsip-data.*'],
-        ];
+        $menu = config('menu.admin');
         $profilUrl = route('admin.profil');
     }
 @endphp
