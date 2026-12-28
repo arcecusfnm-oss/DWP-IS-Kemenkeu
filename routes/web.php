@@ -76,6 +76,13 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
+// Dhawa Fest - placeholder statis B-119
+Route::get('/dhawa-fest', function () {
+    return view('dhawa-fest.index');
+})
+    ->middleware(['auth', NoCache::class])
+    ->name('dhawa-fest.index');
+
 // Dashboard admin
 Route::get('/admin/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'role:Admin', NoCache::class])

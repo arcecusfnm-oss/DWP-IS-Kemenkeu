@@ -23,21 +23,8 @@
     $adminNama = auth()->user()->nama_lengkap;
     $adminUnit = 'Bendahara';
 
-    // href null = halamannya belum siap, jadi link-nya '#'
-    $menu = [
-        ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => null, 'route' => 'bendahara.dashboard'],
-        ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
-        ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
-        ['label' => 'Mata Anggaran', 'icon' => 'shapes', 'href' => 'keuangan.kategori.index', 'route' => 'keuangan.kategori.*'],
-        ['label' => 'Anggaran', 'icon' => 'clipboard', 'href' => 'keuangan.anggaran.index', 'route' => 'keuangan.anggaran.index'],
-        ['label' => 'Pemasukan', 'icon' => 'file', 'href' => 'keuangan.pemasukan.index', 'route' => 'keuangan.pemasukan.*'],
-        ['label' => 'Pengeluaran', 'icon' => 'file', 'href' => 'keuangan.pengeluaran.index', 'route' => 'keuangan.pengeluaran.*'],
-        ['label' => 'Data Vendor', 'icon' => 'building', 'href' => 'keuangan.vendor.index', 'route' => 'keuangan.vendor.index'],
-        ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.*'],
-        ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
-        ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
-        ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
-    ];
+    // Menu Bendahara dipusatkan di config/menu.php
+    $menu = config('menu.bendahara');
 
     // Ikon sidebar Bendahara, mengikuti Figma (kunci = label menu)
     $ikon = [
