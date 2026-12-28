@@ -402,3 +402,39 @@ Dokumen teknis pendukung yang tersedia pada direktori `docs/`:
 2. Pastikan seluruh pengujian (`php artisan test`) berhasil sebelum membuat Pull Request.
 3. Ajukan Pull Request ke branch `main` untuk dilakukan peninjauan kode (*code review*).
 4. Simpan berkas PHP, Blade, dan JS sebagai **UTF-8 tanpa BOM**. BOM (tiga byte `EF BB BF` di awal berkas) ikut terkirim di awal setiap respons dan merusak gambar (foto dokumentasi). Kasus nyata: `routes/web.php` pernah berisi BOM, diperbaiki lewat PR #282. Di editor, pilih "UTF-8" (bukan "UTF-8 with BOM"); `.editorconfig` dengan `charset = utf-8` membantu.
+
+## Sprint 5 — Modul Keuangan
+
+Sprint 5 mencakup:
+- Pengelolaan vendor.
+- Anggaran program kerja dan riwayat anggaran.
+- Pencatatan dan rekap alokasi dana.
+- Lampiran permintaan dana.
+- Bukti transaksi.
+- Relasi transaksi dengan program kerja.
+
+### Scheduler Notifikasi Agenda
+
+Notifikasi agenda dijadwalkan setiap hari pukul 07.00.
+Proses menggunakan withoutOverlapping() untuk mencegah eksekusi bersamaan.
+Log disimpan pada storage/logs/notifikasi-agenda.log.
+
+Untuk menjalankan scheduler lokal:
+
+    php artisan schedule:work
+
+Pada server produksi, scheduler Laravel perlu dijalankan melalui cron setiap menit:
+
+    * * * * * cd /path/to/DWP-IS-Kemenkeu && php artisan schedule:run >> /dev/null 2>&1
+
+### Migrasi Database
+
+Jalankan migrasi:
+
+    php artisan migrate
+
+Untuk migrasi beserta data awal:
+
+    php artisan migrate --seed
+
+Detail endpoint tersedia pada docs/API-Keuangan.md.
