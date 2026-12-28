@@ -484,3 +484,99 @@ Pengujian fitur terkait transaksi keuangan mencakup:
 - Pembatasan hak akses.
 - Laporan keuangan.
 
+## Sprint 5 — Endpoint Modul Keuangan
+
+Endpoint Sprint 5 menggunakan autentikasi aplikasi dan middleware role yang ditetapkan pada route.
+
+### Lampiran Permintaan Dana
+
+| Method | Endpoint | Keterangan | Role |
+|---|---|---|---|
+| POST | /permintaan-dana/{idPermintaan}/lampiran | Upload lampiran | Anggota Bidang |
+| GET | /permintaan-dana/{idPermintaan}/lampiran/{idLampiran} | Membuka lampiran | Auth, sesuai otorisasi |
+| DELETE | /permintaan-dana/{idPermintaan}/lampiran/{idLampiran} | Menghapus lampiran | Anggota Bidang |
+
+Format file: PDF, JPG, JPEG, PNG. Ukuran foto maksimal 2 MB.
+File disimpan pada storage lokal privat. Penghapusan memperhatikan kepemilikan dan status permintaan.
+
+### Bukti Transaksi
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | /keuangan/transaksi/{idTransaksi}/bukti | Halaman bukti transaksi |
+| POST | /keuangan/transaksi/{idTransaksi}/bukti | Upload bukti transaksi |
+| GET | /keuangan/transaksi/{idTransaksi}/bukti/{idBukti} | Membuka bukti transaksi |
+
+Format file PDF, JPG/JPEG, atau PNG. Upload hanya untuk transaksi yang belum diposting. Akses pembukaan mengikuti otorisasi.
+
+### Vendor
+
+| Method | Endpoint | Keterangan | Role |
+|---|---|---|---|
+| GET | /api/vendor | Daftar vendor | Bendahara |
+| POST | /api/vendor | Menambah vendor | Bendahara |
+| PUT | /api/vendor | Memperbarui vendor | Bendahara |
+| GET | /keuangan/vendor | Halaman vendor | Bendahara |
+
+Field:
+- nama_vendor: wajib, string, maksimal 150 karakter, unik.
+- kontak: wajib, string, maksimal 100 karakter.
+
+### Anggaran Program Kerja
+
+| Method | Endpoint | Keterangan | Role |
+|---|---|---|---|
+| GET | /keuangan/anggaran-program-kerja | Daftar anggaran program kerja | Auth |
+| POST | /bendahara/anggaran-program-kerja | Membuat anggaran | Bendahara |
+| PUT | /bendahara/anggaran-program-kerja/{id} | Mengubah nominal | Bendahara |
+| GET | /bendahara/anggaran-program-kerja/{id}/riwayat | Riwayat anggaran | Bendahara |
+| GET | /keuangan/anggaran | Daftar anggaran | Bendahara, Penasihat, Pimpinan Bidang, Anggota Bidang |
+
+Field pembuatan anggaran:
+- id_bidang: wajib, integer, bidang harus tersedia.
+- id_program_kerja: wajib, integer, program harus tersedia.
+- nominal: wajib, numeric, lebih dari 0.
+- tahun_anggaran: opsional, integer 2000–2100.
+- keterangan: opsional, string maksimal 2000 karakter.
+- id_kategori_keuangan: opsional, integer, kategori harus tersedia.
+
+Perubahan nominal memerlukan nilai lebih dari 0 dengan maksimal dua angka desimal. Perubahan dicatat dalam riwayat; nominal yang sama ditolak.
+
+### Alokasi Dana
+
+| Method | Endpoint | Keterangan | Role |
+|---|---|---|---|
+| POST | /bendahara/alokasi-dana | Mencatat alokasi dana | Bendahara |
+| GET | /keuangan/alokasi-dana | Daftar alokasi | Bendahara, Penasihat |
+| GET | /keuangan/alokasi-dana/tambah | Form alokasi | Bendahara |
+| GET | /keuangan/alokasi-dana/rekap | Rekap alokasi | Bendahara, Penasihat |
+
+Field:
+- id_bidang: wajib, integer, bidang harus tersedia.
+- nominal: wajib, numeric, lebih dari 0.
+- id_rekening_asal: wajib, integer, rekening harus aktif.
+- tanggal: wajib, tanggal valid.
+- keterangan: opsional, string maksimal 2000 karakter.
+
+Pencatatan alokasi menggunakan transaksi database.
+
+### Relasi Transaksi dengan Program Kerja
+
+| Method | Endpoint | Keterangan | Role |
+|---|---|---|---|
+| PUT | /keuangan/transaksi/{idTransaksi}/program-kerja | Menghubungkan atau melepas program kerja | Bendahara |
+| GET | /program-kerja/{idProgramKerja}/transaksi | Daftar transaksi program kerja | Auth |
+
+Field id_program_kerja bersifat opsional. Jika diisi, program kerja harus tersedia dan belum dihapus. Transaksi berstatus diposting tidak dapat diubah relasi program kerjanya (HTTP 422).
+
+### Respons dan Status HTTP
+
+| Status | Keterangan |
+|---|---|
+| 200 | Operasi berhasil |
+| 403 | Akses ditolak |
+| 404 | Data atau file tidak ditemukan |
+| 422 | Validasi gagal atau operasi tidak diperbolehkan |
+| 500 | Kesalahan server |
+
+Respons JSON menggunakan field pesan untuk informasi hasil operasi atau kesalahan. Validasi dan otorisasi mengikuti controller serta middleware aplikasi.
