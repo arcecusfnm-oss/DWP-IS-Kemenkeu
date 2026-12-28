@@ -149,6 +149,55 @@ class AlokasiDanaTest extends TestCase
         $this->assertSame('0.00', $rekap['Pendidikan']['total_nominal']);
     }
 
+    // ------------------------------------------------- T-122: rekap alokasi tambahan
+
+    public function test_rekap_menghitung_total_alokasi_dari_beberapa_bidang(): void
+    {
+        $this->catat([
+            'id_bidang' => $this->ekonomi->id_bidang,
+            'nominal' => '1000000.25',
+        ])->assertCreated();
+
+        $this->catat([
+            'id_bidang' => $this->pendidikan->id_bidang,
+            'nominal' => '2500000.50',
+        ])->assertCreated();
+
+        $respons = $this->actingAs($this->bendahara)
+            ->getJson(route('keuangan.alokasi-dana.rekap'));
+
+        $respons->assertOk()
+            ->assertJsonPath('total_seluruh_bidang', '3500000.75');
+
+        $rekap = collect($respons->json('data'))->keyBy('nama_bidang');
+
+        $this->assertSame(1, $rekap['Ekonomi']['jumlah_alokasi']);
+        $this->assertSame('1000000.25', $rekap['Ekonomi']['total_nominal']);
+
+        $this->assertSame(1, $rekap['Pendidikan']['jumlah_alokasi']);
+        $this->assertSame('2500000.50', $rekap['Pendidikan']['total_nominal']);
+    }
+
+    public function test_rekap_tanpa_alokasi_menghasilkan_total_nol(): void
+    {
+        $respons = $this->actingAs($this->bendahara)
+            ->getJson(route('keuangan.alokasi-dana.rekap'));
+
+        $respons->assertOk()
+            ->assertJsonPath('total_seluruh_bidang', '0.00');
+
+        foreach ($respons->json('data') as $baris) {
+            $this->assertSame(0, $baris['jumlah_alokasi']);
+            $this->assertSame('0.00', $baris['total_nominal']);
+        }
+    }
+
+    public function test_tamu_tidak_dapat_mengakses_rekap_alokasi(): void
+    {
+        $this->getJson(route('keuangan.alokasi-dana.rekap'))
+            ->assertUnauthorized();
+    }
+
     // ------------------------------------------------- AC 3: isian tidak sah
 
     #[DataProvider('isianTidakSah')]

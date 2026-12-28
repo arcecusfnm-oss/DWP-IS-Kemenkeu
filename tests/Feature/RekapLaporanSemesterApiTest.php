@@ -207,4 +207,22 @@ class RekapLaporanSemesterApiTest extends TestCase
         )->assertUnprocessable()
             ->assertJsonValidationErrors(['tahun', 'semester']);
     }
+
+    public function test_penasehat_tidak_dapat_membuat_rekap_semester(): void
+    {
+        $penasehat = $this->buatPengguna(
+            'Penasihat',
+            'penasihat_rekap_tidak_bisa_membuat'
+        );
+
+        $response = $this->actingAs($penasehat)->postJson(
+            route('api.laporan-kegiatan.rekap-semester', [
+                'tahun' => 2026,
+                'semester' => 1,
+            ])
+        );
+
+        $response->assertStatus(405);
+    }
+
 }
