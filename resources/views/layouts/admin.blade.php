@@ -27,16 +27,18 @@
             ->where('id_peran', auth()->user()->id_peran)
             ->value('nama_peran');
 
-    $penasihat = $adminUnit === 'Penasihat';
-
-    if ($penasihat) {
-        // Penasihat menggunakan menu ringkas pada layout Admin.
+    if ($adminUnit === 'Penasihat') {
         $menu = config('menu.admin_penasihat');
-        // Halaman profil admin dikunci role:Admin, jadi Penasihat tidak diarahkan ke sana
         $profilUrl = '#';
-    } else {
+    } elseif ($adminUnit === 'Penanggung Jawab') {
+        $menu = config('menu.penanggung_jawab');
+        $profilUrl = '#';
+    } elseif ($adminUnit === 'Admin') {
         $menu = config('menu.admin');
         $profilUrl = route('admin.profil');
+    } else {
+        $menu = [];
+        $profilUrl = '#';
     }
 @endphp
 

@@ -78,6 +78,11 @@ Route::post('/logout', [LoginController::class, 'logout'])
 
 // Dhawa Fest - placeholder statis B-119
 Route::get('/dhawa-fest', function () {
+    abort_unless(
+        \App\Support\PeranProgramKerja::bolehLihatDhawaFest(auth()->user()),
+        403
+    );
+
     return view('dhawa-fest.index');
 })
     ->middleware(['auth', NoCache::class])

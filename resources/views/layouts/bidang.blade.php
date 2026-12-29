@@ -33,6 +33,16 @@
     // Status disabled tetap mengikuti aturan akses per peran.
     $menu = config('menu.bidang');
 
+    $bolehLihatDhawaFest =
+        \App\Support\PeranProgramKerja::bolehLihatDhawaFest($pengguna);
+
+    if (! $bolehLihatDhawaFest) {
+        $menu = array_values(array_filter(
+            $menu,
+            fn ($item) => $item['label'] !== 'Dhawa Fest'
+        ));
+    }
+
     foreach ($menu as &$item) {
         $item['disabled'] = false;
 
