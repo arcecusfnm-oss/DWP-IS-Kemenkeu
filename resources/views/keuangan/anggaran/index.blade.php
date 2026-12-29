@@ -163,7 +163,7 @@
                     <div class="ang-kolom">
                         <label for="angNominal">Nominal</label>
                         <input type="text" id="angNominal" name="nominal" inputmode="numeric" autocomplete="off"
-                            placeholder="Contoh: Rp 1.250.000" aria-describedby="angGalatNominal">
+                            value="Rp " placeholder="Contoh: Rp 1.250.000" aria-describedby="angGalatNominal">
                         <p class="ang-galat" id="angGalatNominal" data-galat="nominal" hidden></p>
                     </div>
 
@@ -459,7 +459,7 @@
                 el('angBidang').addEventListener('change', aturProgram);
                 el('angNominal').addEventListener('input', () => {
                     const n = angka(el('angNominal').value).slice(0, 13);
-                    el('angNominal').value = (n ? 'Rp ' : '') + tanda(el('angNominal').value) + (n ? new Intl.NumberFormat('id-ID').format(Number(n)) : '');
+                    el('angNominal').value = 'Rp ' + tanda(el('angNominal').value) + (n ? new Intl.NumberFormat('id-ID').format(Number(n)) : '');
                 });
 
                 form.addEventListener('submit', async (e) => {
@@ -530,7 +530,7 @@
                 const tulisNominal = (teks) => {
                     const [bulat, ...sisa] = teks.replace(/[^\d,]/g, '').split(',');
                     const n = angka(bulat).slice(0, 13);
-                    if (!n) return tanda(teks);
+                    if (!n) return 'Rp ' + tanda(teks);
                     const depan = 'Rp ' + tanda(teks) + new Intl.NumberFormat('id-ID').format(Number(n));
                     return sisa.length ? `${depan},${sisa.join('').slice(0, 2)}` : depan;
                 };
