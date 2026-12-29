@@ -10,6 +10,12 @@ return [
     | Urutan item mengikuti layout sebelum refactor.
     */
 
+    'penanggung_jawab' => [
+        ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
+        ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
+        ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+    ],
+
     'admin' => [
         ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'admin.dashboard', 'route' => 'admin.dashboard'],
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
@@ -37,7 +43,7 @@ return [
         ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ['label' => 'Arsip Data Lama', 'icon' => 'archive', 'href' => 'admin.arsip-data-lama.index', 'route' => 'admin.arsip-data-lama.*'],
         ['label' => 'Daftar Arsip Data', 'icon' => 'archive', 'href' => 'admin.arsip-data.index', 'route' => 'admin.arsip-data.*'],
-        ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
+
     ],
 
     'admin_penasihat' => [
@@ -45,7 +51,7 @@ return [
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
         ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
-        ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
+
     ],
 
     'bendahara' => [
@@ -61,7 +67,7 @@ return [
         ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
         ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
-        ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
+
     ],
 
     'bidang' => [
@@ -93,7 +99,7 @@ return [
         ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'laporan-kegiatan.seluruh-bidang', 'route' => ['laporan-kegiatan.seluruh-bidang', 'laporan-kegiatan.riwayat']],
         ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
-        ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
+
     ],
 
 ];

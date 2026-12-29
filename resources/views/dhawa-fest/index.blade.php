@@ -1,16 +1,4 @@
-@php
-    $namaPeran = auth()->user()->peran?->nama_peran;
-@endphp
-
-@if ($namaPeran === 'Bendahara')
-    @extends('layouts.bendahara')
-@elseif (in_array($namaPeran, ['Anggota Bidang', 'Pimpinan Bidang'], true))
-    @extends('layouts.bidang')
-@elseif ($namaPeran === 'Penasihat')
-    @extends('layouts.penasihat')
-@else
-    @extends('layouts.admin')
-@endif
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Dhawa Fest')
 

@@ -22,6 +22,18 @@ class PeranProgramKerja
     /** Boleh MELIHAT program kerja Sekretariat, hanya baca (AC B-042 dan B-044). */
     public const LIHAT_SEKRETARIAT_BACA_SAJA = ['Penasihat'];
 
+    /** Role dan bidang yang boleh mengakses Dhawa Fest. */
+    public const BOLEH_LIHAT_DHAWA_FEST = ['Pimpinan Bidang', 'Anggota Bidang'];
+
+    public static function bolehLihatDhawaFest($pengguna): bool
+    {
+        return in_array(
+            $pengguna?->peran?->nama_peran,
+            self::BOLEH_LIHAT_DHAWA_FEST,
+            true
+        ) && trim((string) $pengguna?->bidang?->nama_bidang) === 'Ekonomi';
+    }
+
     /** Untuk dipakai di route: ->middleware(['auth', PeranProgramKerja::middleware(...)]) */
     public static function middleware(array $peran): string
     {

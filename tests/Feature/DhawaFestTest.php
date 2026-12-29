@@ -12,14 +12,17 @@ class DhawaFestTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function buatAkun(string $namaPeran, string $username): Pengguna
-    {
+    private function buatAkun(
+        string $namaPeran,
+        string $username,
+        string $namaBidang = 'Ekonomi'
+    ): Pengguna {
         $peran = Peran::firstOrCreate([
             'nama_peran' => $namaPeran,
         ]);
 
         $bidang = Bidang::firstOrCreate([
-            'nama_bidang' => 'Bidang Uji Dhawa Fest',
+            'nama_bidang' => $namaBidang,
         ]);
 
         return Pengguna::create([
@@ -39,58 +42,109 @@ class DhawaFestTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_admin_dapat_membuka_halaman_dhawa_fest(): void
+    public function test_pimpinan_bidang_ekonomi_dapat_membuka_dhawa_fest(): void
     {
-        $admin = $this->buatAkun('Admin', 'admin.dhawa');
+        $pengguna = $this->buatAkun('Pimpinan Bidang', 'pimpinan.dhawa');
 
-        $this->actingAs($admin)
+        $this->actingAs($pengguna)
             ->get(route('dhawa-fest.index'))
             ->assertOk()
             ->assertSee('Dhawa Fest')
             ->assertSee('Under Construction');
     }
 
-    public function test_bendahara_dapat_membuka_halaman_dhawa_fest(): void
+    public function test_anggota_bidang_ekonomi_dapat_membuka_dhawa_fest(): void
     {
-        $bendahara = $this->buatAkun('Bendahara', 'bendahara.dhawa');
+        $pengguna = $this->buatAkun('Anggota Bidang', 'anggota.dhawa');
 
-        $this->actingAs($bendahara)
+        $this->actingAs($pengguna)
             ->get(route('dhawa-fest.index'))
             ->assertOk()
             ->assertSee('Dhawa Fest')
             ->assertSee('Under Construction');
     }
 
-    public function test_penasihat_dapat_membuka_halaman_dhawa_fest(): void
+    public function test_admin_ditolak_membuka_dhawa_fest(): void
     {
-        $penasihat = $this->buatAkun('Penasihat', 'penasihat.dhawa');
+        $pengguna = $this->buatAkun('Admin', 'admin.dhawa');
 
-        $this->actingAs($penasihat)
+        $this->actingAs($pengguna)
             ->get(route('dhawa-fest.index'))
-            ->assertOk()
-            ->assertSee('Dhawa Fest')
-            ->assertSee('Under Construction');
+            ->assertForbidden();
     }
 
-    public function test_pimpinan_bidang_dapat_membuka_halaman_dhawa_fest(): void
+    public function test_bendahara_ditolak_membuka_dhawa_fest(): void
     {
-        $pimpinan = $this->buatAkun('Pimpinan Bidang', 'pimpinan.dhawa');
+        $pengguna = $this->buatAkun('Bendahara', 'bendahara.dhawa');
 
-        $this->actingAs($pimpinan)
+        $this->actingAs($pengguna)
             ->get(route('dhawa-fest.index'))
-            ->assertOk()
-            ->assertSee('Dhawa Fest')
-            ->assertSee('Under Construction');
+            ->assertForbidden();
     }
 
-    public function test_anggota_bidang_dapat_membuka_halaman_dhawa_fest(): void
+    public function test_penasihat_ditolak_membuka_dhawa_fest(): void
     {
-        $anggota = $this->buatAkun('Anggota Bidang', 'anggota.dhawa');
+        $pengguna = $this->buatAkun('Penasihat', 'penasihat.dhawa');
 
-        $this->actingAs($anggota)
+        $this->actingAs($pengguna)
             ->get(route('dhawa-fest.index'))
-            ->assertOk()
-            ->assertSee('Dhawa Fest')
-            ->assertSee('Under Construction');
+            ->assertForbidden();
     }
+
+    public function test_penanggung_jawab_ditolak_membuka_dhawa_fest(): void
+    {
+        $pengguna = $this->buatAkun('Penanggung Jawab', 'pj.dhawa');
+
+        $this->actingAs($pengguna)
+            ->get(route('dhawa-fest.index'))
+            ->assertForbidden();
+    }
+
+    public function test_pimpinan_bidang_non_ekonomi_ditolak(): void
+    {
+        $pengguna = $this->buatAkun(
+            'Pimpinan Bidang',
+            'pimpinan.non-ekonomi',
+            'Pendidikan'
+        );
+
+        $this->actingAs($pengguna)
+            ->get(route('dhawa-fest.index'))
+            ->assertForbidden();
+    }
+
+    public function test_anggota_bidang_non_ekonomi_ditolak(): void
+    {
+        $pengguna = $this->buatAkun(
+            'Anggota Bidang',
+            'anggota.non-ekonomi',
+            'Pendidikan'
+        );
+
+        $this->actingAs($pengguna)
+            ->get(route('dhawa-fest.index'))
+            ->assertForbidden();
+    }
+
+    public function test_penanggung_jawab_hanya_melihat_menu_yang_dapat_diakses(): void
+    {
+        $pengguna = $this->buatAkun('Penanggung Jawab', 'pj.sidebar');
+
+        $this->actingAs($pengguna)
+            ->get(route('dokumen.index'))
+            ->assertOk()
+            ->assertSee('Kalender Acara')
+            ->assertSee('Struktur Organisasi')
+            ->assertSee('Dokumen')
+            ->assertDontSee('Kelola Akun')
+            ->assertDontSee('Kelola Anggota')
+            ->assertDontSee('Cari Keahlian')
+            ->assertDontSee('Kelola Bidang')
+            ->assertDontSee('Kelola Program Kerja')
+            ->assertDontSee('Laporan Kegiatan')
+            ->assertDontSee('Persuratan')
+            ->assertDontSee('Arsip Data Lama')
+            ->assertDontSee('Daftar Arsip Data');
+    }
+
 }
