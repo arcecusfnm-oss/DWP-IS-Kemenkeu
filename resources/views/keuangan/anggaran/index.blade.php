@@ -161,9 +161,9 @@
                     </div>
 
                     <div class="ang-kolom">
-                        <label for="angNominal">Nominal (Rp)</label>
+                        <label for="angNominal">Nominal</label>
                         <input type="text" id="angNominal" name="nominal" inputmode="numeric" autocomplete="off"
-                            placeholder="Contoh: 1.250.000" aria-describedby="angGalatNominal">
+                            placeholder="Contoh: Rp 1.250.000" aria-describedby="angGalatNominal">
                         <p class="ang-galat" id="angGalatNominal" data-galat="nominal" hidden></p>
                     </div>
 
@@ -249,7 +249,7 @@
                 <form id="angFormUbah" novalidate>
                     <p class="ang-lama"><span>Nominal saat ini</span> <strong id="angNominalLama"></strong></p>
                     <div class="ang-kolom">
-                        <label for="angNominalBaru">Nominal baru (Rp)</label>
+                        <label for="angNominalBaru">Nominal baru</label>
                         <input type="text" id="angNominalBaru" name="nominal" inputmode="decimal" autocomplete="off"
                             aria-describedby="angGalatUbah">
                         <p class="ang-galat" id="angGalatUbah" hidden></p>
@@ -416,6 +416,7 @@
             if (form) {
                 const daftarProgram = JSON.parse(el('angProgram').dataset.program);
                 const angka = (teks) => teks.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+                const tanda = (teks) => (teks.includes('-') ? '-' : '');
 
                 // Pesan berbahasa Indonesia per kolom, juga dipakai bila server menolak isian.
                 const SALAH = {
@@ -458,7 +459,7 @@
                 el('angBidang').addEventListener('change', aturProgram);
                 el('angNominal').addEventListener('input', () => {
                     const n = angka(el('angNominal').value).slice(0, 13);
-                    el('angNominal').value = n ? new Intl.NumberFormat('id-ID').format(Number(n)) : '';
+                    el('angNominal').value = (n ? 'Rp ' : '') + tanda(el('angNominal').value) + (n ? new Intl.NumberFormat('id-ID').format(Number(n)) : '');
                 });
 
                 form.addEventListener('submit', async (e) => {
@@ -471,7 +472,7 @@
                         id_bidang: el('angBidang').value,
                         id_program_kerja: el('angProgram').value,
                         id_kategori_keuangan: el('angKategori').value || null,
-                        nominal: angka(el('angNominal').value),
+                        nominal: tanda(el('angNominal').value) + angka(el('angNominal').value),
                         keterangan: el('angKeterangan').value.trim() || null,
                     };
 
@@ -529,11 +530,11 @@
                 const tulisNominal = (teks) => {
                     const [bulat, ...sisa] = teks.replace(/[^\d,]/g, '').split(',');
                     const n = angka(bulat).slice(0, 13);
-                    if (!n) return '';
-                    const depan = new Intl.NumberFormat('id-ID').format(Number(n));
+                    if (!n) return tanda(teks);
+                    const depan = 'Rp ' + tanda(teks) + new Intl.NumberFormat('id-ID').format(Number(n));
                     return sisa.length ? `${depan},${sisa.join('').slice(0, 2)}` : depan;
                 };
-                const bacaNominal = (teks) => teks.replace(/\./g, '').replace(',', '.').replace(/\.$/, '');
+                const bacaNominal = (teks) => teks.replace(/[^\d,-]/g, '').replace(',', '.').replace(/\.$/, '');
 
                 // Server menyimpan waktu dalam UTC, ditampilkan dalam WIB.
                 const waktuWib = (nilai) => {
