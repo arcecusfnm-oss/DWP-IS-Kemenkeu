@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -1025,3 +1025,8 @@ Route::get('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaControl
 Route::get('/admin/arsip-data-lama/ringkasan', [\App\Http\Controllers\ArsipDataLamaController::class, 'ringkasan'])
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
     ->name('admin.arsip-data-lama.ringkasan');
+
+// Data dasbor untuk semua peran (US-011, B-120, T-002)
+Route::get('/api/dasbor', [\App\Http\Controllers\DasborDataController::class, 'index'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('api.dasbor.index');
