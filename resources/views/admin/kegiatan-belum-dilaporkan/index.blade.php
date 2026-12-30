@@ -43,6 +43,44 @@
     </div>
 </div>
 
+<style>
+@media (max-width: 640px) {
+    .akun-page #tabelKegiatanBelumDilaporkan {
+        min-width: 0;
+        width: 100%;
+    }
+    #tabelKegiatanBelumDilaporkan thead { display: none; }
+    #tabelKegiatanBelumDilaporkan tr {
+        display: block;
+        padding: 10px 0;
+        border-bottom: 1px solid #f6ebe5;
+    }
+    #tabelKegiatanBelumDilaporkan td {
+        display: block;
+        width: auto;
+        padding: 3px 0;
+        border: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+    #tabelKegiatanBelumDilaporkan td:first-child:not([colspan]) {
+        display: none;
+    }
+    #tabelKegiatanBelumDilaporkan td:nth-child(3)::before {
+        content: "Mulai: ";
+    }
+    #tabelKegiatanBelumDilaporkan td:nth-child(4)::before {
+        content: "Selesai: ";
+    }
+    #tabelKegiatanBelumDilaporkan td:nth-child(5)::before {
+        content: "Bidang: ";
+    }
+    #tabelKegiatanBelumDilaporkan td:nth-child(6)::before {
+        content: "Status: ";
+    }
+}
+</style>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const tbody = document.getElementById('bodyKegiatanBelumDilaporkan');
