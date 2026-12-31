@@ -239,16 +239,18 @@ class AnggaranProgramKerjaTest extends TestCase
 
     public function test_role_selain_bendahara_ditolak(): void
     {
-        $penasihat = $this->buatPengguna(
-            'Penasihat',
-            'penasihat_anggaran_test',
-            $this->idBidang
-        );
+        foreach (['Penasihat', 'Admin', 'Pimpinan Bidang', 'Anggota Bidang', 'Penanggung Jawab'] as $index => $peran) {
+            $pengguna = $this->buatPengguna(
+                $peran,
+                'pengguna_ditolak_anggaran_' . $index,
+                $this->idBidang
+            );
 
-        $this->actingAs($penasihat)->postJson(
-            route('bendahara.anggaran-program-kerja.store'),
-            $this->dataAnggaran()
-        )->assertForbidden();
+            $this->actingAs($pengguna)->postJson(
+                route('bendahara.anggaran-program-kerja.store'),
+                $this->dataAnggaran()
+            )->assertForbidden();
+        }
     }
 
     public function test_tamu_tidak_dapat_membuat_anggaran(): void
@@ -258,13 +260,15 @@ class AnggaranProgramKerjaTest extends TestCase
             $this->dataAnggaran()
         )->assertUnauthorized();
     }
-    public function test_nominal_lebih_dari_dua_desimal_ditolak(): void
+    public function test_nominal_tidak_valid_ditolak(): void
     {
-        $this->actingAs($this->bendahara)->postJson(
-            route('bendahara.anggaran-program-kerja.store'),
-            $this->dataAnggaran(['nominal' => 0.001])
-        )->assertUnprocessable()
-            ->assertJsonValidationErrors('nominal');
+        foreach (['abc', 0.001, 100.123] as $nominal) {
+            $this->actingAs($this->bendahara)->postJson(
+                route('bendahara.anggaran-program-kerja.store'),
+                $this->dataAnggaran(['nominal' => $nominal])
+            )->assertUnprocessable()
+                ->assertJsonValidationErrors('nominal');
+        }
 
         $this->assertDatabaseCount('anggaran_program_kerja', 0);
     }
@@ -284,6 +288,69 @@ class AnggaranProgramKerjaTest extends TestCase
             ->assertJsonValidationErrors('id_kategori_keuangan');
 
         $this->assertDatabaseCount('anggaran_program_kerja', 0);
+    }
+
+    public function test_daftar_anggaran_dibatasi_sesuai_peran_dan_bidang(): void
+    {
+        // Buat anggaran untuk dua bidang berbeda.
+        $this->actingAs($this->bendahara)->postJson(
+            route('bendahara.anggaran-program-kerja.store'),
+            $this->dataAnggaran()
+        )->assertCreated();
+
+        $this->actingAs($this->bendahara)->postJson(
+            route('bendahara.anggaran-program-kerja.store'),
+            $this->dataAnggaran([
+                'id_bidang' => $this->idBidangLain,
+                'id_program_kerja' => $this->idProgramBidangLain,
+            ])
+        )->assertCreated();
+
+        // Penasihat dan Bendahara dapat melihat semua bidang.
+        foreach (['Penasihat', 'Bendahara'] as $index => $peran) {
+            $pengguna = $peran === 'Bendahara'
+                ? $this->bendahara
+                : $this->buatPengguna($peran, 'pengelola_anggaran_' . $index, $this->idBidang);
+
+            $this->actingAs($pengguna)
+                ->getJson(route('keuangan.anggaran-program-kerja.index'))
+                ->assertOk()
+                ->assertJsonPath('total', 2);
+        }
+
+        // Pimpinan Bidang dan Anggota Bidang hanya melihat bidang sendiri.
+        foreach (['Pimpinan Bidang', 'Anggota Bidang'] as $index => $peran) {
+            $pengguna = $this->buatPengguna(
+                $peran,
+                'anggota_bidang_anggaran_' . $index,
+                $this->idBidang
+            );
+
+            $this->actingAs($pengguna)
+                ->getJson(route('keuangan.anggaran-program-kerja.index'))
+                ->assertOk()
+                ->assertJsonPath('total', 1)
+                ->assertJsonPath('data.0.id_bidang', $this->idBidang);
+        }
+    }
+
+    public function test_penanggung_jawab_tidak_dapat_melihat_daftar_anggaran(): void
+    {
+        $pengguna = $this->buatPengguna(
+            'Penanggung Jawab',
+            'pj_anggaran_test',
+            $this->idBidang
+        );
+
+        $this->actingAs($pengguna)
+            ->getJson(route('keuangan.anggaran-program-kerja.index'))
+            ->assertForbidden();
+    }
+
+    public function test_tamu_tidak_dapat_melihat_daftar_anggaran(): void
+    {
+        $this->getJson(route('keuangan.anggaran-program-kerja.index'))
+            ->assertUnauthorized();
     }
 
     public function test_admin_tidak_dapat_melihat_daftar_anggaran(): void

@@ -66,5 +66,35 @@ class AnggaranMataAnggaranTest extends TestCase
         $this->actingAs($bendahara)
             ->postJson(route('bendahara.anggaran-program-kerja.store'), ['id_kategori_keuangan' => 999999] + $data)
             ->assertJsonValidationErrors('id_kategori_keuangan');
+
+        // Kategori dengan jenis pemasukan harus ditolak.
+        $idKategoriMasuk = DB::table('kategori_keuangan')->insertGetId([
+            'nama_kategori' => 'Donasi Uji',
+            'jenis' => 'masuk',
+            'aktif' => true,
+        ]);
+
+        $this->actingAs($bendahara)
+            ->postJson(
+                route('bendahara.anggaran-program-kerja.store'),
+                ['id_kategori_keuangan' => $idKategoriMasuk] + $data
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('id_kategori_keuangan');
+
+        // Kategori yang tidak aktif harus ditolak.
+        $idKategoriNonaktif = DB::table('kategori_keuangan')->insertGetId([
+            'nama_kategori' => 'Kategori Nonaktif Uji',
+            'jenis' => 'keluar',
+            'aktif' => false,
+        ]);
+
+        $this->actingAs($bendahara)
+            ->postJson(
+                route('bendahara.anggaran-program-kerja.store'),
+                ['id_kategori_keuangan' => $idKategoriNonaktif] + $data
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('id_kategori_keuangan');
     }
 }
