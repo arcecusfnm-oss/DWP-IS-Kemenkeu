@@ -8,6 +8,7 @@ use App\Models\Peran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -16,7 +17,8 @@ use Tests\TestCase;
  *
  * Skenario: alokasi valid (AC 1, AC 4), tampil pada rekap bidang (AC 2),
  * nominal tidak sah dan bidang tidak ada (AC 3), non-Bendahara (AC 5).
- * Tambahan: tanpa sesi (AC 5), tanpa CSRF (AC 6), dan akses rekap (endpoint T-120).
+ * Tambahan: tanpa sesi (AC 5), tanpa CSRF dan log bebas data sensitif (AC 6),
+ * serta akses rekap (endpoint T-120).
  *
  * Mandiri: peran, bidang, rekening, dan akun dibuat di dalam test.
  * RefreshDatabase, pola yang sama dengan AnggotaBidangSayaTest (T-54).
@@ -252,6 +254,19 @@ class AlokasiDanaTest extends TestCase
             ->assertStatus($status);
     }
 
+    public function test_log_tidak_memuat_nominal_dan_keterangan(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->catat(['keterangan' => 'RAHASIA-LOG-CHECK'])->assertCreated();
+
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')
+            ->withArgs(fn (string $pesan, array $konteks = []) => $pesan === 'keuangan.alokasi_dana_dicatat'
+                && ! array_key_exists('nominal', $konteks)
+                && ! array_key_exists('keterangan', $konteks))
+            ->once();
+    }
+
     // ------------------------------------------------- AC 6: CSRF
 
     public function test_tanpa_token_csrf_ditolak_419(): void
@@ -266,6 +281,23 @@ class AlokasiDanaTest extends TestCase
         $this->assertDatabaseCount('alokasi_dana', 0);
     }
 
+    public function test_log_pencatatan_alokasi_tidak_memuat_data_sensitif(): void
+    {
+        Log::spy();
+
+        $this->catat(['keterangan' => 'RAHASIA-LOG-T117'])->assertCreated();
+
+        Log::shouldHaveReceived('info')
+            ->withArgs(function (string $pesan, array $konteks = []): bool {
+                return $pesan === 'keuangan.alokasi_dana_dicatat'
+                    && isset($konteks['id_alokasi_dana'])
+                    && ! array_key_exists('nominal', $konteks)
+                    && ! array_key_exists('keterangan', $konteks)
+                    && ! str_contains((string) json_encode($konteks), 'RAHASIA-LOG-T117');
+            })
+            ->once();
+    }
+
     // ------------------------------------------------- data provider
 
     public static function isianTidakSah(): array
@@ -275,6 +307,8 @@ class AlokasiDanaTest extends TestCase
             'nominal nol'         => ['nominal', 0],
             'nominal negatif'     => ['nominal', -1000],
             'nominal bukan angka' => ['nominal', 'seribu'],
+            'nominal tiga desimal' => ['nominal', '0.001'],
+            'nominal terlalu besar' => ['nominal', '9999999999999999'],
             'bidang kosong'       => ['id_bidang', null],
             'bidang tidak ada'    => ['id_bidang', 999999],
             'rekening tidak ada'  => ['id_rekening_asal', 999999],
@@ -286,20 +320,22 @@ class AlokasiDanaTest extends TestCase
     public static function peranTidakBerhak(): array
     {
         return [
-            'Admin'           => ['Admin'],
-            'Penasihat'       => ['Penasihat'],
-            'Pimpinan Bidang' => ['Pimpinan Bidang'],
-            'Anggota Bidang'  => ['Anggota Bidang'],
+            'Admin'            => ['Admin'],
+            'Penasihat'        => ['Penasihat'],
+            'Pimpinan Bidang'  => ['Pimpinan Bidang'],
+            'Anggota Bidang'   => ['Anggota Bidang'],
+            'Penanggung Jawab' => ['Penanggung Jawab'],
         ];
     }
 
     public static function aksesRekap(): array
     {
         return [
-            'Penasihat boleh membaca' => ['Penasihat', 200],
-            'Admin ditolak'           => ['Admin', 403],
-            'Pimpinan Bidang ditolak' => ['Pimpinan Bidang', 403],
-            'Anggota Bidang ditolak'  => ['Anggota Bidang', 403],
+            'Penasihat boleh membaca'  => ['Penasihat', 200],
+            'Admin ditolak'            => ['Admin', 403],
+            'Pimpinan Bidang ditolak'  => ['Pimpinan Bidang', 403],
+            'Anggota Bidang ditolak'   => ['Anggota Bidang', 403],
+            'Penanggung Jawab ditolak' => ['Penanggung Jawab', 403],
         ];
     }
 }
