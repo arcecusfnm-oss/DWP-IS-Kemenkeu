@@ -40,6 +40,23 @@ class MenuPerPeranTest extends TestCase
         $this->assertSame([], $gagal, "Menu {$peran} berisi tautan yang tidak bisa dibuka.");
     }
 
+    #[DataProvider('semuaPeran')]
+    public function test_menu_tidak_memuat_tautan_mati(string $peran): void
+    {
+        $this->actingAs($this->buatAkun($peran));
+        $html = $this->get(route('dokumen.index'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('menu-disabled', $html);
+        $this->assertDoesNotMatchRegularExpression('/<a href="#"\s+class="side-link/', $html);
+    }
+
+    public function test_penasihat_punya_menu_cari_keahlian(): void
+    {
+        $this->actingAs($this->buatAkun('Penasihat'));
+
+        $this->assertArrayHasKey('Cari Keahlian', $this->tautanMenu());
+    }
+
     // ---- AC 3: Dhawa Fest placeholder, hanya Bidang Ekonomi (keputusan PO) ----
 
     #[DataProvider('peranBidang')]
@@ -109,7 +126,7 @@ class MenuPerPeranTest extends TestCase
 
     public function test_daftar_menu_dibentuk_dari_konfigurasi_server(): void
     {
-        config(['menu.bendahara' => [config('menu.bendahara.1')]]);
+        config(['menu.bendahara' => [config('menu.bendahara.0')]]);
         $this->actingAs($this->buatAkun('Bendahara'));
 
         $this->assertSame(['Kalender Acara'], array_keys($this->tautanMenu()));
