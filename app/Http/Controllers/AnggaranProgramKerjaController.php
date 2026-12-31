@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class AnggaranProgramKerjaController extends Controller
 {
@@ -47,7 +48,7 @@ class AnggaranProgramKerjaController extends Controller
     {
         $user = $request->user();
         $namaPeran = $user?->peran?->nama_peran ?? $user?->role ?? '';
-        $isPengelolaLuas = in_array($namaPeran, ['Bendahara', 'Admin', 'Penasihat'], true);
+        $isPengelolaLuas = in_array($namaPeran, ['Bendahara', 'Penasihat'], true);
 
         $query = DB::table('anggaran_program_kerja as apk')
             ->join('bidang as b', 'b.id_bidang', '=', 'apk.id_bidang')
@@ -127,10 +128,16 @@ class AnggaranProgramKerjaController extends Controller
         $validated = $request->validate([
             'id_bidang' => ['required', 'integer', 'exists:bidang,id_bidang'],
             'id_program_kerja' => ['required', 'integer', 'exists:program_kerja,id_program_kerja'],
-            'nominal' => ['required', 'numeric', 'gt:0'],
+            'nominal' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'tahun_anggaran' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'keterangan' => ['nullable', 'string', 'max:2000'],
-            'id_kategori_keuangan' => ['nullable', 'integer', 'exists:kategori_keuangan,id_kategori_keuangan'],
+            'id_kategori_keuangan' => ['nullable', 'integer', Rule::exists('kategori_keuangan', 'id_kategori_keuangan')->where('aktif', true)->whereIn('jenis', ['keluar', 'keduanya'])],
+        ], [
+            'nominal.required' => 'Nominal wajib diisi.',
+            'nominal.numeric' => 'Nominal harus berupa angka.',
+            'nominal.decimal' => 'Nominal maksimal 2 angka di belakang koma.',
+            'nominal.min' => 'Nominal harus lebih besar dari 0.',
+            'id_kategori_keuangan.exists' => 'Mata anggaran harus aktif dan berjenis pengeluaran.',
         ]);
 
         $idBidang = (int) $validated['id_bidang'];
