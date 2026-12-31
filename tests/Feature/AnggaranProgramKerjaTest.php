@@ -258,4 +258,40 @@ class AnggaranProgramKerjaTest extends TestCase
             $this->dataAnggaran()
         )->assertUnauthorized();
     }
+    public function test_nominal_lebih_dari_dua_desimal_ditolak(): void
+    {
+        $this->actingAs($this->bendahara)->postJson(
+            route('bendahara.anggaran-program-kerja.store'),
+            $this->dataAnggaran(['nominal' => 0.001])
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('nominal');
+
+        $this->assertDatabaseCount('anggaran_program_kerja', 0);
+    }
+
+    public function test_mata_anggaran_jenis_masuk_ditolak(): void
+    {
+        $idKategori = DB::table('kategori_keuangan')->insertGetId([
+            'nama_kategori' => 'Donasi Uji',
+            'jenis' => 'masuk',
+            'aktif' => true,
+        ], 'id_kategori_keuangan');
+
+        $this->actingAs($this->bendahara)->postJson(
+            route('bendahara.anggaran-program-kerja.store'),
+            $this->dataAnggaran(['id_kategori_keuangan' => $idKategori])
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('id_kategori_keuangan');
+
+        $this->assertDatabaseCount('anggaran_program_kerja', 0);
+    }
+
+    public function test_admin_tidak_dapat_melihat_daftar_anggaran(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_anggaran_test');
+
+        $this->actingAs($admin)
+            ->getJson(route('keuangan.anggaran-program-kerja.index'))
+            ->assertForbidden();
+    }
 }

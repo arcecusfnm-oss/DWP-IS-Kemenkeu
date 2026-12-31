@@ -223,6 +223,8 @@
                                 <option value="{{ $kode }}" data-format="{{ implode(',', $jenis['format']) }}">{{ $jenis['label'] }}</option>
                             @endforeach
                         </select>
+                        <p class="dok-bantuan" id="dokCatatanUnggah" style="margin: 6px 0 0; font-size: 12px" hidden>AD/ART adalah
+                            Anggaran Dasar dan Anggaran Rumah Tangga, yaitu aturan dasar organisasi, bukan anggaran keuangan.</p>
                     </div>
 
                     <div class="dok-kolom">
@@ -511,6 +513,7 @@
                 const aturFormat = () => {
                     el('dokBerkas').accept = format().map((f) => '.' + f).join(',');
                     el('dokBantuan').textContent = `Format ${namaFormat()}, maksimal 5 MB.`;
+                    el('dokCatatanUnggah').hidden = el('dokJenis').value !== 'ad_art'; // tambahan
                 };
 
                 const galat = (kolom, teks) => {

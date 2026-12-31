@@ -53,6 +53,14 @@
     .pdd .pdd-unggah button { cursor: not-allowed; opacity: .6; }
     .pdd .pd-aksi .pdd-cair { padding: 9px 18px; font-size: 12px; color: #2b1208; background: #c8643b; border-color: #c8643b; border-radius: 6px; }
     .pdd .pd-aksi .pdd-cair svg { width: 14px; height: 14px; stroke-width: 2.6; }
+    .pdd .ul-card { padding: 14px 0 12px; border: 0; border-radius: 0; }
+    .pdd .ul-card:not(:last-child) { border-bottom: 1px solid #ecd5c6; }
+    .pdd .ul-heading { margin-bottom: 6px; }
+    .pdd .ul-title { font-family: inherit; font-size: 9px; font-weight: 600; text-transform: uppercase; color: #7c6b60; }
+    .pdd .ul-optional { display: none; }
+    .pdd .ul-card .ul-list { margin: 0; padding: 0; border: 0; }
+    .pdd .ul-list-item { padding: 2px 0; }
+    .pdd .ul-empty { padding: 0; border: 0; text-align: left; font-size: 12px; }
 
     @media (max-width: 640px) {
         .pd.pdd { margin: 8px; padding: 12px 12px 48px; border-radius: 14px; }
@@ -129,8 +137,13 @@
 
         @if ($p->status !== 'disetujui')
         <div class="pdd-f"><div class="pd-label">Keterangan / Rincian Penggunaan</div>{{ $p->peruntukan }}</div>
-        <div class="pdd-f"><div class="pd-label">Lampiran Proposal / RAB</div><span class="pdd-berkas">Belum ada lampiran</span></div>
         @endif
+
+        <x-unggah-lampiran
+            :url="route('permintaan-dana.lampiran.store', $p->id_permintaan_dana)"
+            :daftar="\Illuminate\Support\Facades\DB::table('lampiran_permintaan_dana')->where('id_permintaan_dana', $p->id_permintaan_dana)->orderBy('id_lampiran_permintaan_dana')->get()"
+            judul="Lampiran Proposal / RAB"
+        />
 
         @if ($p->status === 'diajukan')
             <div class="pd-aksi">

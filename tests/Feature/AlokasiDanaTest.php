@@ -252,6 +252,19 @@ class AlokasiDanaTest extends TestCase
             ->assertStatus($status);
     }
 
+    public function test_log_tidak_memuat_nominal_dan_keterangan(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->catat(['keterangan' => 'RAHASIA-LOG-CHECK'])->assertCreated();
+
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')
+            ->withArgs(fn (string $pesan, array $konteks = []) => $pesan === 'keuangan.alokasi_dana_dicatat'
+                && ! array_key_exists('nominal', $konteks)
+                && ! array_key_exists('keterangan', $konteks))
+            ->once();
+    }
+
     // ------------------------------------------------- AC 6: CSRF
 
     public function test_tanpa_token_csrf_ditolak_419(): void
@@ -275,6 +288,8 @@ class AlokasiDanaTest extends TestCase
             'nominal nol'         => ['nominal', 0],
             'nominal negatif'     => ['nominal', -1000],
             'nominal bukan angka' => ['nominal', 'seribu'],
+            'nominal tiga desimal' => ['nominal', '0.001'],
+            'nominal terlalu besar' => ['nominal', '9999999999999999'],
             'bidang kosong'       => ['id_bidang', null],
             'bidang tidak ada'    => ['id_bidang', 999999],
             'rekening tidak ada'  => ['id_rekening_asal', 999999],

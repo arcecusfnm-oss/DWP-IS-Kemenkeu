@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -867,7 +867,7 @@ Route::post('/bendahara/anggaran-program-kerja', [\App\Http\Controllers\Anggaran
     ->name('bendahara.anggaran-program-kerja.store');
 
 Route::get('/keuangan/anggaran-program-kerja', [\App\Http\Controllers\AnggaranProgramKerjaController::class, 'index'])
-    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.anggaran-program-kerja.index');
 // Unggah lampiran permintaan dana oleh Anggota Bidang (US-140, B-088, T-145)
 Route::post('/permintaan-dana/{idPermintaan}/lampiran', [\App\Http\Controllers\LampiranPermintaanDanaController::class, 'store'])
@@ -983,7 +983,7 @@ Route::get('/keuangan/alokasi-dana', [\App\Http\Controllers\RekapAlokasiDanaCont
     ->name('keuangan.alokasi-dana.index');
 
 Route::get('/keuangan/alokasi-dana/tambah', [\App\Http\Controllers\AlokasiDanaController::class, 'create'])
-    ->middleware(['auth', 'role:Bendahara'])
+    ->middleware(['auth', 'role:Bendahara', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.alokasi-dana.create');
 
 // Tambah, daftar, dan ubah vendor, hanya Bendahara (US-189, US-190, T-133, T-138)
