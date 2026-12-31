@@ -26,7 +26,7 @@ class AlokasiDanaController extends Controller
     {
         $validated = $request->validate([
             'id_bidang' => ['bail', 'required', 'integer', 'exists:bidang,id_bidang'],
-            'nominal' => ['bail', 'required', 'numeric', 'gt:0', 'max:9999999999999999'],
+            'nominal' => ['bail', 'required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999999.99'],
             'id_rekening_asal' => ['bail', 'required', 'integer',
                 Rule::exists('rekening', 'id_rekening')->where('aktif', true)],
             'tanggal' => ['bail', 'required', 'date'],
@@ -36,7 +36,8 @@ class AlokasiDanaController extends Controller
             'id_bidang.exists' => 'Bidang tidak tersedia.',
             'nominal.required' => 'Nominal wajib diisi.',
             'nominal.numeric' => 'Nominal harus berupa angka.',
-            'nominal.gt' => 'Nominal harus lebih dari 0.',
+            'nominal.decimal' => 'Nominal maksimal dua angka di belakang koma.',
+            'nominal.min' => 'Nominal harus lebih dari 0.',
             'nominal.max' => 'Nominal terlalu besar.',
             'id_rekening_asal.required' => 'Rekening asal wajib dipilih.',
             'id_rekening_asal.exists' => 'Rekening asal tidak aktif atau tidak ditemukan.',
@@ -74,7 +75,12 @@ class AlokasiDanaController extends Controller
             return back()->withInput()->with('galat_alokasi', 'Gagal mencatat alokasi dana. Silakan coba lagi.');
         }
 
-        Log::info('keuangan.alokasi_dana_dicatat', ['id_alokasi_dana' => $idAlokasi] + $data);
+        Log::info('keuangan.alokasi_dana_dicatat', [
+            'id_alokasi_dana' => $idAlokasi,
+            'id_bidang' => $data['id_bidang'],
+            'id_rekening_asal' => $data['id_rekening_asal'],
+            'dicatat_oleh' => $data['dicatat_oleh'],
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json([

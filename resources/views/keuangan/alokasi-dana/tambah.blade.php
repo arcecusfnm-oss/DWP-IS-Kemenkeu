@@ -46,8 +46,8 @@
 
         <div class="fa-field">
             <label for="nominal_tampil">Nominal <em>*</em></label>
-            <input type="text" id="nominal_tampil" inputmode="numeric" autocomplete="off" placeholder="Rp 0"
-                   value="{{ old('nominal') ? 'Rp ' . number_format((float) old('nominal'), 0, ',', '.') : '' }}"
+            <input type="text" id="nominal_tampil" inputmode="decimal" autocomplete="off" placeholder="Rp 0"
+                   value="{{ old('nominal') ? 'Rp ' . number_format((float) old('nominal'), str_contains((string) old('nominal'), '.') ? 2 : 0, ',', '.') : '' }}"
                    @error('nominal') aria-invalid="true" @enderror>
             <input type="hidden" id="nominal" name="nominal" value="{{ old('nominal') }}">
             @error('nominal') <p class="fa-error">{{ $message }}</p> @enderror
@@ -55,7 +55,7 @@
 
         <div class="fa-field">
             <label for="tanggal">Tanggal <em>*</em></label>
-            <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', now()->toDateString()) }}"
+            <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', now('Asia/Jakarta')->toDateString()) }}"
                    @error('tanggal') aria-invalid="true" @enderror>
             @error('tanggal') <p class="fa-error">{{ $message }}</p> @enderror
         </div>
@@ -118,10 +118,18 @@
 @push('scripts')
 <script>
     const tampil = document.getElementById('nominal_tampil');
-    tampil.addEventListener('input', () => {
-        const angka = tampil.value.replace(/\D/g, '');
-        document.getElementById('nominal').value = angka;
-        tampil.value = angka ? 'Rp ' + Number(angka).toLocaleString('id-ID') : '';
+    tampil.addEventListener('input', (e) => {
+        let teks = tampil.value;
+        // Tempelan bergaya 1500000.50: titik dianggap koma desimal.
+        if (e.inputType === 'insertFromPaste' && /^[^.,]*\.\d{1,2}$/.test(teks)) {
+            teks = teks.replace('.', ',');
+        }
+        const [kiri, ...kanan] = teks.replace(/[^\d,]/g, '').split(',');
+        const adaKoma = kanan.length > 0;
+        const bulat = (kiri || (adaKoma ? '0' : '')).slice(0, 13);
+        const desimal = kanan.join('').slice(0, 2);
+        document.getElementById('nominal').value = bulat + (desimal ? '.' + desimal : '');
+        tampil.value = bulat ? 'Rp ' + Number(bulat).toLocaleString('id-ID') + (adaKoma ? ',' + desimal : '') : '';
     });
 </script>
 @endpush
