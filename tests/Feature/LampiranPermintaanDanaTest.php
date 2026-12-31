@@ -267,4 +267,52 @@ class LampiranPermintaanDanaTest extends TestCase
 
         $this->assertDatabaseCount('lampiran_permintaan_dana', 0);
     }
+
+        private function buatLampiran(array $s): int
+    {
+        $path = "lampiran-permintaan-dana/{$s['permintaan']}/rab.pdf";
+        Storage::disk('local')->put($path, "%PDF-1.4\n%%EOF");
+
+        return DB::table('lampiran_permintaan_dana')->insertGetId([
+            'id_permintaan_dana' => $s['permintaan'],
+            'nama_asli' => 'rab_kegiatan.pdf',
+            'path_penyimpanan' => $path,
+            'mime_type' => 'application/pdf',
+            'ukuran_byte' => 15,
+            'diunggah_oleh' => $s['anggota']->id_pengguna,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'id_lampiran_permintaan_dana');
+    }
+
+    public function test_bendahara_melihat_nama_lampiran_di_semua_status(): void
+    {
+        Storage::fake('local');
+        $s = $this->siapkan();
+        $this->buatLampiran($s);
+        $bendahara = $this->buatPengguna('Bendahara', null, 'bendahara_detail');
+
+        foreach (['diajukan', 'disetujui', 'dicairkan'] as $status) {
+            DB::table('permintaan_dana')
+                ->where('id_permintaan_dana', $s['permintaan'])
+                ->update(['status' => $status]);
+
+            $this->actingAs($bendahara)
+                ->get(route('keuangan.permintaan-dana.show', $s['permintaan']))
+                ->assertOk()
+                ->assertSee('rab_kegiatan.pdf');
+        }
+    }
+
+    public function test_admin_tidak_dapat_melihat_lampiran(): void
+    {
+        Storage::fake('local');
+        $s = $this->siapkan();
+        $idLampiran = $this->buatLampiran($s);
+        $admin = $this->buatPengguna('Admin', null, 'admin_lampiran');
+
+        $this->actingAs($admin)
+            ->getJson(route('permintaan-dana.lampiran.store', $s['permintaan']) . '/' . $idLampiran)
+            ->assertForbidden();
+    }
 }
