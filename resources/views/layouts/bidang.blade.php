@@ -30,49 +30,19 @@
     $bolehKegiatan = \App\Support\PeranProgramKerja::bolehKelolaKegiatan($pengguna);
 
     // Menu Bidang dipusatkan di config/menu.php.
-    // Status disabled tetap mengikuti aturan akses per peran.
-    $menu = config('menu.bidang');
-
+    // Menu yang tidak boleh dipakai peran ini tidak dikirim sama sekali (B-119 AC 2).
     $bolehLihatDhawaFest =
         \App\Support\PeranProgramKerja::bolehLihatDhawaFest($pengguna);
 
-    if (! $bolehLihatDhawaFest) {
-        $menu = array_values(array_filter(
-            $menu,
-            fn ($item) => $item['label'] !== 'Dhawa Fest'
-        ));
-    }
-
-    foreach ($menu as &$item) {
-        $item['disabled'] = false;
-
-        switch ($item['label']) {
-            case 'Dasbor':
-                $item['disabled'] = $namaPeran !== 'Anggota Bidang';
-                if ($item['disabled']) {
-                    $item['href'] = '#';
-                }
-                break;
-
-            case 'Cari Keahlian':
-            case 'Laporan Kegiatan':
-                $item['disabled'] = ! in_array(
-                    $namaPeran,
-                    ['Pimpinan Bidang', 'Anggota Bidang'],
-                    true
-                );
-                break;
-
-            case 'Kegiatan':
-                $item['disabled'] = ! $bolehKegiatan;
-                break;
-
-            case 'Laporan Realisasi':
-                $item['disabled'] = $namaPeran !== 'Anggota Bidang';
-                break;
+    $menu = array_values(array_filter(
+        config('menu.bidang'),
+        fn ($item) => match ($item['label']) {
+            'Dasbor', 'Laporan Realisasi' => $namaPeran === 'Anggota Bidang',
+            'Kegiatan' => $bolehKegiatan,
+            'Dhawa Fest' => $bolehLihatDhawaFest,
+            default => true,
         }
-    }
-    unset($item);
+    ));
 @endphp
 
 <body>
@@ -133,12 +103,10 @@
             @foreach ($menu as $item)
                 @php
                     $aktif = $item['route'] && request()->routeIs(...(array) $item['route']);
-                    $url = $item['disabled'] ? '#' : route($item['href']);
+                    $url = route($item['href']);
                 @endphp
 
-                <a href="{{ $url }}"
-                    class="side-link {{ $aktif ? 'active' : '' }} {{ $item['disabled'] ? 'menu-disabled' : '' }}"
-                    @if ($item['disabled']) aria-disabled="true" tabindex="-1" @endif>
+                <a href="{{ $url }}" class="side-link {{ $aktif ? 'active' : '' }}">
 
                     <x-icon :name="$item['icon']" :size="26" />
                     <span>{{ $item['label'] }}</span>

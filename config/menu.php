@@ -55,7 +55,6 @@ return [
     ],
 
     'bendahara' => [
-        ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => null, 'route' => 'bendahara.dashboard'],
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Mata Anggaran', 'icon' => 'shapes', 'href' => 'keuangan.kategori.index', 'route' => 'keuangan.kategori.*'],
@@ -93,6 +92,7 @@ return [
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => 'penasihat.anggota-bidang.index', 'route' => 'penasihat.anggota-bidang.*'],
+        ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
         ['label' => 'Program Kerja', 'icon' => 'clipboard', 'href' => 'penasihat.program-kerja.index', 'route' => 'penasihat.program-kerja.*'],
         ['label' => 'Anggaran', 'icon' => 'landmark', 'href' => 'keuangan.anggaran.index', 'route' => 'keuangan.anggaran.index'],
         ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
