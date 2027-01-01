@@ -259,6 +259,7 @@ class RiwayatLaporanKegiatanTest extends TestCase
             ->assertDontSee("$token Draf");
     }
 
+
     public function test_tamu_tanpa_sesi_ditolak(): void
     {
         $this->getJson(route('api.laporan-kegiatan.riwayat'))

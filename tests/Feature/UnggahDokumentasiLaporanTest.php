@@ -158,4 +158,106 @@ class UnggahDokumentasiLaporanTest extends TestCase
 
         $this->pastikanTidakAdaFoto();
     }
+
+    // ---------- 6. Akses buka dokumentasi ----------
+
+    public function test_pemilik_bidang_dapat_membuka_foto_draf(): void
+    {
+        $unggah = $this->unggah('foto.jpg', self::ISI_JPG)->assertCreated();
+        $idFoto = $unggah->json('foto.id_dokumentasi_laporan');
+
+        $this->actingAs($this->anggota)
+            ->get(route('api.laporan-kegiatan.dokumentasi.buka', [
+                'id' => $this->idLaporan,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_bidang_lain_tidak_dapat_membuka_foto_draf(): void
+    {
+        $unggah = $this->unggah('foto.jpg', self::ISI_JPG)->assertCreated();
+        $idFoto = $unggah->json('foto.id_dokumentasi_laporan');
+        $orangLain = $this->buatAnggota('Bidang Lain Buka', 'anggota_buka_lain');
+
+        $this->actingAs($orangLain)
+            ->get(route('api.laporan-kegiatan.dokumentasi.buka', [
+                'id' => $this->idLaporan,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_foto_yang_dihapus_tidak_dapat_dibuka_lagi(): void
+    {
+        $unggah = $this->unggah('foto.jpg', self::ISI_JPG)->assertCreated();
+        $idFoto = $unggah->json('foto.id_dokumentasi_laporan');
+        $path = DB::table('dokumentasi_laporan')
+            ->where('id_dokumentasi_laporan', $idFoto)
+            ->value('path_file');
+
+        $this->actingAs($this->anggota)
+            ->deleteJson(route('api.laporan-kegiatan.dokumentasi.hapus', [
+                'id' => $this->idLaporan,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertOk();
+
+        $this->assertDatabaseMissing('dokumentasi_laporan', [
+            'id_dokumentasi_laporan' => $idFoto,
+        ]);
+        Storage::disk('local')->assertMissing($path);
+
+        $this->actingAs($this->anggota)
+            ->get(route('api.laporan-kegiatan.dokumentasi.buka', [
+                'id' => $this->idLaporan,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_foto_tidak_dapat_dihapus_setelah_laporan_dikirim(): void
+    {
+        $unggah = $this->unggah('foto.jpg', self::ISI_JPG)->assertCreated();
+        $idFoto = $unggah->json('foto.id_dokumentasi_laporan');
+        $path = DB::table('dokumentasi_laporan')
+            ->where('id_dokumentasi_laporan', $idFoto)
+            ->value('path_file');
+
+        DB::table('laporan_kegiatan')
+            ->where('id_laporan_kegiatan', $this->idLaporan)
+            ->update(['status' => 'Terkirim']);
+
+        $this->actingAs($this->anggota)
+            ->deleteJson(route('api.laporan-kegiatan.dokumentasi.hapus', [
+                'id' => $this->idLaporan,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('dokumentasi_laporan', [
+            'id_dokumentasi_laporan' => $idFoto,
+        ]);
+        Storage::disk('local')->assertExists($path);
+    }
+
+    public function test_foto_dari_laporan_lain_tidak_dapat_dihapus(): void
+    {
+        $unggah = $this->unggah('foto.jpg', self::ISI_JPG)->assertCreated();
+        $idFoto = $unggah->json('foto.id_dokumentasi_laporan');
+
+        $this->actingAs($this->anggota)
+            ->deleteJson(route('api.laporan-kegiatan.dokumentasi.hapus', [
+                'id' => $this->idLaporan + 999,
+                'idFoto' => $idFoto,
+            ]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('dokumentasi_laporan', [
+            'id_dokumentasi_laporan' => $idFoto,
+        ]);
+    }
+
 }
