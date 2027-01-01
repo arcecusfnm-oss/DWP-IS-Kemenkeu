@@ -1035,3 +1035,12 @@ Route::get('/admin/arsip-data-lama/ringkasan', [\App\Http\Controllers\ArsipDataL
 Route::get('/api/dasbor', [\App\Http\Controllers\DasborDataController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
     ->name('api.dasbor.index');
+
+// Ringkasan data khusus bidang milik pengguna yang sedang login (T-008, B-121).
+Route::get('/api/dasbor-bidang/ringkasan', \App\Http\Controllers\RingkasanBidangController::class)
+    ->middleware([
+        'auth',
+        \App\Support\PeranProgramKerja::middleware(\App\Support\PeranProgramKerja::LIHAT_BIDANG_SENDIRI),
+        \App\Http\Middleware\NoCache::class,
+    ])
+    ->name('api.dasbor-bidang.ringkasan');

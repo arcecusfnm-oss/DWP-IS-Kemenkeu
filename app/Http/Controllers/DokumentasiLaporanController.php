@@ -204,7 +204,7 @@ class DokumentasiLaporanController extends Controller
         ], 201);
     }
 
-        public function hapus(Request $request, int $id, int $idFoto)
+    public function hapus(Request $request, int $id, int $idFoto)
     {
         $idBidang = $this->idBidangAkun();
 
@@ -213,36 +213,37 @@ class DokumentasiLaporanController extends Controller
         }
 
         try {
-            $laporan = DB::table('laporan_kegiatan')
-                ->where('id_laporan_kegiatan', $id)
-                ->first(['id_laporan_kegiatan', 'id_bidang', 'status']);
+            $hasil = DB::transaction(function () use ($id, $idFoto, $idBidang) {
+                // Kunci laporan agar penghapusan foto tidak berlomba dengan proses pengiriman.
+                $laporan = DB::table('laporan_kegiatan')
+                    ->where('id_laporan_kegiatan', $id)
+                    ->lockForUpdate()
+                    ->first(['id_laporan_kegiatan', 'id_bidang', 'status']);
 
-            if (! $laporan || (int) $laporan->id_bidang !== $idBidang) {
-                LogKeamanan::catat(self::AKSI_HAPUS, 'ditolak', $request, Auth::id(), [
-                    'alasan'              => 'laporan_tidak_valid',
-                    'id_laporan_kegiatan' => $id,
-                ]);
+                if (! $laporan || (int) $laporan->id_bidang !== $idBidang) {
+                    return ['status' => 404];
+                }
 
-                return response()->json(['pesan' => 'Laporan tidak ditemukan.'], 404);
-            }
+                if ($laporan->status !== 'Draf') {
+                    return ['status' => 422];
+                }
 
-            if ($laporan->status !== 'Draf') {
-                return response()->json(['pesan' => 'Foto hanya dapat dihapus pada laporan berstatus Draf.'], 422);
-            }
+                $foto = DB::table('dokumentasi_laporan')
+                    ->where('id_dokumentasi_laporan', $idFoto)
+                    ->where('id_laporan_kegiatan', $id)
+                    ->first(['path_file']);
 
-            $foto = DB::table('dokumentasi_laporan')
-                ->where('id_dokumentasi_laporan', $idFoto)
-                ->where('id_laporan_kegiatan', $id)
-                ->first(['path_file']);
+                if (! $foto) {
+                    return ['status' => 404];
+                }
 
-            if (! $foto) {
-                return response()->json(['pesan' => 'Foto tidak ditemukan.'], 404);
-            }
+                DB::table('dokumentasi_laporan')
+                    ->where('id_dokumentasi_laporan', $idFoto)
+                    ->where('id_laporan_kegiatan', $id)
+                    ->delete();
 
-            DB::table('dokumentasi_laporan')
-                ->where('id_dokumentasi_laporan', $idFoto)
-                ->where('id_laporan_kegiatan', $id)
-                ->delete();
+                return ['status' => 200, 'path' => $foto->path_file];
+            });
         } catch (QueryException $e) {
             Log::error('Gagal menghapus foto dokumentasi laporan', [
                 'pengguna_id'         => Auth::id(),
@@ -254,7 +255,24 @@ class DokumentasiLaporanController extends Controller
             return response()->json(['pesan' => PesanHasilSimpan::GAGAL], 500);
         }
 
-        Storage::disk('local')->delete($foto->path_file);
+        if ($hasil['status'] === 404) {
+            LogKeamanan::catat(self::AKSI_HAPUS, 'ditolak', $request, Auth::id(), [
+                'alasan'              => 'foto_atau_laporan_tidak_valid',
+                'id_laporan_kegiatan' => $id,
+                'id_dokumentasi_laporan' => $idFoto,
+            ]);
+
+            return response()->json(['pesan' => 'Foto atau laporan tidak ditemukan.'], 404);
+        }
+
+        if ($hasil['status'] === 422) {
+            return response()->json([
+                'pesan' => 'Foto hanya dapat dihapus pada laporan berstatus Draf.',
+            ], 422);
+        }
+
+        // Hapus file setelah transaksi database berhasil.
+        Storage::disk('local')->delete($hasil['path']);
 
         LogKeamanan::catat(self::AKSI_HAPUS, 'berhasil', $request, Auth::id(), [
             'id_laporan_kegiatan'    => $id,
