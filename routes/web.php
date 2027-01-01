@@ -323,6 +323,11 @@ Route::get('/keuangan/laporan', [LaporanKeuanganController::class, 'index'])
     ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
     ->name('keuangan.laporan.index');
 
+// Unduh laporan keuangan semester dalam PDF (B-096, T-027)
+Route::get('/keuangan/laporan/pdf', [LaporanKeuanganController::class, 'unduhPdf'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('keuangan.laporan.pdf');
+
 // Form ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-011)
 Route::get('/permintaan-dana/tambah', [AjukanPermintaanDanaController::class, 'create'])
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])

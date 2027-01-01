@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pengguna;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -102,10 +103,11 @@ class LaporanKeuanganTest extends TestCase
         string $jenis,
         float $nominal,
         string $status = 'diposting',
-        ?string $dihapusPada = null
+        ?string $dihapusPada = null,
+        ?string $tanggal = null
     ): int {
         return DB::table('transaksi_keuangan')->insertGetId([
-            'tanggal' => '2026-12-10',
+            'tanggal' => $tanggal ?? '2026-12-10',
             'id_rekening' => $this->idRekening,
             'jenis' => $jenis,
             'keterangan' => 'Transaksi laporan T132',
@@ -229,4 +231,155 @@ class LaporanKeuanganTest extends TestCase
 
         $this->laporan($admin)->assertForbidden();
     }
+
+
+    public function test_bendahara_dapat_mengunduh_laporan_keuangan_pdf(): void
+    {
+        $this->buatTransaksi('masuk', 1000000);
+
+        Pdf::shouldReceive('loadView')
+            ->once()
+            ->withArgs(fn ($view, $data) =>
+                $view === 'keuangan.laporan.pdf'
+                && $data['ringkasan']['total_pemasukan'] === 1000000
+                && $data['ringkasan']['jumlah_transaksi_diposting'] === 1
+            )
+            ->andReturnSelf();
+
+        Pdf::shouldReceive('setPaper')->once()->andReturnSelf();
+        Pdf::shouldReceive('download')
+            ->once()
+            ->with('laporan-keuangan-2026-semester-2.pdf')
+            ->andReturn(response('pdf'));
+
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.laporan.pdf', [
+                'tahun' => 2026,
+                'semester' => 2,
+            ]))
+            ->assertOk();
+    }
+
+    public function test_filter_periode_hanya_menghitung_transaksi_semester_terpilih(): void
+    {
+        $this->buatTransaksi('masuk', 1000000, 'diposting', null, '2026-03-10');
+        $this->buatTransaksi('masuk', 500000, 'diposting', null, '2026-12-10');
+
+        $this->actingAs($this->bendahara)
+            ->getJson(route('keuangan.laporan.index', [
+                'tahun' => 2026,
+                'semester' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('total_pemasukan', 500000)
+            ->assertJsonPath('ringkasan.jumlah_transaksi_diposting', 1);
+    }
+
+    public function test_admin_tidak_dapat_mengunduh_laporan_keuangan_pdf(): void
+    {
+        $admin = $this->buatPengguna('Admin', 'admin_pdf_t027');
+
+        $this->actingAs($admin)
+            ->get(route('keuangan.laporan.pdf', [
+                'tahun' => 2026,
+                'semester' => 2,
+            ]))
+            ->assertForbidden();
+    }
+
+    public function test_pengunjung_tanpa_login_diarahkan_ke_login_saat_mengunduh_pdf(): void
+    {
+        $this->get(route('keuangan.laporan.pdf', [
+            'tahun' => 2026,
+            'semester' => 2,
+        ]))->assertRedirect(route('login'));
+    }
+
+
+
+    public function test_filter_semester_dana_dicairkan_menggunakan_tanggal_pencairan(): void
+    {
+        foreach ([
+            ['tanggal' => '2026-03-10', 'nominal' => 300000],
+            ['tanggal' => '2026-12-10', 'nominal' => 450000],
+        ] as $data) {
+            DB::table('permintaan_dana')->insert([
+                'id_bidang' => $this->idBidang,
+                'id_kegiatan' => $this->idKegiatan,
+                'diajukan_oleh' => $this->bendahara->id_pengguna,
+                'tanggal' => '2026-02-01',
+                'nomor_nota' => 'NOTA-' . $data['nominal'],
+                'nominal' => $data['nominal'],
+                'peruntukan' => 'Dana kegiatan uji',
+                'id_kategori_keuangan' => $this->idKategori,
+                'status' => 'dicairkan',
+                'id_rekening_asal' => $this->idRekening,
+                'jumlah_dicairkan' => $data['nominal'],
+                'tanggal_pencairan' => $data['tanggal'],
+                'dicairkan_oleh' => $this->bendahara->id_pengguna,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($this->bendahara)
+            ->getJson(route('keuangan.laporan.index', [
+                'tahun' => 2026,
+                'semester' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('dana_dicairkan.total', 450000)
+            ->assertJsonPath('dana_dicairkan.jumlah_permintaan', 1);
+    }
+
+    public function test_download_pdf_menolak_tahun_yang_tidak_valid(): void
+    {
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.laporan.pdf', [
+                'tahun' => 1999,
+                'semester' => 2,
+            ]))
+            ->assertSessionHasErrors('tahun');
+    }
+
+    public function test_download_pdf_menolak_semester_yang_tidak_valid(): void
+    {
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.laporan.pdf', [
+                'tahun' => 2026,
+                'semester' => 3,
+            ]))
+            ->assertSessionHasErrors('semester');
+    }
+
+
+
+    public function test_pdf_periode_kosong_menghasilkan_laporan_dengan_nilai_nol(): void
+    {
+        Pdf::shouldReceive('loadView')
+            ->once()
+            ->withArgs(fn ($view, $data) =>
+                $view === 'keuangan.laporan.pdf'
+                && (float) $data['ringkasan']['total_pemasukan'] === 0.0
+                && (float) $data['ringkasan']['total_pengeluaran'] === 0.0
+                && (float) $data['ringkasan']['saldo'] === 0.0
+                && $data['ringkasan']['jumlah_transaksi_diposting'] === 0
+                && $data['pesan'] === 'Belum ada transaksi'
+            )
+            ->andReturnSelf();
+
+        Pdf::shouldReceive('setPaper')->once()->andReturnSelf();
+        Pdf::shouldReceive('download')
+            ->once()
+            ->with('laporan-keuangan-2026-semester-2.pdf')
+            ->andReturn(response('pdf'));
+
+        $this->actingAs($this->bendahara)
+            ->get(route('keuangan.laporan.pdf', [
+                'tahun' => 2026,
+                'semester' => 2,
+            ]))
+            ->assertOk();
+    }
+
 }
