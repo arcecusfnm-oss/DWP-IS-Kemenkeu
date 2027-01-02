@@ -39,7 +39,8 @@
         .nd-item{grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px}
         .nd-ikon{width:32px;height:32px}
         .nd-aksi{grid-column:2;justify-content:flex-start}
-        .nd-filter a{padding:8px 12px}
+        .nd-filter a{padding:8px 12px;min-height:44px}
+        .nd-aksi button{min-height:44px;padding:8px 16px}
     }
 </style>
 

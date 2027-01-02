@@ -12,7 +12,7 @@
     .ars-jenis { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #f1dfd5; border-radius: 10px; background: #FFF1EA; }
     .ars-jenis a { padding: 8px 14px; border-radius: 8px; color: #3b2a25; font-size: 13px; font-weight: 600; text-decoration: none; }
     .ars-jenis a.aktif { background: #2f5d2b; color: #fff; }
-    .ars-cari { display: flex; flex: 1 1 260px; max-width: 420px; gap: 8px; }
+    .ars-cari { display: flex; flex: 1 1 260px; min-width: 0; max-width: 420px; gap: 8px; }
     .ars-cari input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid #d9c3b8; border-radius: 8px; font: inherit; }
     .ars-tombol { padding: 10px 18px; border: 0; border-radius: 8px; background: #9a421c; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     .ars table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 13.5px; }
@@ -35,13 +35,19 @@
     .ars-isi .lebar { grid-column: 1 / -1; }
     .ars-keg { margin-bottom: 8px; background: #fff; }
     .ars-info { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #e3e5ff; font-size: 13px; }
-    @media (max-width: 640px) {
-        .ars-kartu { padding: 14px; }
+    /* Tablet dan ponsel: 7 kolom terlalu sempit, jadi tiap baris menjadi kartu. */
+    @media (max-width: 900px) {
         .ars table, .ars tbody, .ars tr, .ars td { display: block; }
         .ars thead { display: none; }
         .ars td { padding: 2px 0; border: 0; }
         .ars tr { padding: 10px 0; border-bottom: 1px solid #f4eae4; }
         .ars td[data-label]::before { content: attr(data-label) ": "; color: #7A6A62; font-size: 12px; }
+        .ars-tab a, .ars-jenis a, .ars td a { display: inline-flex; align-items: center; min-height: 44px; }
+        .ars-cari input, .ars-tombol { min-height: 44px; }
+        .ars-halaman button { width: 44px; height: 44px; }
+    }
+    @media (max-width: 640px) {
+        .ars-kartu { padding: 14px; }
         .ars-isi { grid-template-columns: 1fr; }
     }
     dialog[open] {
