@@ -161,7 +161,7 @@ body.halaman-landing {
     border-bottom: 2px solid var(--oranye);
 }
 .lp-visi { margin: 0 0 14px; }
-.lp-visimisi ul { margin: 0; padding-left: 22px; }
+.lp-visimisi ol { margin: 0; padding-left: 22px; list-style: decimal; }
 .lp-visimisi li { margin-bottom: 8px; }
 .lp-visimisi .kutip-buka  { position: absolute; top: 4px; left: 4px; font-size: 56px; color: var(--oranye); }
 .lp-visimisi .kutip-tutup { position: absolute; bottom: -8px; right: 4px; font-size: 56px; color: var(--oranye); transform: rotate(180deg); }

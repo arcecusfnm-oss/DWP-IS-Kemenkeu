@@ -57,7 +57,7 @@
                 <img src="{{ asset('images/ketua.png') }}" alt="Ny. Nany Astera Prima">
                 <figcaption>
                     <strong>Ny. Nany Astera Prima</strong>
-                    <span>Ketua Dharma Wanita Persatuan<br>Kementerian Keuangan</span>
+                    <span>Ketua Dharma Wanita Persatuan<br>Kementerian Keuangan<br>2026/2029</span>
                 </figcaption>
             </figure>
 
@@ -65,15 +65,15 @@
                 <i class="bi bi-quote kutip-buka"></i>
 
                 <h3>Visi</h3>
-                <p class="lp-visi">“Menjadi organisasi istri pegawai Aparatur Sipil Negara yang profesional untuk memperkuat peran serta perempuan dalam pembangunan bangsa.”</p>
+                <p class="lp-visi">“Menjadi Organisasi Isteri Aparatur Sipil Negara (ASN) yang Profesional untuk Memperkuat Peran Perempuan dalam Pembangunan Keluarga dan Nasional”</p>
 
                 <h3>Misi</h3>
-                <ul>
-                    <li>Mengembangkan SDM Dharma Wanita Persatuan yang berkualitas dan berwawasan global.</li>
-                    <li>Mensejahterakan anggota, keluarga dan masyarakat melalui Bidang Pendidikan, Bidang Ekonomi dan Bidang Sosial Budaya secara demokratis.</li>
-                    <li>Meningkatkan kerjasama multipihak dalam pelaksanaan program kerja Dharma Wanita Persatuan.</li>
-                    <li>Mengembangkan sistem informasi manajemen Dharma Wanita Persatuan secara terintegrasi.</li>
-                </ul>
+                <ol>
+                    <li>Mewujudkan Sumber Daya Manusia yang Kompeten dan Berdaya Saing Global.</li>
+                    <li>Mewujudkan Kesejahteraan Anggota, Keluarga dan Masyarakat melalui Pendidikan, Ekonomi dan Sosial Budaya.</li>
+                    <li>Memantapkan Kolaborasi Multipihak dalam Pelaksanaan Program Kerja DWP.</li>
+                    <li>Mengembangkan Sistem Informasi Manajemen DWP.</li>
+                </ol>
 
                 <i class="bi bi-quote kutip-tutup"></i>
             </div>
