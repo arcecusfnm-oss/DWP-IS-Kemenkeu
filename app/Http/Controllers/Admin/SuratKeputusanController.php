@@ -16,7 +16,7 @@ use Throwable;
 /**
  * B-128 T-075: endpoint catat dan daftar surat keputusan (SK).
  * - Empat kolom sheet Keputusan: Nomor, Tanggal, Perihal, Penetapan (Sudah/Belum/Batal)
- * - Hanya Admin (dijaga middleware pada route)
+ * - Daftar untuk semua peran yang login; mencatat hanya Admin (dijaga middleware pada route)
  * - Pencatatan dicatat di log tanpa data sensitif
  */
 class SuratKeputusanController extends Controller

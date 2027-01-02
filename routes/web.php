@@ -595,13 +595,13 @@ Route::middleware(['auth', AksesPersuratan::class, NoCache::class])
             ->name('update');
     });
 
-// Catat dan daftar surat keputusan (Admin) - B-128, T-075
-Route::middleware(['auth', 'role:Admin', NoCache::class])
+// Surat keputusan - B-128, T-075. Daftar untuk semua peran (revisi S2), mencatat hanya Admin.
+Route::middleware(['auth', NoCache::class])
     ->prefix('api/surat-keputusan')
     ->name('api.surat-keputusan.')
     ->group(function () {
         Route::get('/', [SuratKeputusanController::class, 'index'])->name('index');
-        Route::post('/', [SuratKeputusanController::class, 'store'])->name('store');
+        Route::post('/', [SuratKeputusanController::class, 'store'])->middleware('role:Admin')->name('store');
     });
 
 // Statistik jumlah anggota aktif per bidang (B-026, T-019)
@@ -778,9 +778,9 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
             ->name('buka');
     });
 
-// Halaman pencatatan dan daftar SK, hanya Admin (B-128, T-076)
+// Halaman SK (B-128, T-076): semua peran melihat, formulir catat hanya tampil untuk Admin
 Route::view('/admin/surat-keputusan', 'admin.surat-keputusan.index')
-    ->middleware(['auth', 'role:Admin', NoCache::class])
+    ->middleware(['auth', NoCache::class])
     ->name('admin.surat-keputusan.index');
 
 // Halaman isi laporan kegiatan (B-053, T-157): Pimpinan Bidang dan Anggota Bidang

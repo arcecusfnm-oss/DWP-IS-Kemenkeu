@@ -14,6 +14,7 @@ return [
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
     ],
 
     'admin' => [
@@ -51,6 +52,7 @@ return [
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Cari Keahlian', 'icon' => 'search', 'href' => 'anggota.cari-keahlian', 'route' => 'anggota.cari-keahlian'],
         ['label' => 'Riwayat Program Kerja', 'icon' => 'clipboard', 'href' => 'program-kerja.riwayat', 'route' => 'program-kerja.riwayat'],
+        ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
 
     ],
 
@@ -66,6 +68,7 @@ return [
         ['label' => 'Laporan Keuangan', 'icon' => 'clipboard', 'href' => 'keuangan.laporan.index', 'route' => 'keuangan.laporan.*'],
         ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.index', 'route' => ['permintaan-dana.*', 'keuangan.permintaan-dana.*']],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
 
     ],
 
@@ -83,6 +86,7 @@ return [
         ['label' => 'Laporan Realisasi', 'icon' => 'file-check', 'href' => 'laporan-realisasi.index', 'route' => 'laporan-realisasi.index'],
         ['label' => 'Laporan Bidang Lain', 'icon' => 'list', 'href' => 'laporan-kegiatan.bidang-lain', 'route' => 'laporan-kegiatan.bidang-lain'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
         ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.saya', 'route' => 'permintaan-dana.saya'],
         ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
     ],
@@ -99,6 +103,7 @@ return [
         ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'laporan-kegiatan.seluruh-bidang', 'route' => ['laporan-kegiatan.seluruh-bidang', 'laporan-kegiatan.riwayat']],
         ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
 
     ],
 

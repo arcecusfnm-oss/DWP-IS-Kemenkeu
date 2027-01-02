@@ -116,14 +116,35 @@ class SuratKeputusanSmokeTest extends TestCase
             ->assertJsonPath('data.0.status_penetapan', 'sudah');
     }
 
-    public function test_non_admin_ditolak(): void
+    public function test_non_admin_tidak_bisa_mencatat_tapi_bisa_melihat(): void
     {
         $this->actingAs($this->buatAkun('Anggota Bidang', 'anggota_uji'));
 
         $this->catat()->assertForbidden();
-        $this->getJson(route('api.surat-keputusan.index'))->assertForbidden();
+        $this->getJson(route('api.surat-keputusan.index'))->assertOk();
 
         $this->assertSame(0, DB::table('surat_keputusan')->count());
+    }
+
+    // Revisi S2: semua peran melihat SK lewat menu, formulir catat hanya untuk Admin
+    public function test_semua_peran_membuka_halaman_sk_tanpa_formulir_catat(): void
+    {
+        $daftarPeran = ['Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Bendahara', 'Penasihat'];
+
+        foreach ($daftarPeran as $i => $peran) {
+            $this->actingAs($this->buatAkun($peran, 'lihat_sk_' . $i))
+                ->get(route('admin.surat-keputusan.index'))
+                ->assertOk()
+                ->assertSee('Daftar SK')
+                ->assertSee('<span>Surat Keputusan</span>', false)
+                ->assertDontSee('id="skForm"', false)
+                ->assertDontSee('Kembali ke Daftar Surat');
+        }
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.surat-keputusan.index'))
+            ->assertOk()
+            ->assertSee('id="skForm"', false);
     }
 
     public function test_tanpa_sesi_ditolak(): void
