@@ -1033,6 +1033,11 @@ Route::get('/keuangan/anggaran', [\App\Http\Controllers\AnggaranProgramKerjaCont
     ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', \App\Http\Middleware\NoCache::class])
     ->name('keuangan.anggaran.index');
 
+// Laporan anggaran dibanding realisasi per program kerja (US-181, B-101, T-022)
+Route::get('/api/keuangan/anggaran-realisasi', [\App\Http\Controllers\LaporanAnggaranRealisasiController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat,Pimpinan Bidang,Anggota Bidang', NoCache::class])
+    ->name('api.keuangan.anggaran-realisasi.index');
+
 // B-106 (T-083): Daftar dan detail data yang sudah diarsipkan.
 Route::get('/admin/arsip-data', [\App\Http\Controllers\Admin\ArsipDataController::class, 'index'])
     ->middleware(['auth', \App\Http\Middleware\NoCache::class])
