@@ -40,7 +40,7 @@
     $menu = array_values(array_filter(
         config('menu.bidang'),
         fn ($item) => match ($item['label']) {
-            'Dasbor', 'Laporan Realisasi' => $namaPeran === 'Anggota Bidang',
+            'Laporan Realisasi' => $namaPeran === 'Anggota Bidang',
             'Kegiatan' => $bolehKegiatan,
             'Dhawa Fest' => $bolehLihatDhawaFest,
             'Persuratan' => $bolehSurat,
@@ -48,6 +48,13 @@
             default => true,
         }
     ));
+
+    // Anggota Bidang punya dasbor bidang; Pimpinan Bidang memakai dasbor umum.
+    if ($namaPeran !== 'Anggota Bidang') {
+        $menu = array_map(fn ($item) => $item['label'] === 'Dasbor'
+            ? array_merge($item, ['href' => 'dasbor.index', 'route' => 'dasbor.index'])
+            : $item, $menu);
+    }
 @endphp
 
 <body>

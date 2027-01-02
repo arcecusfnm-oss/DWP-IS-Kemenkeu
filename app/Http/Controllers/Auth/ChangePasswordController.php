@@ -63,10 +63,9 @@ class ChangePasswordController extends Controller
         if ($wajibGanti) {
             $tujuan = match ($pengguna->peran?->nama_peran) {
                 'Admin'            => route('admin.dashboard'),
-                'Penasihat', 'Ketua DWP', 'Penanggung Jawab'
-                                   => route('penasihat.program-kerja.index'),
-                'Pimpinan Bidang',
-                'Anggota Bidang'   => route('program-kerja.bidang-saya'),
+                'Penasihat', 'Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Bendahara'
+                                   => route('dasbor.index'),
+                'Anggota Bidang'   => route('dasbor.bidang'),
                 default            => route('beranda'),
             };
 
