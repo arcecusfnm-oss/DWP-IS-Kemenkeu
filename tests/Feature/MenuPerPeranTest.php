@@ -126,7 +126,7 @@ class MenuPerPeranTest extends TestCase
 
     public function test_daftar_menu_dibentuk_dari_konfigurasi_server(): void
     {
-        config(['menu.bendahara' => [config('menu.bendahara.0')]]);
+        config(['menu.bendahara' => [config('menu.bendahara.1')]]);
         $this->actingAs($this->buatAkun('Bendahara'));
 
         $this->assertSame(['Kalender Acara'], array_keys($this->tautanMenu()));

@@ -220,8 +220,7 @@ Route::middleware(['auth', 'role:Penasihat', NoCache::class])
     ->prefix('penasihat')
     ->name('penasihat.')
     ->group(function () {
-        // Sementara: dasbor Penasihat belum ada, arahkan ke daftar program kerja.
-        Route::get('/dashboard', fn() => redirect()->route('penasihat.program-kerja.index'))
+        Route::get('/dashboard', fn() => redirect()->route('dasbor.index'))
             ->name('dashboard');
 
         Route::get('/anggota-bidang', fn() => view('penasihat.anggota-bidang.index'))
@@ -1057,6 +1056,11 @@ Route::get('/admin/arsip-data-lama', [\App\Http\Controllers\ArsipDataLamaControl
 Route::get('/admin/arsip-data-lama/ringkasan', [\App\Http\Controllers\ArsipDataLamaController::class, 'ringkasan'])
     ->middleware(['auth', 'role:Admin', \App\Http\Middleware\NoCache::class])
     ->name('admin.arsip-data-lama.ringkasan');
+
+// Halaman dasbor untuk semua peran (US-011, B-120, T-003)
+Route::get('/dasbor', [\App\Http\Controllers\DasborDataController::class, 'halaman'])
+    ->middleware(['auth', \App\Http\Middleware\NoCache::class])
+    ->name('dasbor.index');
 
 // Data dasbor untuk semua peran (US-011, B-120, T-002)
 Route::get('/api/dasbor', [\App\Http\Controllers\DasborDataController::class, 'index'])

@@ -57,6 +57,7 @@ return [
     ],
 
     'bendahara' => [
+        ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'dasbor.index', 'route' => 'dasbor.index'],
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Mata Anggaran', 'icon' => 'shapes', 'href' => 'keuangan.kategori.index', 'route' => 'keuangan.kategori.*'],
@@ -93,7 +94,7 @@ return [
     ],
 
     'penasihat' => [
-        ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'penasihat.dashboard', 'route' => 'penasihat.dashboard'],
+        ['label' => 'Dasbor', 'icon' => 'dashboard', 'href' => 'dasbor.index', 'route' => 'dasbor.index'],
         ['label' => 'Kalender Acara', 'icon' => 'calendar', 'href' => 'kalender-acara.index', 'route' => 'kalender-acara.index'],
         ['label' => 'Struktur Organisasi', 'icon' => 'org', 'href' => 'struktur-organisasi', 'route' => 'struktur-organisasi'],
         ['label' => 'Anggota Bidang', 'icon' => 'users', 'href' => 'penasihat.anggota-bidang.index', 'route' => 'penasihat.anggota-bidang.*'],

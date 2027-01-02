@@ -15,10 +15,10 @@ class HalamanBidangController extends Controller
         [$layout, $urlDasbor] = match ($peran) {
             'Admin'           => ['layouts.admin', route('admin.dashboard')],
             'Penasihat', 'Ketua DWP', 'Penanggung Jawab'
-                              => ['layouts.penasihat', route('penasihat.program-kerja.index')],
-            'Bendahara'       => ['layouts.bendahara', url('/struktur-organisasi')],
+                              => ['layouts.penasihat', route('dasbor.index')],
+            'Bendahara'       => ['layouts.bendahara', route('dasbor.index')],
             'Anggota Bidang'  => ['layouts.bidang', route('dasbor.bidang')],
-            'Pimpinan Bidang' => ['layouts.bidang', route('program-kerja.bidang-saya')],
+            'Pimpinan Bidang' => ['layouts.bidang', route('dasbor.index')],
             default           => ['layouts.bidang', url('/struktur-organisasi')],
         };
 

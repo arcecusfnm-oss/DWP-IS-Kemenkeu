@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Support\PeranProgramKerja;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,22 @@ class DasborDataController extends Controller
     private const BATAS = 5;
 
     public function index(Request $request): JsonResponse
+    {
+        return response()->json($this->data($request));
+    }
+
+    /** Halaman dasbor (T-003). Admin dan Anggota Bidang sudah punya dasbor sendiri. */
+    public function halaman(Request $request): View|RedirectResponse
+    {
+        return match ($request->user()->peran?->nama_peran) {
+            'Admin' => redirect()->route('admin.dashboard'),
+            'Anggota Bidang' => redirect()->route('dasbor.bidang'),
+            default => view('dasbor.index'),
+        };
+    }
+
+    /** Isi dasbor sesuai peran; dipakai endpoint dan halaman. */
+    public function data(Request $request): array
     {
         $pengguna = $request->user();
         $peran = $pengguna->peran?->nama_peran;
@@ -60,7 +78,7 @@ class DasborDataController extends Controller
             'jumlah_terbaru' => $terbaru->count(),
         ]);
 
-        return response()->json([
+        return [
             'acara_mendatang' => [
                 'data' => $acara,
                 'pesan' => $acara->isEmpty() ? 'Belum ada acara mendatang.' : null,
@@ -70,7 +88,7 @@ class DasborDataController extends Controller
                 'pesan' => $terbaru->isEmpty() ? 'Belum ada kegiatan terbaru.' : null,
             ],
             'tautan_menu' => $this->tautanMenu($pengguna, $peran),
-        ]);
+        ];
     }
 
     private function kegiatan()
@@ -91,14 +109,20 @@ class DasborDataController extends Controller
             ]);
     }
 
-    /** Aturan sembunyi/nonaktif sama dengan layouts/bidang.blade.php. */
+    /** Aturan sembunyi sama dengan layouts/bidang dan layouts/penasihat. */
     private function tautanMenu($pengguna, string $peran): array
     {
-        return collect(config('menu.' . self::MENU_PERAN[$peran], []))
+        $menu = collect(config('menu.' . self::MENU_PERAN[$peran], []));
+        // Halaman Persuratan sudah memuat SK.
+        $skLewatSurat = $menu->contains('label', 'Persuratan')
+            && \App\Http\Middleware\AksesPersuratan::boleh($pengguna);
+
+        return $menu
             ->reject(fn ($item) => $item['label'] === 'Dasbor'
                 || empty($item['href'])
                 || ! Route::has($item['href'])
                 || ($item['label'] === 'Persuratan' && ! \App\Http\Middleware\AksesPersuratan::boleh($pengguna))
+                || ($item['label'] === 'Surat Keputusan' && $skLewatSurat)
                 || ($item['label'] === 'Dhawa Fest' && ! PeranProgramKerja::bolehLihatDhawaFest($pengguna))
                 || ($item['label'] === 'Laporan Realisasi' && $peran !== 'Anggota Bidang'))
             ->map(fn ($item) => [

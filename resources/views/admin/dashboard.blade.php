@@ -165,5 +165,7 @@
 
     </section>
 
+    @include('dasbor._ringkasan')
+
 </div>
 @endsection

@@ -120,7 +120,8 @@ class DasborBidangTest extends TestCase
             ->assertViewHas('totalAnggaran', 6000000.0)
             ->assertSee('Proker Berjalan')
             ->assertSee('Kegiatan Depan')
-            ->assertDontSee('Kegiatan Lewat')
+            // Kegiatan lewat kini tampil di "Kegiatan Terbaru" (B-120), bukan di daftar mendatang.
+            ->assertViewHas('kegiatanMendatang', fn ($k) => $k->pluck('nama_kegiatan')->all() === ['Kegiatan Depan'])
             ->assertDontSee('Proker Bidang Lain')
             ->assertDontSee('Kegiatan Bidang Lain');
     }

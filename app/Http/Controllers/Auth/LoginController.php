@@ -264,11 +264,9 @@ class LoginController extends Controller
     {
         return match ($pengguna->peran->nama_peran) {
             'Admin'            => redirect()->route('admin.dashboard'),
-            'Penasihat', 'Ketua DWP', 'Penanggung Jawab'
-                               => redirect()->route('penasihat.program-kerja.index'),
-            'Pimpinan Bidang'  => redirect()->route('program-kerja.bidang-saya'),
+            'Penasihat', 'Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Bendahara'
+                               => redirect()->route('dasbor.index'),
             'Anggota Bidang'   => redirect()->route('dasbor.bidang'),
-            'Bendahara' => redirect('/struktur-organisasi'),
             default            => redirect()->route('beranda'),
         };
     }

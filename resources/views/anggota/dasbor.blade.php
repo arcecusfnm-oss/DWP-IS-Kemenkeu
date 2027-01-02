@@ -224,5 +224,10 @@
             @endforelse
         </aside>
     </div>
+
+    {{-- Acara mendatang bidang sudah ada di samping; di sini kegiatan terbaru dan tautan menu. --}}
+    <div style="margin-top:18px">
+        @include('dasbor._ringkasan', ['bagian' => ['terbaru', 'tautan']])
+    </div>
 </div>
 @endsection
