@@ -33,3 +33,21 @@ Variabel yang diperlukan untuk koneksi database Laravel:
 
 ### 5. Status
 Struktur proyek Laravel telah disiapkan dan konfigurasi database MySQL telah diuji pada lingkungan pengembangan lokal. Setiap anggota tim tetap perlu menyiapkan file .env sesuai konfigurasi lokal masing-masing. File .env.example menjadi acuan variabel konfigurasi tanpa menyimpan informasi rahasia.
+
+
+### 6. Konfigurasi Produksi (B-034)
+Salin `.env.example` menjadi `.env` di server, lalu sesuaikan:
+
+| Variabel | Nilai produksi |
+|---|---|
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false`, agar rincian galat tidak tampil ke pengguna |
+| `APP_KEY` | dibuat di server dengan `php artisan key:generate`, jangan disalin dari laptop |
+| `APP_URL` | alamat HTTPS server |
+| `LOG_STACK`, `LOG_LEVEL` | `daily`, `info` |
+| `DB_*` | pengguna basis data khusus (bukan root) dengan kata sandi kuat |
+| `SESSION_LIFETIME` | `30` |
+| `SESSION_SECURE_COOKIE`, `SESSION_HTTP_ONLY` | `true` |
+| `SEED_ADMIN_PASSWORD`, `SEED_USER_PASSWORD` | diisi di server hanya saat seeding, diserahkan lewat jalur pribadi |
+
+Setelah mengubah `.env`, jalankan `php artisan config:cache`.
