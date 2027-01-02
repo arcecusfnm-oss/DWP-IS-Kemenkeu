@@ -134,6 +134,8 @@
                 @endisset
             </div>
 
+            @include('admin.akun.partials.ganti-ketua')
+
             <div class="akun-form-aksi">
                 <a href="{{ route('admin.akun.index') }}" class="akun-btn-batal">← Batal</a>
                 <button type="submit" class="akun-btn-simpan">

@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Peran;
+use App\Services\AkunAnggotaService;
+use App\Support\KetuaBidang;
+use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -187,6 +191,11 @@ class AnggotaController extends Controller
                 'created_at'         => now(),
                 'updated_at'         => now(),
             ]);
+
+            // Anggota yang dihubungkan ke akun Pimpinan langsung tercatat sebagai ketua.
+            if (! empty($data['id_pengguna'])) {
+                KetuaBidang::ikutAkun((int) $data['id_pengguna']);
+            }
         } catch (QueryException $e) {
             report($e); // detail hanya masuk log server
 
@@ -413,9 +422,42 @@ class AnggotaController extends Controller
             ]);
         }
 
+        $akunBaru = $this->buatkanAkun($request, (int) $id);
+
         return redirect()
             ->route('admin.anggota.index')
-            ->with('sukses', PesanHasilSimpan::SUKSES);
+            ->with('sukses', PesanHasilSimpan::SUKSES)
+            ->with('akun_baru', $akunBaru);
+    }
+
+    // Anggota tanpa akun langsung dibuatkan begitu tanggal lahirnya terisi (aturan sama dengan impor).
+    private function buatkanAkun(Request $request, int $idAnggota): ?array
+    {
+        $anggota = DB::table('anggota')->where('id_anggota', $idAnggota)->first(['id_pengguna', 'nama_lengkap']);
+
+        if (! $anggota || $anggota->id_pengguna !== null) {
+            return null;
+        }
+
+        $akun = app(AkunAnggotaService::class);
+
+        try {
+            $hasil = $akun->proses($idAnggota);
+        } catch (\Throwable $e) {
+            // Exception mentah tidak dicatat karena dapat memuat data pribadi.
+            $hasil = ['status' => 'tanpa_akun', 'alasan' => 'Akun gagal dibuat. Simpan sekali lagi.'];
+        }
+
+        if ($hasil['status'] === 'dibuat') {
+            $tanggalLahir = DB::table('anggota')->where('id_anggota', $idAnggota)->value('tanggal_lahir');
+            $hasil['kata_sandi'] = $akun->kataSandiAwal($tanggalLahir);
+
+            LogKeamanan::catat('buat_akun', 'berhasil', $request, (int) Auth::id(), [
+                'akun' => LogKeamanan::idAnonim((int) $hasil['id_pengguna']),
+            ]);
+        }
+
+        return $hasil + ['nama' => $anggota->nama_lengkap];
     }
 
     public function pindahBidang(Request $request, $id)
@@ -474,6 +516,19 @@ class AnggotaController extends Controller
                             'id_bidang'  => $data['id_bidang'],
                             'updated_at' => now(),
                         ]);
+
+                    // Pindah bidang melepas jabatan ketua, jadi peran Pimpinan ikut dilepas.
+                    $idPimpinan = DB::table('peran')->where('nama_peran', 'Pimpinan Bidang')->value('id_peran');
+
+                    if ($idPimpinan) {
+                        DB::table('pengguna')
+                            ->where('id_pengguna', $anggota->id_pengguna)
+                            ->where('id_peran', $idPimpinan)
+                            ->update([
+                                'id_peran'   => Peran::firstOrCreate(['nama_peran' => 'Anggota Bidang'])->id_peran,
+                                'updated_at' => now(),
+                            ]);
+                    }
                 }
 
                 DB::table('riwayat_perpindahan_bidang')->insert([
@@ -589,6 +644,19 @@ class AnggotaController extends Controller
                     return null;
                 }
 
+                // Akun Pimpinan tetap tampil sebagai ketua, jadi ganti ketuanya dulu.
+                $masihKetua = $anggota->id_pengguna !== null && DB::table('pengguna')
+                    ->join('peran', 'peran.id_peran', '=', 'pengguna.id_peran')
+                    ->where('pengguna.id_pengguna', $anggota->id_pengguna)
+                    ->where('peran.nama_peran', 'Pimpinan Bidang')
+                    ->where('pengguna.status', 'aktif')
+                    ->whereNull('pengguna.dihapus_pada')
+                    ->exists();
+
+                if ($masihKetua) {
+                    return ['masih_ketua' => true];
+                }
+
                 // Hapus lunak: hanya menandai baris anggota.
                 // Akun (pengguna), riwayat perpindahan, dan program kerja tidak disentuh.
                 DB::table('anggota')
@@ -616,6 +684,10 @@ class AnggotaController extends Controller
 
         if ($hasil === null) {
             return back()->with('galat', 'Data anggota tidak ditemukan.');
+        }
+
+        if (isset($hasil['masih_ketua'])) {
+            return back()->with('galat', 'Anggota ini Pimpinan Bidang. Ganti ketuanya lewat Kelola Bidang atau ubah perannya di Kelola Akun, baru hapus.');
         }
 
         Log::info('Admin menghapus data anggota', [

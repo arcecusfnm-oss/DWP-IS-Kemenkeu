@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\KetuaBidang;
 use App\Http\Controllers\Controller;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
@@ -60,6 +61,7 @@ class WakilKetuaBidangController extends Controller
                 })
                 ->first([
                     'anggota.id_anggota',
+                    'anggota.id_pengguna',
                     'anggota.nama_lengkap',
                     'anggota.jabatan_bidang',
                 ]);
@@ -69,7 +71,12 @@ class WakilKetuaBidangController extends Controller
             }
 
             // Ketua tidak boleh ditetapkan menjadi wakil ketua.
-            if ($anggota->jabatan_bidang === 'ketua') {
+            $pimpinan = KetuaBidang::dari((int) $bidang->id_bidang);
+            $ketua = $pimpinan
+                ? (int) $anggota->id_pengguna === (int) $pimpinan->id_pengguna
+                : $anggota->jabatan_bidang === 'ketua';
+
+            if ($ketua) {
                 return ['status' => 'ketua'];
             }
 

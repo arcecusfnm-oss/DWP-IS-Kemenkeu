@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\KetuaBidang;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -84,6 +85,7 @@ class AkunAnggotaService
             ], 'id_pengguna');
 
             $this->tautkan($anggota->id_anggota, $idPengguna);
+            $this->samakanKetua($anggota, $idPengguna);
 
             return ['status' => 'dibuat', 'id_pengguna' => $idPengguna, 'username' => $username];
         });
@@ -216,12 +218,22 @@ class AkunAnggotaService
         }
 
         $this->tautkan($anggota->id_anggota, $akun->id_pengguna);
+        $this->samakanKetua($anggota, (int) $akun->id_pengguna);
 
         return [
             'status' => 'disambungkan',
             'id_pengguna' => $akun->id_pengguna,
             'username' => $akun->nama_pengguna,
         ];
+    }
+
+    // Ketua yang baru punya akun ikut menjadi Pimpinan Bidang, selama bidangnya belum punya.
+    private function samakanKetua(object $anggota, int $idPengguna): void
+    {
+        if ($anggota->jabatan_bidang === 'ketua' && $anggota->id_bidang
+            && ! KetuaBidang::dari((int) $anggota->id_bidang)) {
+            KetuaBidang::sesuaikanAkun((int) $anggota->id_bidang, $idPengguna);
+        }
     }
 
     private function tautkan(int $idAnggota, int $idPengguna): void

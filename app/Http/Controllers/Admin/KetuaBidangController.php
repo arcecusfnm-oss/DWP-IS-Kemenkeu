@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\KetuaBidang;
+use App\Support\LogKeamanan;
 use App\Http\Controllers\Controller;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
@@ -54,13 +56,22 @@ class KetuaBidangController extends Controller
                                 ->where('pengguna.status', 'aktif');
                         });
                 })
-                ->first(['anggota.id_anggota', 'anggota.nama_lengkap', 'anggota.jabatan_bidang']);
+                ->first(['anggota.id_anggota', 'anggota.id_pengguna', 'anggota.nama_lengkap', 'anggota.jabatan_bidang', 'pengguna.id_peran']);
 
             if (! $anggota) {
                 return ['status' => 'ditolak'];
             }
 
-            if ($anggota->jabatan_bidang === 'ketua') {
+            // Sudah ketua kalau dia pemilik akun Pimpinan, atau ditetapkan manual dan akunnya
+            // tidak perlu dinaikkan (tanpa akun atau berperan selain Anggota Bidang).
+            $pimpinan = KetuaBidang::dari((int) $bidang->id_bidang);
+            $perluNaik = $anggota->id_peran !== null && (int) $anggota->id_peran
+                === (int) DB::table('peran')->where('nama_peran', 'Anggota Bidang')->value('id_peran');
+            $sudah = $pimpinan
+                ? (int) $anggota->id_pengguna === (int) $pimpinan->id_pengguna
+                : $anggota->jabatan_bidang === 'ketua' && ! $perluNaik;
+
+            if ($sudah) {
                 return ['status' => 'sudah'];
             }
 
@@ -79,11 +90,17 @@ class KetuaBidangController extends Controller
                 ->where('id_anggota', $anggota->id_anggota)
                 ->update(['jabatan_bidang' => 'ketua', 'updated_at' => now()]);
 
+            $peranBerubah = KetuaBidang::sesuaikanAkun(
+                (int) $bidang->id_bidang,
+                $anggota->id_pengguna !== null ? (int) $anggota->id_pengguna : null
+            );
+
             return [
                 'status'     => 'ok',
                 'bidang'     => $bidang,
                 'anggota'    => $anggota,
                 'ketua_lama' => $ketuaLama,
+                'peran_berubah' => $peranBerubah,
             ];
         });
 
@@ -93,6 +110,15 @@ class KetuaBidangController extends Controller
 
         if ($hasil['status'] === 'sudah') {
             return back()->withErrors(['id_anggota' => 'Anggota tersebut sudah menjadi ketua bidang ini.'])->withInput();
+        }
+
+        foreach ($hasil['peran_berubah'] as $ubah) {
+            LogKeamanan::catat('perubahan_peran', 'berhasil', $request, (int) Auth::id(), [
+                'jenis'      => 'ketua_bidang',
+                'akun'       => LogKeamanan::idAnonim($ubah['id_pengguna']),
+                'peran_lama' => $ubah['peran_lama'],
+                'peran_baru' => $ubah['peran_baru'],
+            ]);
         }
 
         // AC 6: waktu, Admin pelaku, bidang, anggota; tanpa data sensitif

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Support\KetuaBidang;
 use App\Support\PesanHasilSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,13 @@ class BidangController extends Controller
             ->whereNull('dihapus_pada')
             ->pluck('nama_lengkap', 'id_bidang');
 
+        // Akun Pimpinan Bidang otomatis menjadi ketua.
+        $akunKetua = KetuaBidang::akun();
+
+        foreach ($akunKetua as $idBidang => $akun) {
+            $ketuaBidang->put($idBidang, $akun->nama_lengkap);
+        }
+
         // T-33: pilihan ketua per bidang. Syaratnya sama dengan validasi T-32:
         // anggota aktif, belum dihapus, dan akun terhubung (kalau ada) aktif.
         $anggotaBidang = DB::table('anggota')
@@ -49,14 +57,21 @@ class BidangController extends Controller
                     });
             })
             ->orderBy('anggota.nama_lengkap')
-            ->get(['anggota.id_anggota', 'anggota.id_bidang', 'anggota.nama_lengkap', 'anggota.jabatan_bidang'])
+            ->get(['anggota.id_anggota', 'anggota.id_pengguna', 'anggota.id_bidang', 'anggota.nama_lengkap', 'anggota.jabatan_bidang'])
             ->groupBy('id_bidang')
-            ->map(fn($g) => $g->map(fn($a) => [
-                'id'    => $a->id_anggota,
-                'nama'   => $a->nama_lengkap,
-                'ketua'  => $a->jabatan_bidang === 'ketua',
-                'wakil'  => $a->jabatan_bidang === 'wakil_ketua',
-            ])->values())
+            ->map(fn($g) => $g->map(function ($a) use ($akunKetua) {
+                $pimpinan = $akunKetua->get($a->id_bidang);
+                $ketua = $pimpinan
+                    ? (int) $a->id_pengguna === (int) $pimpinan->id_pengguna
+                    : $a->jabatan_bidang === 'ketua';
+
+                return [
+                    'id'    => $a->id_anggota,
+                    'nama'  => $a->nama_lengkap,
+                    'ketua' => $ketua,
+                    'wakil' => ! $ketua && $a->jabatan_bidang === 'wakil_ketua',
+                ];
+            })->values())
             ->all();
 
         // T-011 (B-024): nama PJ Sistem dan kandidat per bidang.
@@ -94,6 +109,7 @@ class BidangController extends Controller
         return view('admin.bidang.index', compact(
             'bidangs',
             'ketuaBidang',
+            'akunKetua',
             'wakilKetuaBidang',
             'anggotaBidang',
             'pjSistemBidang',

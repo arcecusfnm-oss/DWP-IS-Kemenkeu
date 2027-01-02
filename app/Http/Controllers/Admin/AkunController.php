@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Peran;
 use App\Support\JabatanDwp;
+use App\Support\KetuaBidang;
 use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
 
@@ -300,6 +302,45 @@ class AkunController extends Controller
         ];
     }
 
+    /** Pesan bila semua bidang akun ini sudah punya Pimpinan lain, null bila masih bisa. */
+    private function pimpinanTerisi(array $bidang, int $idPengguna): ?string
+    {
+        if (! $bidang) {
+            return null;
+        }
+
+        foreach ($bidang as $nama) {
+            if (! BidangSesuaiPeran::slotTerisi('Pimpinan Bidang', $nama, $idPengguna)) {
+                return null;
+            }
+        }
+
+        return "Bidang {$bidang[0]} sudah punya Pimpinan. Ganti ketuanya lewat Kelola Bidang.";
+    }
+
+    /**
+     * Ketua manual yang akan tergantikan. Selama Admin belum mencentang persetujuan,
+     * formulir dikembalikan dengan peringatan.
+     */
+    private function periksaKetuaManual(Request $request, ?string $peran, array $namaBidang, ?int $idPengguna = null): ?object
+    {
+        if ($peran !== 'Pimpinan Bidang' || ! ($ketua = KetuaBidang::manual($namaBidang, $idPengguna))) {
+            return null;
+        }
+
+        if (! $request->boolean('ganti_ketua')) {
+            throw ValidationException::withMessages(['ganti_ketua' => $this->pesanKetuaManual($ketua)]);
+        }
+
+        return $ketua;
+    }
+
+    private function pesanKetuaManual(object $ketua): string
+    {
+        return "Bidang {$ketua->nama_bidang} sudah punya ketua: {$ketua->nama_lengkap}. "
+            . 'Centang "Ganti ketua" lalu simpan lagi untuk menggantinya.';
+    }
+
     /** Daftar nama bidang suatu akun (pivot dulu, kalau kosong pakai kolom id_bidang). */
     private function bidangAkun(int $idPengguna, ?int $idBidang): array
     {
@@ -372,6 +413,8 @@ class AkunController extends Controller
             'password.min'      => 'Kata sandi awal minimal 8 karakter',
         ] + $this->pesanBidang() + $this->pesanJabatan());
 
+        $ketuaManual = $this->periksaKetuaManual($request, $request->peran, (array) $request->input('bidang', []));
+
         $idBaru = DB::transaction(function () use ($request) {
             $idPeran = Peran::firstOrCreate(['nama_peran' => $request->peran])->id_peran;
 
@@ -395,6 +438,10 @@ class AkunController extends Controller
 
             return $idBaru;
         });
+
+        if ($ketuaManual) {
+            KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $idBaru);
+        }
 
         LogKeamanan::catat('buat_akun', 'berhasil', $request, (int) Auth::id(), [
             'akun' => LogKeamanan::idAnonim((int) $idBaru),
@@ -472,7 +519,13 @@ class AkunController extends Controller
             'username.unique'   => 'Nama pengguna sudah digunakan',
         ] + $this->pesanBidang() + $this->pesanJabatan());
 
-        DB::transaction(function () use ($request, $akun, $id) {
+        $ketuaManual = $this->periksaKetuaManual($request, $akun->nama_peran, (array) $request->input('bidang', []), (int) $id);
+
+        DB::transaction(function () use ($request, $akun, $id, $ketuaManual) {
+            if ($ketuaManual) {
+                KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $id);
+            }
+
             $idBidang = $this->simpanBidang((int) $id, $akun->nama_peran, $request->input('bidang', []));
 
             DB::table('pengguna')->where('id_pengguna', $id)->update([
@@ -483,6 +536,7 @@ class AkunController extends Controller
             ]);
 
             JabatanDwp::tetapkan((int) $id, $akun->nama_peran, $request->integer('jabatan') ?: null);
+            KetuaBidang::ikutAkun((int) $id);
         });
 
         return redirect()->route('admin.akun.index')
@@ -509,7 +563,21 @@ class AkunController extends Controller
             $this->pesanBidang()
         );
 
-        DB::transaction(function () use ($request, $akun, $id) {
+        $ketuaManual = $akun->nama_peran === 'Pimpinan Bidang'
+            ? KetuaBidang::manual((array) $request->input('bidang', []), (int) $id)
+            : null;
+
+        if ($ketuaManual && ! $request->boolean('ganti_ketua')) {
+            return redirect()->route('admin.akun.edit', $id)
+                ->withErrors(['ganti_ketua' => $this->pesanKetuaManual($ketuaManual)])
+                ->withInput($request->only('bidang'));
+        }
+
+        DB::transaction(function () use ($request, $akun, $id, $ketuaManual) {
+            if ($ketuaManual) {
+                KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $id);
+            }
+
             $idBidang = $this->simpanBidang((int) $id, $akun->nama_peran, $request->input('bidang', []));
 
             DB::table('pengguna')->where('id_pengguna', $id)->update([
@@ -538,6 +606,8 @@ class AkunController extends Controller
                         'updated_at'                 => now(),
                     ]);
             }
+
+            KetuaBidang::ikutAkun((int) $id);
         });
 
         return redirect()->route('admin.akun.index')
@@ -571,6 +641,12 @@ class AkunController extends Controller
         ] + $this->pesanBidang());
 
         $namaPeranTurun = $request->peran_turun;
+
+        if ($namaPeranTurun === 'Pimpinan Bidang'
+            && ($ketua = KetuaBidang::manual((array) $request->input('bidang', []), $idAsal))) {
+            return back()->with('galat', "Bidang {$ketua->nama_bidang} sudah punya ketua: {$ketua->nama_lengkap}. "
+                . 'Pilih peran atau bidang lain, lalu ganti ketuanya lewat Kelola Bidang.')->withInput();
+        }
         $idAdmin        = DB::table('peran')->where('nama_peran', 'Admin')->value('id_peran');
         $idPeranTurun   = Peran::firstOrCreate(['nama_peran' => $namaPeranTurun])->id_peran;
 
@@ -616,6 +692,11 @@ class AkunController extends Controller
                     'updated_at' => now(),
                 ]);
 
+                // Akun tujuan yang tadinya Pimpinan melepas jabatan ketuanya.
+                $peranTujuan = DB::table('peran')->where('id_peran', $tujuan->id_peran)->value('nama_peran');
+                KetuaBidang::ikutAkun($idTujuan, $peranTujuan);
+                KetuaBidang::ikutAkun($idAsal);
+
                 JabatanDwp::tetapkan($idTujuan, 'Admin');
                 JabatanDwp::tetapkan($idAsal, $namaPeranTurun);
             });
@@ -655,8 +736,12 @@ class AkunController extends Controller
         $daftarPeran = config('dwp.peran_ubah');
         $peranTerisi = $this->peranTerisi((int) $akun->id_pengguna);
         $wakil       = JabatanDwp::wakil();
+        $infoPimpinan = $this->pimpinanTerisi(
+            $this->bidangAkun((int) $akun->id_pengguna, DB::table('pengguna')->where('id_pengguna', $id)->value('id_bidang')),
+            (int) $akun->id_pengguna
+        );
 
-        return view('admin.akun.peran', compact('akun', 'daftarPeran', 'peranTerisi', 'wakil'));
+        return view('admin.akun.peran', compact('akun', 'daftarPeran', 'peranTerisi', 'wakil', 'infoPimpinan'));
     }
 
     public function updatePeran(Request $request, $id)
@@ -696,6 +781,12 @@ class AkunController extends Controller
 
         $bidangLama = $this->bidangAkun((int) $akun->id_pengguna, $akun->id_bidang);
 
+        // Bidang asal yang sudah punya Pimpinan tidak boleh diganti diam-diam ke bidang lain.
+        if ($namaPeranBaru === 'Pimpinan Bidang'
+            && ($pesanPimpinan = $this->pimpinanTerisi($bidangLama, (int) $akun->id_pengguna))) {
+            return back()->withErrors(['peran' => $pesanPimpinan])->withInput();
+        }
+
         if (BidangSesuaiPeran::tanpaBidang($namaPeranBaru)) {
             $bidangBaru = [];
         } else {
@@ -724,6 +815,8 @@ class AkunController extends Controller
             }
         }
 
+        $ketuaManual = $this->periksaKetuaManual($request, $namaPeranBaru, $bidangBaru, (int) $id);
+
         $idPeranBaru = Peran::firstOrCreate(['nama_peran' => $namaPeranBaru])->id_peran;
         $idJabatan = $request->integer('jabatan') ?: null;
 
@@ -738,6 +831,12 @@ class AkunController extends Controller
 
             JabatanDwp::tetapkan((int) $id, $namaPeranBaru, $idJabatan);
         });
+
+        if ($ketuaManual) {
+            KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $id);
+        }
+
+        KetuaBidang::ikutAkun((int) $id, $akun->nama_peran);
 
         LogKeamanan::catat('perubahan_peran', 'berhasil', $request, (int) Auth::id(), [
             'jenis'      => 'ubah_peran',
