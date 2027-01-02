@@ -68,6 +68,15 @@
                     Kolom <b>Nomor Telepon</b> boleh ditambahkan (opsional).
                 </p>
 
+                <div class="impor-akun">
+                    <strong>Akun login dibuat otomatis</strong>
+                    <p>Anggota yang belum punya akun dibuatkan akun berperan Anggota Bidang.</p>
+                    <p>Kata sandi awal: <b>Dwp@ + tanggal lahir</b> (tanggal, bulan, 2 angka tahun).
+                        Contoh lahir 17-08-1985: <b class="impor-sandi">Dwp@170885</b></p>
+                    <p>Wajib diganti saat pertama masuk. Tanpa tanggal lahir, akun tidak dibuat.</p>
+                    <p>Baris berposisi Penasihat tidak dimasukkan. Buat akunnya di Kelola Akun.</p>
+                </div>
+
                 <a href="{{ asset('contoh/template-impor-anggota.xlsx') }}" download="template-impor-anggota.xlsx"
                     class="akun-btn-ghost impor-unduh">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -247,6 +256,25 @@
                 padding: 12px;
                 border-radius: 10px;
                 background: #fff6e5;
+            }
+
+            .impor-akun {
+                margin: 0 0 16px;
+                padding: 12px 14px;
+                border: 1px solid #f0d4c6;
+                border-radius: 10px;
+                background: #fff3ec;
+                font-size: 14px;
+                line-height: 1.5;
+                color: #5b4a42;
+            }
+
+            .impor-akun p {
+                margin: 6px 0 0;
+            }
+
+            .impor-sandi {
+                white-space: nowrap;
             }
 
             .impor-unduh {

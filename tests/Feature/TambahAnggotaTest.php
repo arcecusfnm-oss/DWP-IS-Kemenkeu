@@ -13,7 +13,8 @@ use Tests\TestCase;
  * T-28 (B-016): pengujian buat anggota (T-26).
  *
  * Disesuaikan dengan perubahan form/controller:
- * - Bidang tidak wajib (Penasihat, Ketua DWP, Wakil DWP tidak terikat bidang).
+ * - Bidang tidak wajib (Penanggung Jawab, Ketua DWP, Wakil DWP tidak terikat bidang).
+ * - Akun Penasihat dan akun nonaktif tidak bisa dijadikan anggota.
  * - Nama dan bidang diambil dari akun di server (anti-tamper).
  * - Nama panggilan dinormalisasi berawalan "Ny.".
  * - Kolom "bekerja" (Ya/Tidak); instansi dikosongkan bila Tidak.
@@ -103,16 +104,16 @@ class TambahAnggotaTest extends TestCase
         ]);
     }
 
-    // ---------- Skenario 1b: akun tanpa bidang (Penasihat) ----------
+    // ---------- Skenario 1b: akun tanpa bidang (Penanggung Jawab) ----------
 
     public function test_akun_tanpa_bidang_tetap_bisa_disimpan(): void
     {
         $admin     = $this->buatAdmin();
-        $penasihat = $this->buatPengguna('Penasihat', null, 'penasihat_uji');
+        $pj = $this->buatPengguna('Penanggung Jawab', null, 'pj_uji');
 
         $res = $this->actingAs($admin)->post(
             route('admin.anggota.store'),
-            $this->payload($penasihat, null)
+            $this->payload($pj, null)
         );
 
         $res->assertRedirect(route('admin.anggota.index'));
@@ -120,10 +121,10 @@ class TambahAnggotaTest extends TestCase
         $res->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('anggota', [
-            'id_pengguna' => $penasihat->id_pengguna,
+            'id_pengguna' => $pj->id_pengguna,
             'status'      => 'aktif',
         ]);
-        $this->assertNull($this->nilaiAnggota($penasihat, 'id_bidang'));
+        $this->assertNull($this->nilaiAnggota($pj, 'id_bidang'));
     }
 
     // ---------- Skenario 2: kolom wajib kosong ----------
@@ -195,13 +196,37 @@ class TambahAnggotaTest extends TestCase
     {
         $bidangLain = $this->buatBidang('Pendidikan');
         $admin      = $this->buatAdmin();
-        $penasihat  = $this->buatPengguna('Penasihat', null, 'penasihat_uji');
+        $pj  = $this->buatPengguna('Penanggung Jawab', null, 'pj_uji');
 
         $this->actingAs($admin)
-            ->post(route('admin.anggota.store'), $this->payload($penasihat, $bidangLain))
+            ->post(route('admin.anggota.store'), $this->payload($pj, $bidangLain))
             ->assertSessionHasNoErrors();
 
-        $this->assertNull($this->nilaiAnggota($penasihat, 'id_bidang'));
+        $this->assertNull($this->nilaiAnggota($pj, 'id_bidang'));
+    }
+
+    // ---------- Akun yang tidak boleh dijadikan anggota ----------
+
+    public function test_akun_penasihat_dan_akun_nonaktif_tidak_muncul_dan_ditolak(): void
+    {
+        $bidang    = $this->buatBidang();
+        $admin     = $this->buatAdmin();
+        $penasihat = $this->buatPengguna('Penasihat', null, 'penasihat_uji');
+        $nonaktif  = $this->buatPengguna('Anggota Bidang', $bidang, 'akun_mati');
+        $nonaktif->update(['status' => 'nonaktif']);
+
+        $this->actingAs($admin)->get(route('admin.anggota.create'))
+            ->assertOk()
+            ->assertDontSee('penasihat_uji')
+            ->assertDontSee('akun_mati');
+
+        foreach ([$penasihat, $nonaktif] as $akun) {
+            $this->actingAs($admin)
+                ->post(route('admin.anggota.store'), $this->payload($akun, $akun->id_bidang))
+                ->assertSessionHasErrors('id_pengguna');
+        }
+
+        $this->assertDatabaseCount('anggota', 0);
     }
 
     // ---------- Skenario 4: pengguna bukan Admin ----------

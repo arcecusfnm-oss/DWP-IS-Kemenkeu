@@ -59,10 +59,17 @@ class BidangSesuaiPeran implements ValidationRule
 
         return DB::table('pengguna')
             ->join('peran', 'pengguna.id_peran', '=', 'peran.id_peran')
-            ->join('bidang', 'pengguna.id_bidang', '=', 'bidang.id_bidang')
             ->whereNull('pengguna.dihapus_pada')
             ->where('peran.nama_peran', $peran)
-            ->whereIn('bidang.nama_bidang', $satuSlot)
+            // Bidang tunggal ada di pengguna.id_bidang, multi-bidang di pivot pengguna_bidang.
+            ->where(fn ($w) => $w
+                ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('bidang')
+                    ->whereColumn('bidang.id_bidang', 'pengguna.id_bidang')
+                    ->whereIn('bidang.nama_bidang', $satuSlot))
+                ->orWhereExists(fn ($q) => $q->select(DB::raw(1))->from('pengguna_bidang as pb')
+                    ->join('bidang as b', 'b.id_bidang', '=', 'pb.id_bidang')
+                    ->whereColumn('pb.id_pengguna', 'pengguna.id_pengguna')
+                    ->whereIn('b.nama_bidang', $satuSlot)))
             ->when($kecualiId, fn ($q) => $q->where('pengguna.id_pengguna', '!=', $kecualiId))
             ->exists();
     }

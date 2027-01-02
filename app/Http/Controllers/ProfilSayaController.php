@@ -316,9 +316,8 @@ class ProfilSayaController extends Controller
     // Mengembalikan [label posisi, apakah termasuk Wakil Ketua/PJ (bidang bisa lebih dari satu)].
     private function posisi(object $a): array
     {
-        $jenisDwp = DB::table('jabatan_dwp')
-            ->where('id_anggota', $a->id_anggota)
-            ->value('jenis');
+        $jenisDwp = ($a->id_pengguna ? \App\Support\JabatanDwp::milik((int) $a->id_pengguna)?->jenis : null)
+            ?? DB::table('jabatan_dwp')->where('id_anggota', $a->id_anggota)->value('jenis');
 
         if ($jenisDwp === 'ketua') {
             return ['Ketua DWP', false];

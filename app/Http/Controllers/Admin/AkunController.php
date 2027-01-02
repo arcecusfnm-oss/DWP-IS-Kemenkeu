@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Models\Peran;
+use App\Support\JabatanDwp;
 use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
 
@@ -230,6 +232,74 @@ class AkunController extends Controller
         return $ids->first();
     }
 
+    /** Wakil Ketua wajib dipilih untuk Penanggung Jawab, dan belum dipegang akun lain. */
+    private function aturanJabatan(?string $peran, ?int $kecualiId = null): array
+    {
+        if ($peran !== JabatanDwp::PERAN['wakil_ketua']) {
+            return ['jabatan' => ['nullable']];
+        }
+
+        $wakil = JabatanDwp::wakil();
+
+        return ['jabatan' => [
+            $wakil->isEmpty() ? 'nullable' : 'required',
+            'integer',
+            function ($attribute, $value, $fail) use ($wakil, $kecualiId) {
+                $pilihan = $wakil->firstWhere('id_jabatan', (int) $value);
+
+                if (! $pilihan) {
+                    $fail('Jabatan DWP tidak valid.');
+                } elseif ($pilihan->id_pengguna && (int) $pilihan->id_pengguna !== (int) $kecualiId) {
+                    $fail("{$pilihan->nama_jabatan} sudah dipegang {$pilihan->nama_lengkap}.");
+                }
+            },
+        ]];
+    }
+
+    /** Nama pemegang peran yang hanya boleh satu akun (Ketua DWP), null bila masih kosong. */
+    private function pemegangTunggal(?string $peran, ?int $kecualiId = null): ?string
+    {
+        if (! in_array($peran, config('dwp.peran_satu_akun', []), true)) {
+            return null;
+        }
+
+        return DB::table('pengguna')
+            ->join('peran', 'pengguna.id_peran', '=', 'peran.id_peran')
+            ->whereNull('pengguna.dihapus_pada')
+            ->where('peran.nama_peran', $peran)
+            ->when($kecualiId, fn ($q) => $q->where('pengguna.id_pengguna', '!=', $kecualiId))
+            ->value('pengguna.nama_lengkap');
+    }
+
+    private function aturanSatuAkun(?int $kecualiId = null): \Closure
+    {
+        return function ($attribute, $value, $fail) use ($kecualiId) {
+            $pemegang = $this->pemegangTunggal($value, $kecualiId);
+
+            if ($pemegang !== null) {
+                $fail("Peran {$value} sudah dipegang {$pemegang}.");
+            }
+        };
+    }
+
+    private function peranTerisi(?int $kecualiId = null): array
+    {
+        return array_values(array_filter(
+            config('dwp.peran_satu_akun', []),
+            fn ($p) => $this->pemegangTunggal($p, $kecualiId) !== null
+        ));
+    }
+
+    private function pesanJabatan(): array
+    {
+        $penuh = JabatanDwp::wakil()->every(fn ($j) => $j->id_pengguna !== null);
+
+        return [
+            'jabatan.required' => $penuh ? 'Semua jabatan Wakil Ketua sudah terisi.' : 'Jabatan DWP wajib dipilih',
+            'jabatan.integer'  => 'Jabatan DWP tidak valid.',
+        ];
+    }
+
     /** Daftar nama bidang suatu akun (pivot dulu, kalau kosong pakai kolom id_bidang). */
     private function bidangAkun(int $idPengguna, ?int $idBidang): array
     {
@@ -264,6 +334,8 @@ class AkunController extends Controller
 
         return view('admin.akun.create', [
             'daftarPeran' => config('dwp.peran_dipilih'),
+            'peranTerisi' => $this->peranTerisi(),
+            'wakil'       => JabatanDwp::wakil(),
             'petaBidang'  => $peta,
             'penuh'       => $this->slotPenuh(),
             'tanpaBidang' => config('dwp.peran_tanpa_bidang'),
@@ -283,9 +355,10 @@ class AkunController extends Controller
                 'regex:' . self::POLA_USERNAME,
                 Rule::unique('pengguna', 'nama_pengguna'),
             ],
-            'peran'    => ['required', Rule::in(config('dwp.peran_dipilih'))],
+            'peran'    => ['bail', 'required', Rule::in(config('dwp.peran_dipilih')), $this->aturanSatuAkun()],
             'password' => ['required', 'string', 'min:8', 'max:100', new KataSandiKuat()],
             ...$this->aturanBidang($request->input('peran')),
+            ...$this->aturanJabatan($request->input('peran')),
         ], [
             'nama.required'     => 'Nama lengkap wajib diisi',
             'nama.regex'        => 'Nama hanya boleh berisi huruf, spasi, titik, koma, apostrof, dan tanda hubung',
@@ -297,10 +370,10 @@ class AkunController extends Controller
             'peran.in'          => 'Peran tidak valid',
             'password.required' => 'Kata sandi awal wajib diisi',
             'password.min'      => 'Kata sandi awal minimal 8 karakter',
-        ] + $this->pesanBidang());
+        ] + $this->pesanBidang() + $this->pesanJabatan());
 
         $idBaru = DB::transaction(function () use ($request) {
-            $idPeran = DB::table('peran')->where('nama_peran', $request->peran)->value('id_peran');
+            $idPeran = Peran::firstOrCreate(['nama_peran' => $request->peran])->id_peran;
 
             $idBaru = DB::table('pengguna')->insertGetId([
                 'nama_lengkap'           => $request->nama,
@@ -317,6 +390,8 @@ class AkunController extends Controller
             $idBidang = $this->simpanBidang($idBaru, $request->peran, $request->input('bidang', []));
 
             DB::table('pengguna')->where('id_pengguna', $idBaru)->update(['id_bidang' => $idBidang]);
+
+            JabatanDwp::tetapkan($idBaru, $request->peran, $request->integer('jabatan') ?: null);
 
             return $idBaru;
         });
@@ -352,7 +427,14 @@ class AkunController extends Controller
 
         return view('admin.akun.edit', [
             'akun'           => $akun,
-            'daftarBidang'   => BidangSesuaiPeran::bidangBoleh($akun->nama_peran),
+            'daftarBidang'   => BidangSesuaiPeran::tanpaBidang($akun->nama_peran)
+                ? [] : BidangSesuaiPeran::bidangBoleh($akun->nama_peran),
+            'bidangPenuh'    => array_values(array_filter(
+                BidangSesuaiPeran::bidangBoleh($akun->nama_peran),
+                fn ($b) => BidangSesuaiPeran::slotTerisi($akun->nama_peran, $b, (int) $akun->id_pengguna)
+            )),
+            'wakil'          => JabatanDwp::wakil(),
+            'jabatanSaya'    => JabatanDwp::milik((int) $akun->id_pengguna)?->id_jabatan,
             'bidangTerpilih' => $this->bidangAkun((int) $akun->id_pengguna, $akun->id_bidang),
             'multi'          => BidangSesuaiPeran::multiBidang($akun->nama_peran),
         ]);
@@ -380,6 +462,7 @@ class AkunController extends Controller
                 Rule::unique('pengguna', 'nama_pengguna')->ignore($id, 'id_pengguna'),
             ],
             ...$this->aturanBidang($akun->nama_peran, (int) $akun->id_pengguna),
+            ...$this->aturanJabatan($akun->nama_peran, (int) $akun->id_pengguna),
         ], [
             'nama.required'     => 'Nama lengkap wajib diisi',
             'nama.regex'        => 'Nama hanya boleh berisi huruf, spasi, titik, koma, apostrof, dan tanda hubung',
@@ -387,7 +470,7 @@ class AkunController extends Controller
             'username.min'      => 'Nama pengguna minimal 3 karakter',
             'username.regex'    => 'Nama pengguna hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung',
             'username.unique'   => 'Nama pengguna sudah digunakan',
-        ] + $this->pesanBidang());
+        ] + $this->pesanBidang() + $this->pesanJabatan());
 
         DB::transaction(function () use ($request, $akun, $id) {
             $idBidang = $this->simpanBidang((int) $id, $akun->nama_peran, $request->input('bidang', []));
@@ -398,6 +481,8 @@ class AkunController extends Controller
                 'id_bidang'     => $idBidang,
                 'updated_at'    => now(),
             ]);
+
+            JabatanDwp::tetapkan((int) $id, $akun->nama_peran, $request->integer('jabatan') ?: null);
         });
 
         return redirect()->route('admin.akun.index')
@@ -476,7 +561,7 @@ class AkunController extends Controller
 
         $request->validate([
             'id_tujuan'   => ['required', 'integer'],
-            'peran_turun' => ['required', Rule::in($peranTurunBoleh)],
+            'peran_turun' => ['bail', 'required', Rule::in($peranTurunBoleh), $this->aturanSatuAkun($idTujuan)],
             // kecualiId = akun tujuan: dia akan jadi Admin, jadi slot lamanya kosong
             ...$this->aturanBidang($request->input('peran_turun'), $idTujuan),
         ], [
@@ -487,7 +572,7 @@ class AkunController extends Controller
 
         $namaPeranTurun = $request->peran_turun;
         $idAdmin        = DB::table('peran')->where('nama_peran', 'Admin')->value('id_peran');
-        $idPeranTurun   = DB::table('peran')->where('nama_peran', $namaPeranTurun)->value('id_peran');
+        $idPeranTurun   = Peran::firstOrCreate(['nama_peran' => $namaPeranTurun])->id_peran;
 
         try {
             DB::transaction(function () use ($idAsal, $idTujuan, $idAdmin, $idPeranTurun, $namaPeranTurun, $request) {
@@ -530,6 +615,9 @@ class AkunController extends Controller
                     'id_bidang'  => $bidangTurun,
                     'updated_at' => now(),
                 ]);
+
+                JabatanDwp::tetapkan($idTujuan, 'Admin');
+                JabatanDwp::tetapkan($idAsal, $namaPeranTurun);
             });
         } catch (\DomainException $e) {
             return back()->with('galat', $e->getMessage())->withInput();
@@ -565,8 +653,10 @@ class AkunController extends Controller
         abort_if(!$akun, 404);
 
         $daftarPeran = config('dwp.peran_ubah');
+        $peranTerisi = $this->peranTerisi((int) $akun->id_pengguna);
+        $wakil       = JabatanDwp::wakil();
 
-        return view('admin.akun.peran', compact('akun', 'daftarPeran'));
+        return view('admin.akun.peran', compact('akun', 'daftarPeran', 'peranTerisi', 'wakil'));
     }
 
     public function updatePeran(Request $request, $id)
@@ -589,11 +679,12 @@ class AkunController extends Controller
         abort_if(!$akun, 404);
 
         $request->validate([
-            'peran' => ['required', Rule::in(config('dwp.peran_ubah'))],
+            'peran' => ['bail', 'required', Rule::in(config('dwp.peran_ubah')), $this->aturanSatuAkun((int) $akun->id_pengguna)],
+            ...$this->aturanJabatan($request->input('peran'), (int) $akun->id_pengguna),
         ], [
             'peran.required' => 'Peran wajib dipilih',
             'peran.in'       => 'Peran tidak valid',
-        ]);
+        ] + $this->pesanJabatan());
 
         $namaPeranBaru = $request->peran;
 
@@ -633,9 +724,10 @@ class AkunController extends Controller
             }
         }
 
-        $idPeranBaru = DB::table('peran')->where('nama_peran', $namaPeranBaru)->value('id_peran');
+        $idPeranBaru = Peran::firstOrCreate(['nama_peran' => $namaPeranBaru])->id_peran;
+        $idJabatan = $request->integer('jabatan') ?: null;
 
-        DB::transaction(function () use ($id, $idPeranBaru, $namaPeranBaru, $bidangBaru) {
+        DB::transaction(function () use ($id, $idPeranBaru, $namaPeranBaru, $bidangBaru, $idJabatan) {
             $idBidang = $this->simpanBidang((int) $id, $namaPeranBaru, $bidangBaru);
 
             DB::table('pengguna')->where('id_pengguna', $id)->update([
@@ -643,6 +735,8 @@ class AkunController extends Controller
                 'id_bidang'  => $idBidang,
                 'updated_at' => now(),
             ]);
+
+            JabatanDwp::tetapkan((int) $id, $namaPeranBaru, $idJabatan);
         });
 
         LogKeamanan::catat('perubahan_peran', 'berhasil', $request, (int) Auth::id(), [
@@ -678,6 +772,8 @@ class AkunController extends Controller
             'dihapus_pada' => now(),
             'updated_at'   => now(),
         ]);
+
+        JabatanDwp::tetapkan((int) $id, null);
 
         LogKeamanan::catat('hapus_akun', 'berhasil', null, (int) Auth::id(), [
             'akun' => LogKeamanan::idAnonim((int) $akun->id_pengguna),

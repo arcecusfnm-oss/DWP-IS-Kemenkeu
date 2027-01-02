@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
 * T-42 (B-020): daftar lengkap anggota seluruh bidang, dengan filter bidang.
@@ -148,6 +149,13 @@ class AnggotaController extends Controller
             $akun = DB::table('pengguna')
                 ->where('id_pengguna', $data['id_pengguna'])
                 ->first(['nama_lengkap', 'id_bidang']);
+
+            // Akun harus termasuk pilihan di formulir (aktif dan bukan Penasihat).
+            if (! $this->akunTersedia()->where('pengguna.id_pengguna', $data['id_pengguna'])->exists()) {
+                throw ValidationException::withMessages([
+                    'id_pengguna' => 'Akun ini tidak bisa dijadikan anggota. Pilih akun yang aktif dan bukan Penasihat.',
+                ]);
+            }
 
             $data['nama']      = $akun->nama_lengkap;
             $data['id_bidang'] = $akun->id_bidang;
@@ -632,6 +640,9 @@ class AnggotaController extends Controller
             ->leftJoin('anggota', 'anggota.id_pengguna', '=', 'pengguna.id_pengguna')
             ->whereNull('anggota.id_anggota')
             ->whereNull('pengguna.dihapus_pada')
+            ->where('pengguna.status', 'aktif')
+            // Penasihat bukan anggota; namanya di struktur diambil langsung dari akun.
+            ->where('peran.nama_peran', '!=', 'Penasihat')
             ->select(
                 'pengguna.id_pengguna',
                 'pengguna.nama_pengguna as username',

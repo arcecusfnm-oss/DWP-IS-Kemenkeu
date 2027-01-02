@@ -23,9 +23,9 @@ class SeedDataTest extends TestCase
         
     }
 
-    public function test_ada_enam_peran_dan_lima_bidang(): void
+    public function test_ada_tujuh_peran_dan_lima_bidang(): void
     {
-        $this->assertSame(6, Peran::count());
+        $this->assertSame(7, Peran::count());
         $this->assertSame(5, Bidang::count());
         
     }

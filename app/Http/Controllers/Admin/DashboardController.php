@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
+use App\Support\JabatanDwp;
 
 class DashboardController extends Controller
 {
@@ -24,22 +25,12 @@ class DashboardController extends Controller
 
         $totalSuratMasuk = DB::table('surat_masuk')->count();
 
-        // Ketua DWP: query sama dengan StrukturOrganisasiController.
-        // leftJoin supaya slot kosong tetap muncul dengan nama null.
-        $ketua = DB::table('jabatan_dwp as j')
-            ->leftJoin('anggota as a', function ($join) {
-                $join->on('a.id_anggota', '=', 'j.id_anggota')
-                    ->whereNull('a.dihapus_pada')
-                    ->where('a.status', 'aktif');
-            })
-            ->where('j.jenis', 'ketua')
-            ->orderBy('j.urutan')
-            ->orderBy('j.id_jabatan')
-            ->first(['j.nama_jabatan', 'a.nama_lengkap']);
+        // Ketua DWP: sumbernya sama dengan bagan struktur (akun pemegang jabatan).
+        $ketua = JabatanDwp::daftar()->firstWhere('jenis', 'ketua');
 
         $ketuaDwp = [
             'jabatan' => $ketua->nama_jabatan ?? 'Ketua DWP',
-            'nama'    => $ketua->nama_lengkap ?? null,
+            'nama'    => $ketua && $ketua->status === 'aktif' ? $ketua->nama_lengkap : null,
         ];
 
         return view('admin.dashboard', compact(

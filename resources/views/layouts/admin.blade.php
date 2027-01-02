@@ -30,7 +30,7 @@
     if ($adminUnit === 'Penasihat') {
         $menu = config('menu.admin_penasihat');
         $profilUrl = '#';
-    } elseif ($adminUnit === 'Penanggung Jawab') {
+    } elseif (in_array($adminUnit, ['Penanggung Jawab', 'Ketua DWP'], true)) {
         $menu = config('menu.penanggung_jawab');
         $profilUrl = '#';
     } elseif ($adminUnit === 'Admin') {
