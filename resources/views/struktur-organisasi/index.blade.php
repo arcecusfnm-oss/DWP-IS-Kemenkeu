@@ -68,11 +68,6 @@
     // Ubah di sini kalau masa bakti berganti.
     const MASA_BAKTI = '2026-2027';
 
-    // Opsional: paksa bidang ke Wakil Ketua tertentu (indeks mulai 0).
-    // Contoh: { pendidikan: 1, 'sosial budaya': 2, ekonomi: 3 }
-    // Kalau kosong, bidang dibagi ke Wakil Ketua II dst. berdasarkan urutan.
-    const PETA_WAKIL = {};
-
     const IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4 0-8 2-8 5v2h16v-2c0-3-4-5-8-5z"/></svg>';
 
     const statusEl = document.getElementById('struktur-status');
@@ -256,15 +251,22 @@
         return box;
     }
 
+    // Ketua dan wakil bidang sudah punya kartu sendiri, jadi tidak diulang di daftar anggota.
+    function namaAnggota(daftar) {
+        return (daftar || [])
+            .filter(item => !['Ketua Bidang', 'Wakil Ketua Bidang'].includes(item.jabatan))
+            .map(item => item.nama);
+    }
+
     function kelompokTetap(nama, sumber) {
         const s = sumber || {};
         return {
             nama,
             punyaKetua: 'ketua' in s,
             ketua: s.ketua?.nama || null,
-            wakilBidang: [],
-            anggota: (s.anggota || []).map(a => (typeof a === 'string' ? a : a?.nama)),
-            total: (s.anggota || []).length
+            wakilBidang: (s.wakil_ketua || []).map(item => item.nama),
+            anggota: namaAnggota(s.anggota),
+            total: s.jumlah_anggota ?? 0
         };
     }
 
@@ -312,26 +314,41 @@
                 : [{ jabatan: 'Wakil Ketua', nama: null }];
             const target = wakilList.map(() => []);
 
-            target[0].push(kelompokTetap('Bendahara', data.bendahara), kelompokTetap('Sekretariat', data.sekretariat));
+            // Bidang yang dipegang akun Wakil Ketua ditaruh di bawahnya (-1: belum ada yang memegang).
+            const pilihanWakil = idWakil => wakilList.findIndex(w => idWakil && Number(w.id) === Number(idWakil));
+            const tetap = [['Bendahara', data.bendahara], ['Sekretariat', data.sekretariat]];
+            const daftarBidang = data.bidang || [];
 
-            (data.bidang || []).forEach((b, i) => {
-                const nm = (b.nama || '').toLowerCase();
-                const kunci = Object.keys(PETA_WAKIL).find(k => nm.includes(k.toLowerCase()));
-                let idx = kunci !== undefined
-                    ? PETA_WAKIL[kunci]
-                    : (wakilList.length > 1 ? 1 + (i % (wakilList.length - 1)) : 0);
-                idx = Math.min(Math.max(idx, 0), wakilList.length - 1);
+            // Bidang tanpa pemegang diutamakan ke Wakil Ketua yang belum memegang bidang apa pun.
+            const sudahPegang = new Set(
+                [...tetap.map(t => t[1]?.id_wakil), ...daftarBidang.map(b => b.id_wakil)].map(pilihanWakil)
+            );
+            const semuaIndeks = wakilList.map((w, i) => i);
 
-                const anggota = (b.anggota || [])
-                    .filter(item => !['Ketua Bidang', 'Wakil Ketua Bidang'].includes(item.jabatan))
-                    .map(item => item.nama);
+            // Bendahara dan Sekretariat bawaannya di wakil pertama; kalau dia pegang bidang lain, geser.
+            const bawaan = sudahPegang.has(0) ? (semuaIndeks.find(i => !sudahPegang.has(i)) ?? 0) : 0;
+
+            tetap.forEach(([nama, sumber]) => {
+                const dipilih = pilihanWakil(sumber?.id_wakil);
+                if (dipilih < 0) sudahPegang.add(bawaan);
+                target[dipilih >= 0 ? dipilih : bawaan].push(kelompokTetap(nama, sumber));
+            });
+
+            const lanjutan = semuaIndeks.length > 1 ? semuaIndeks.slice(1) : semuaIndeks;
+            const kosong = lanjutan.filter(i => !sudahPegang.has(i));
+            const giliran = kosong.length ? kosong : lanjutan;
+            let urutan = 0;
+
+            daftarBidang.forEach(b => {
+                const dipilih = pilihanWakil(b.id_wakil);
+                const idx = dipilih >= 0 ? dipilih : giliran[urutan++ % giliran.length];
 
                 target[idx].push({
                     nama: b.nama || 'Bidang',
                     punyaKetua: true,
                     ketua: b.ketua?.nama || null,
                     wakilBidang: (b.wakil_ketua || []).map(item => item.nama),
-                    anggota,
+                    anggota: namaAnggota(b.anggota),
                     total: b.jumlah_anggota ?? 0
                 });
             });

@@ -27,6 +27,7 @@ class ImporAnggotaService
 
     /**
      * Membaca file, memvalidasi setiap baris, lalu menyimpan baris valid.
+     * Anggota yang belum punya akun sekaligus dibuatkan akun login.
      */
     public function impor(UploadedFile $file, int $adminId): array
     {
@@ -65,7 +66,13 @@ class ImporAnggotaService
             'gagal' => 0,
             'baris_gagal' => [],
             'baris_dilengkapi' => [],
+            'akun_dibuat' => [],
+            'akun_disambungkan' => [],
+            'tanpa_akun' => [],
+            'penasihat' => [],
         ];
+
+        $akun = app(AkunAnggotaService::class);
 
         foreach (array_slice($baris, 1) as $indeks => $nilaiBaris) {
             $nomorBaris = $nilaiBaris['__nomor_baris'] ?? ($indeks + 2);
@@ -98,6 +105,13 @@ class ImporAnggotaService
             }
 
             $hasil['total']++;
+
+            // Penasihat bukan anggota: barisnya tidak disimpan, cukup dibuatkan akun Penasihat.
+            if (trim($data['posisi']) === 'Penasihat/Wakil Penasihat' && $nama !== '') {
+                $hasil['penasihat'][] = $nama;
+
+                continue;
+            }
 
             $namaUnit = trim($data['unit_kerja']);
             $posisi = trim($data['posisi']);
@@ -231,7 +245,7 @@ class ImporAnggotaService
                     }
 
                     if ($calonAnggota->isEmpty()) {
-                        DB::table('anggota')->insert(array_merge($dataAnggota, [
+                        $idBaru = DB::table('anggota')->insertGetId(array_merge($dataAnggota, [
                             'id_pengguna' => null,
                             'nama_lengkap' => $nama,
                             'id_bidang' => $recordBidang->id_bidang,
@@ -239,11 +253,12 @@ class ImporAnggotaService
                             'dibuat_oleh' => $adminId,
                             'created_at' => now(),
                             'updated_at' => now(),
-                        ]));
+                        ]), 'id_anggota');
 
                         return [
                             'status' => 'berhasil',
                             'kolom' => [],
+                            'id_anggota' => $idBaru,
                         ];
                     }
 
@@ -289,6 +304,7 @@ class ImporAnggotaService
                         return [
                             'status' => 'tidak_berubah',
                             'kolom' => [],
+                            'id_anggota' => $anggotaLama->id_anggota,
                         ];
                     }
 
@@ -301,6 +317,7 @@ class ImporAnggotaService
                     return [
                         'status' => 'dilengkapi',
                         'kolom' => $kolomTerisi,
+                        'id_anggota' => $anggotaLama->id_anggota,
                     ];
                 });
 
@@ -336,10 +353,43 @@ class ImporAnggotaService
                     'nama' => $nama,
                     'alasan' => ['Gagal menyimpan data ke database.'],
                 ];
+
+                continue;
+            }
+
+            // Dipisah dari penyimpanan data: kalau akun gagal dibuat, data anggota tetap tersimpan.
+            if (isset($statusImpor['id_anggota'])) {
+                $this->catatAkun($hasil, $akun, $statusImpor['id_anggota'], $nama);
             }
         }
 
         return $hasil;
+    }
+
+    private function catatAkun(array &$hasil, AkunAnggotaService $akun, int $idAnggota, string $nama): void
+    {
+        try {
+            $status = $akun->proses($idAnggota);
+        } catch (\Throwable $e) {
+            $status = ['status' => 'tanpa_akun', 'alasan' => 'Akun gagal dibuat. Unggah ulang berkas ini.'];
+        }
+
+        match ($status['status']) {
+            'dibuat' => $hasil['akun_dibuat'][] = [
+                'nama' => $nama,
+                'username' => $status['username'],
+                'id_pengguna' => $status['id_pengguna'],
+            ],
+            'disambungkan' => $hasil['akun_disambungkan'][] = [
+                'nama' => $nama,
+                'username' => $status['username'],
+            ],
+            'tanpa_akun' => $hasil['tanpa_akun'][] = [
+                'nama' => $nama,
+                'alasan' => $status['alasan'],
+            ],
+            default => null,
+        };
     }
 
     private function normalisasiNama(string $nama): string

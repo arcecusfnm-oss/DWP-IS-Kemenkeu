@@ -86,7 +86,9 @@
                         <select id="peran" name="peran">
                             <option value="">Pilih Peran</option>
                             @foreach ($daftarPeran as $p)
-                                <option value="{{ $p }}" @selected(old('peran') === $p)>{{ $p }}</option>
+                                <option value="{{ $p }}" @selected(old('peran') === $p) @disabled(in_array($p, $peranTerisi, true))>
+                                    {{ $p }}{{ in_array($p, $peranTerisi, true) ? ' (sudah terisi)' : '' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -104,6 +106,12 @@
                     @endif
                 </div>
             </div>
+
+            @include('admin.akun.partials.jabatan-dwp', [
+                'terpilih' => null,
+                'idAkun' => null,
+                'tampil' => old('peran') === 'Penanggung Jawab',
+            ])
 
             {{-- Kata sandi awal --}}
             <div class="akun-field {{ isset($err['password']) ? 'has-error' : '' }}">
@@ -258,7 +266,10 @@
         daftar.appendChild(baris(peta[p] || [], penuh[p] || [], '', true));
     });
 
-    peran.addEventListener('change', function () { render(false); });
+    peran.addEventListener('change', function () {
+        render(false);
+        document.getElementById('bidangJabatan').hidden = peran.value !== 'Penanggung Jawab';
+    });
     render(true);
 })();
 </script>

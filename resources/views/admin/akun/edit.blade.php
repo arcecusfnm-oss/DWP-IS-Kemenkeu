@@ -94,7 +94,9 @@
                                     <select name="bidang[]">
                                         <option value="">Pilih Bidang</option>
                                         @foreach ($daftarBidang as $b)
-                                            <option value="{{ $b }}" @selected($pilih === $b)>{{ $b }}</option>
+                                            <option value="{{ $b }}" @selected($pilih === $b) @disabled(in_array($b, $bidangPenuh, true))>
+                                                {{ $b }}{{ in_array($b, $bidangPenuh, true) ? ' (sudah terisi)' : '' }}
+                                            </option>
                                         @endforeach
                                     </select>
                                     @if ($multi && $i > 0)
@@ -122,6 +124,14 @@
                     </div>
                 @endif
             </div>
+
+            @if ($akun->nama_peran === 'Penanggung Jawab')
+                @include('admin.akun.partials.jabatan-dwp', [
+                    'terpilih' => $jabatanSaya,
+                    'idAkun' => $akun->id_pengguna,
+                    'tampil' => true,
+                ])
+            @endif
 
             <div class="akun-form-aksi">
                 <a href="{{ route('admin.akun.index') }}" class="akun-btn-batal">← Batal</a>

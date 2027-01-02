@@ -199,6 +199,7 @@ class MenuPerPeranTest extends TestCase
             'anggota bidang' => ['Anggota Bidang'],
             'bendahara' => ['Bendahara'],
             'penasihat' => ['Penasihat'],
+            'ketua dwp' => ['Ketua DWP'],
         ];
     }
 

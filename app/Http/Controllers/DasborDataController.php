@@ -23,6 +23,7 @@ class DasborDataController extends Controller
         'Anggota Bidang' => 'bidang',
         'Bendahara' => 'bendahara',
         'Penasihat' => 'penasihat',
+        'Ketua DWP' => 'penanggung_jawab',
     ];
 
     private const BATAS = 5;

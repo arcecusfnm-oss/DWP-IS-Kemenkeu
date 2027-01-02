@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\ImporAnggotaService;
+use App\Support\LogKeamanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -68,8 +69,17 @@ class ImporAnggotaController extends Controller
                 ->withInput();
         }
 
+        // Setiap akun baru butuh hash kata sandi, jadi berkas besar bisa lebih lama dari 30 detik.
+        set_time_limit(300);
+
         try {
             $hasil = $service->impor($file, (int) Auth::id());
+
+            foreach ($hasil['akun_dibuat'] as $akun) {
+                LogKeamanan::catat('buat_akun', 'berhasil', $request, (int) Auth::id(), [
+                    'akun' => LogKeamanan::idAnonim((int) $akun['id_pengguna']),
+                ]);
+            }
 
             Log::info('Impor anggota berhasil diproses.', [
                 'waktu' => now()->toIso8601String(),
@@ -78,6 +88,7 @@ class ImporAnggotaController extends Controller
                 'jumlah_total' => $hasil['total'] ?? 0,
                 'jumlah_berhasil' => $hasil['berhasil'] ?? 0,
                 'jumlah_gagal' => $hasil['gagal'] ?? 0,
+                'jumlah_akun_dibuat' => count($hasil['akun_dibuat']),
             ]);
 
             return redirect()

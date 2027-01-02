@@ -97,7 +97,7 @@
                 </div>
                 <p class="akun-error" id="err-id_pengguna" role="alert" @if (! $errors->has('id_pengguna')) hidden @endif><x-icon name="x-circle" :size="14" /> <span>{{ $errors->first('id_pengguna') }}</span></p>
                 @if ($akunTersedia->isEmpty())
-                    <p class="akun-hint">Semua akun sudah terhubung dengan anggota. Buat akun baru di menu Kelola Akun.</p>
+                    <p class="akun-hint">Tidak ada akun yang bisa dipilih. Akun harus aktif, bukan Penasihat, dan belum terhubung dengan anggota. Buat akun baru di menu Kelola Akun.</p>
                 @endif
             </div>
 

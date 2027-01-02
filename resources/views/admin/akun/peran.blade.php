@@ -74,7 +74,9 @@
                     <select id="peran" name="peran">
                         <option value="">Pilih Peran</option>
                         @foreach ($daftarPeran as $p)
-                            <option value="{{ $p }}" @selected(old('peran', $akun->nama_peran) === $p)>{{ $p }}</option>
+                            <option value="{{ $p }}" @selected(old('peran', $akun->nama_peran) === $p) @disabled(in_array($p, $peranTerisi, true))>
+                                {{ $p }}{{ in_array($p, $peranTerisi, true) ? ' (sudah terisi)' : '' }}
+                            </option>
                         @endforeach
                     </select>
                 </div>
@@ -82,6 +84,12 @@
                     <p class="akun-error"><x-icon name="x-circle" :size="14" /> {{ $err['peran'] }}</p>
                 @endisset
             </div>
+
+            @include('admin.akun.partials.jabatan-dwp', [
+                'terpilih' => null,
+                'idAkun' => $akun->id_pengguna,
+                'tampil' => old('peran') === 'Penanggung Jawab',
+            ])
 
             <div class="akun-form-aksi">
                 <a href="{{ route('admin.akun.index') }}" class="akun-btn-batal">← Batal</a>
@@ -93,4 +101,9 @@
         </form>
     </div>
 </div>
+<script>
+    document.getElementById('peran').addEventListener('change', function () {
+        document.getElementById('bidangJabatan').hidden = this.value !== 'Penanggung Jawab';
+    });
+</script>
 @endsection
