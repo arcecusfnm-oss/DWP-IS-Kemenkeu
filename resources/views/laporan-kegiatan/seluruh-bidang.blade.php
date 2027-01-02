@@ -37,8 +37,9 @@
                 <label for="lkFilterBidang">Bidang</label>
                 <select id="lkFilterBidang" class="lk-filter-select">
                     <option value="">Semua Bidang</option>
+                    @php $bidangAwal = \App\Support\PeranPemantau::bidangWakil(auth()->user())?->id_bidang; @endphp
                     @foreach ($daftarBidang as $b)
-                        <option value="{{ $b->id_bidang }}">{{ $b->nama_bidang }}</option>
+                        <option value="{{ $b->id_bidang }}" @selected($bidangAwal == $b->id_bidang)>{{ $b->nama_bidang }}</option>
                     @endforeach
                 </select>
             </div>

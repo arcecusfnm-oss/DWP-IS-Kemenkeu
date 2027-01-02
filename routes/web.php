@@ -394,6 +394,20 @@ Route::get('/permintaan-dana/{idPermintaan}/riwayat', [StatusPermintaanDanaContr
     ->middleware(['auth', 'role:Anggota Bidang,Pimpinan Bidang', NoCache::class])
     ->name('permintaan-dana.riwayat');
     
+// Riwayat persetujuan program kerja dan tanggapan Ketua Bidang
+Route::middleware(['auth', NoCache::class])
+    ->prefix('program-kerja')
+    ->name('program-kerja.')
+    ->group(function () {
+        Route::get('/{id}/persetujuan', [\App\Http\Controllers\PersetujuanProgramKerjaController::class, 'show'])
+            ->whereNumber('id')
+            ->name('persetujuan');
+        Route::post('/{id}/tanggapan', [\App\Http\Controllers\PersetujuanProgramKerjaController::class, 'tanggapan'])
+            ->middleware('role:Pimpinan Bidang')
+            ->whereNumber('id')
+            ->name('tanggapan');
+    });
+
 // Program Kerja: tambah, ubah, dan hapus (Pimpinan Bidang dan Anggota Bidang) - T-81, T-82, T-103, T-104, T-085
 Route::middleware(['auth', PeranProgramKerja::middleware(PeranProgramKerja::KELOLA_PROGRAM), NoCache::class])
     ->prefix('program-kerja')
@@ -515,6 +529,9 @@ Route::middleware(['auth', 'role:Admin', NoCache::class])
         Route::match(['post', 'put', 'patch'], '/{id}/revisi', [RevisiProgramKerjaController::class, 'revisi'])
             ->whereNumber('id')
             ->name('revisi');
+        Route::post('/{id}/tolak', [\App\Http\Controllers\Admin\TolakProgramKerjaController::class, 'tolak'])
+            ->whereNumber('id')
+            ->name('tolak');
     });
 
 // Penasihat: /penasihat/program-kerja

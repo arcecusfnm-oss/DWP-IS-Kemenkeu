@@ -207,7 +207,10 @@ class BuktiTransaksiAksesTest extends TestCase
 
         $this->get($url)->assertOk();
 
-        foreach (['Admin', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang'] as $peran) {
+        // Wakil Ketua ikut hak baca Penasihat.
+        $this->actingAs($this->buatPengguna('Penanggung Jawab'))->get($url)->assertOk();
+
+        foreach (['Admin', 'Pimpinan Bidang', 'Anggota Bidang'] as $peran) {
             $this->actingAs($this->buatPengguna($peran))->get($url)->assertForbidden();
         }
 

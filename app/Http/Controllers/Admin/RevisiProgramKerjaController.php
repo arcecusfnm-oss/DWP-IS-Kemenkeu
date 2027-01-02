@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PersetujuanProker;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -71,16 +72,22 @@ class RevisiProgramKerjaController extends Controller
         $catatan = trim($data['catatan_revisi']);
 
         try {
-            DB::table('program_kerja')
-                ->where('id_program_kerja', $id)
-                ->whereNull('dihapus_pada')
-                ->update([
-                    'status'              => 'Perlu Revisi',
-                    'catatan_revisi'      => $catatan,
-                    'tanggal_persetujuan' => null,
-                    'disetujui_oleh'      => null,
-                    'updated_at'          => now(),
-                ]);
+            DB::transaction(function () use ($id, $catatan) {
+                DB::table('program_kerja')
+                    ->where('id_program_kerja', $id)
+                    ->whereNull('dihapus_pada')
+                    ->update([
+                        'status'              => 'Perlu Revisi',
+                        'catatan_revisi'      => $catatan,
+                        'tanggal_persetujuan' => null,
+                        'disetujui_oleh'      => null,
+                        'updated_at'          => now(),
+                    ]);
+
+                $tahap = PersetujuanProker::tahapBerikut(PersetujuanProker::jumlah($id));
+                PersetujuanProker::catat($id, 'revisi', $tahap, $catatan, (int) Auth::id());
+                PersetujuanProker::ulang($id);
+            });
         } catch (QueryException $e) {
             Log::error('Gagal menyimpan catatan revisi program kerja', [
                 'pelaku_id'        => Auth::id(),

@@ -103,6 +103,7 @@ class KegiatanController extends Controller
         try {
             $daftarProgram = DB::table('program_kerja')
                 ->where('id_bidang', $idBidang)
+                ->where('status', '!=', 'Ditolak')
                 ->orderByDesc('tanggal_mulai')
                 ->orderByDesc('id_program_kerja')
                 ->get(['id_program_kerja', 'nama_program', 'tanggal_mulai', 'tanggal_selesai', 'anggaran']);
@@ -162,7 +163,7 @@ class KegiatanController extends Controller
         try {
             $program = DB::table('program_kerja')
                 ->where('id_program_kerja', $id)
-                ->first(['id_program_kerja', 'id_bidang', 'nama_program', 'tanggal_mulai', 'tanggal_selesai', 'anggaran']);
+                ->first(['id_program_kerja', 'id_bidang', 'nama_program', 'tanggal_mulai', 'tanggal_selesai', 'anggaran', 'status']);
 
             $namaBidang = DB::table('bidang')
                 ->where('id_bidang', $idBidang)
@@ -192,6 +193,10 @@ class KegiatanController extends Controller
             abort(403, 'Anda tidak memiliki hak akses.');
         }
 
+        if ($program->status === 'Ditolak') {
+            abort(403, 'Program kerja yang ditolak tidak dapat ditambah kegiatan.');
+        }
+
         return view('kegiatan.tambah', [
             'program'       => $program,
             'daftarProgram' => collect(),
@@ -213,7 +218,7 @@ class KegiatanController extends Controller
         try {
             $program = DB::table('program_kerja')
                 ->where('id_program_kerja', $id)
-                ->first(['id_program_kerja', 'id_bidang', 'tanggal_mulai', 'tanggal_selesai']);
+                ->first(['id_program_kerja', 'id_bidang', 'tanggal_mulai', 'tanggal_selesai', 'status']);
         } catch (QueryException $e) {
             Log::error('Gagal memuat program kerja untuk kegiatan', [
                 'pengguna_id'  => Auth::id(),
@@ -237,6 +242,10 @@ class KegiatanController extends Controller
             ]);
 
             abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        if ($program->status === 'Ditolak') {
+            return $this->gagal($request, 'Program kerja yang ditolak tidak dapat ditambah kegiatan.', 422);
         }
 
         $mulaiProgram   = substr((string) $program->tanggal_mulai, 0, 10);

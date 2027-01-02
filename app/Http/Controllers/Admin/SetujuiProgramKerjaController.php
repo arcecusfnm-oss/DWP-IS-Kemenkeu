@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\PersetujuanProker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ class SetujuiProgramKerjaController extends Controller
     public function setujui(Request $request, int $id)
     {
         try {
-            $hasil = DB::transaction(function () use ($id) {
+            $hasil = DB::transaction(function () use ($request, $id) {
                 $program = DB::table('program_kerja')
                     ->where('id_program_kerja', $id)
                     ->whereNull('dihapus_pada')
@@ -33,19 +34,34 @@ class SetujuiProgramKerjaController extends Controller
                     ];
                 }
 
+                $tahap = PersetujuanProker::jumlah($id) + 1;
+
+                // Form mengirim tahap yang dilihat Admin, supaya klik ganda tidak mencatat dua tahap.
+                if ($request->filled('tahap') && $request->integer('tahap') !== $tahap) {
+                    return ['status' => 'tahap_berubah', 'status_lama' => $program->status];
+                }
+
                 $tanggalPersetujuan = now();
+                $selesai = $tahap >= count(PersetujuanProker::TAHAP);
+
+                DB::table(PersetujuanProker::TABEL)->insert([
+                    'id_program_kerja' => $id,
+                    'tahap' => $tahap,
+                    'dicatat_oleh' => Auth::id(),
+                    'disetujui_pada' => $tanggalPersetujuan,
+                ]);
 
                 DB::table('program_kerja')
                     ->where('id_program_kerja', $id)
-                    ->update([
+                    ->update(($selesai ? [
                         'status' => 'Disetujui',
                         'tanggal_persetujuan' => $tanggalPersetujuan,
                         'disetujui_oleh' => Auth::id(),
-                        'updated_at' => $tanggalPersetujuan,
-                    ]);
+                    ] : []) + ['updated_at' => $tanggalPersetujuan]);
 
                 return [
-                    'status' => 'berhasil',
+                    'status' => $selesai ? 'berhasil' : 'tahap_tercatat',
+                    'tahap' => $tahap,
                     'id_bidang' => $program->id_bidang,
                     'tanggal_persetujuan' => $tanggalPersetujuan->toDateTimeString(),
                 ];
@@ -91,6 +107,31 @@ class SetujuiProgramKerjaController extends Controller
             return back()->withErrors([
                 'persetujuan' => 'Program kerja ini tidak lagi berstatus Diajukan.',
             ]);
+        }
+
+        if ($hasil['status'] === 'tahap_berubah') {
+            $pesan = 'Tahap persetujuan program ini sudah berubah. Muat ulang halaman lalu periksa lagi.';
+
+            return $request->expectsJson()
+                ? response()->json(['pesan' => $pesan, 'status' => $hasil['status_lama']], 422)
+                : back()->withErrors(['persetujuan' => $pesan]);
+        }
+
+        if ($hasil['status'] === 'tahap_tercatat') {
+            $tahap = $hasil['tahap'];
+            $pesan = ($tahap === 1 ? '' : 'Persetujuan ') . PersetujuanProker::TAHAP[$tahap] . ' dicatat. '
+                . PersetujuanProker::keterangan($tahap) . '.';
+
+            Log::info('Tahap persetujuan program kerja dicatat', [
+                'pelaku_id' => Auth::id(),
+                'id_program_kerja' => $id,
+                'tahap' => $tahap,
+                'dicatat_pada' => now()->toDateTimeString(),
+            ]);
+
+            return $request->expectsJson()
+                ? response()->json(['pesan' => $pesan, 'id_program_kerja' => $id, 'status' => 'Diajukan', 'tahap' => $tahap])
+                : redirect()->route('admin.program-kerja.diajukan')->with('sukses', $pesan);
         }
 
         Log::info('Program kerja berhasil disetujui', [

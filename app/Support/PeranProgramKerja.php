@@ -20,7 +20,7 @@ class PeranProgramKerja
     public const LIHAT_BIDANG_SENDIRI = ['Pimpinan Bidang', 'Anggota Bidang'];
 
     /** Boleh MELIHAT program kerja Sekretariat, hanya baca (AC B-042 dan B-044). */
-    public const LIHAT_SEKRETARIAT_BACA_SAJA = ['Penasihat'];
+    public const LIHAT_SEKRETARIAT_BACA_SAJA = PeranPemantau::PERAN;
 
     /** Role dan bidang yang boleh mengakses Dhawa Fest. */
     public const BOLEH_LIHAT_DHAWA_FEST = ['Pimpinan Bidang', 'Anggota Bidang'];
@@ -60,7 +60,7 @@ class PeranProgramKerja
     {
         $namaPeran = $pengguna?->peran?->nama_peran;
 
-        if (strtolower((string) $namaPeran) === 'penasihat') {
+        if (strtolower((string) $namaPeran) === 'penasihat' || PeranPemantau::adalah($namaPeran)) {
             return 'layouts.penasihat';
         }
 

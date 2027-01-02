@@ -90,7 +90,7 @@
                     <select name="peran" id="fPeran" onchange="this.form.submit()">
                         <option value="">Semua Peran</option>
                         @foreach ($daftarPeran as $p)
-                            <option value="{{ $p }}" @selected($fPeran === $p)>{{ $p }}</option>
+                            <option value="{{ $p }}" @selected($fPeran === $p)>{{ \App\Support\PeranPemantau::label($p) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -192,7 +192,7 @@
                                         </div>
                                     </td>
                                     <td class="akun-username">{{ $a->nama_pengguna }}</td>
-                                    <td><span class="akun-pill">{{ $a->nama_peran }}</span></td>
+                                    <td><span class="akun-pill">{{ \App\Support\PeranPemantau::label($a->nama_peran) }}</span></td>
                                     <td>{{ $a->nama_bidang ?? '—' }}</td>
                                     <td>
                                         <span class="akun-status {{ $a->status === 'aktif' ? 'aktif' : 'nonaktif' }}">
@@ -406,7 +406,7 @@
                         <select id="alihPeran" name="peran_turun">
                             <option value="">Pilih peran</option>
                             @foreach ($peranTurun as $p)
-                                <option value="{{ $p }}" @selected(old('peran_turun') === $p)>{{ $p }}
+                                <option value="{{ $p }}" @selected(old('peran_turun') === $p)>{{ \App\Support\PeranPemantau::label($p) }}
                                 </option>
                             @endforeach
                         </select>

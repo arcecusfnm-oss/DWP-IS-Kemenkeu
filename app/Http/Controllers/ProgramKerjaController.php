@@ -139,6 +139,10 @@ class ProgramKerjaController extends Controller
             abort(403, 'Anda tidak memiliki hak akses.');
         }
 
+        if (($program->status ?? '') === 'Ditolak') {
+            abort(403, 'Program kerja yang ditolak tidak dapat diubah.');
+        }
+
         return view('program-kerja.edit', [
             'program'    => $program,
             'namaBidang' => $namaBidang,
@@ -187,6 +191,10 @@ class ProgramKerjaController extends Controller
             ]);
 
             abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        if (($lama->status ?? '') === 'Ditolak') {
+            return $this->gagal($request, 'Program kerja yang ditolak tidak dapat diubah.', 422);
         }
 
         $data =$request->validate(self::aturan(), self::pesan());
@@ -248,6 +256,11 @@ class ProgramKerjaController extends Controller
                 ->where('id_bidang', $idBidang)
                 ->whereNull('dihapus_pada')
                 ->update($payloadUpdate);
+
+            // Isi program berubah sebelum disetujui: persetujuan diulang dari tahap pertama.
+            if (strcasecmp($statusLama, 'Disetujui') !== 0) {
+                \App\Support\PersetujuanProker::ulang($id);
+            }
         } catch (QueryException $e) {
             Log::error('Gagal mengubah program kerja', [
                 'pengguna_id'      => Auth::id(),
@@ -329,7 +342,7 @@ class ProgramKerjaController extends Controller
                     'tanggal_selesai',
                     'anggaran',
                     'status',
-                    DB::raw("CASE WHEN program_kerja.status = 'Perlu Revisi' THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
+                    DB::raw("CASE WHEN program_kerja.status IN ('Perlu Revisi', 'Ditolak') THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
                 ])
                 ->selectSub(
                     DB::table('kegiatan')
@@ -338,6 +351,7 @@ class ProgramKerjaController extends Controller
                         ->whereNull('kegiatan.dihapus_pada'),
                     'jumlah_kegiatan'
                 )
+                ->selectSub(\App\Support\PersetujuanProker::hitung(), 'tahap_disetujui')
                 ->orderByDesc('tanggal_mulai')
                 ->orderByDesc('id_program_kerja')
                 ->paginate(10)
@@ -359,6 +373,7 @@ class ProgramKerjaController extends Controller
         $tahunAnggaran = now()->year;
         $totalAnggaran = (float) DB::table('program_kerja')
             ->where('id_bidang', $idBidangSaya)
+            ->where('status', '!=', 'Ditolak')
             ->whereNull('dihapus_pada')
             ->whereYear('tanggal_mulai', $tahunAnggaran)
             ->sum('anggaran');
@@ -461,6 +476,8 @@ class ProgramKerjaController extends Controller
      */
     public function seluruhBidang(Request $request)
     {
+        \App\Support\PeranPemantau::isiFilterAwal($request, 'bidang');
+
         $request->validate([
             'bidang' => ['nullable', 'integer', 'exists:bidang,id_bidang'],
             'status' => ['nullable', 'string', 'max:30'],
@@ -492,10 +509,16 @@ class ProgramKerjaController extends Controller
                     'bidang.nama_bidang',
                     'program_kerja.created_at',
                 ])
+                ->selectSub(\App\Support\PersetujuanProker::hitung(), 'tahap_disetujui')
                 ->orderByDesc('program_kerja.tanggal_mulai')
                 ->orderByDesc('program_kerja.id_program_kerja')
                 ->paginate(20)
                 ->withQueryString();
+
+            // 'Semua Bidang' yang dipilih Wakil Ketua harus ikut ke halaman berikutnya.
+            if ($request->has('bidang') && ! $idBidang) {
+                $program->appends(['bidang' => '']);
+            }
 
             $daftarBidang = DB::table('bidang')
                 ->orderBy('nama_bidang')

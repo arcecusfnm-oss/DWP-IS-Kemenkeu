@@ -335,7 +335,8 @@ class AlokasiDanaTest extends TestCase
             'Admin ditolak'            => ['Admin', 403],
             'Pimpinan Bidang ditolak'  => ['Pimpinan Bidang', 403],
             'Anggota Bidang ditolak'   => ['Anggota Bidang', 403],
-            'Penanggung Jawab ditolak' => ['Penanggung Jawab', 403],
+            'Penanggung Jawab boleh membaca' => ['Penanggung Jawab', 200],
+            'Ketua DWP boleh membaca'  => ['Ketua DWP', 200],
         ];
     }
 }

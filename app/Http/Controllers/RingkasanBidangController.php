@@ -75,7 +75,7 @@ class RingkasanBidangController extends Controller
                             ? (int) round($totalBerjalan / $totalProgram * 100)
                             : 0,
                         'total_kegiatan' => $totalKegiatan,
-                        'total_anggaran' => (float) $programTahun()->sum('anggaran'),
+                        'total_anggaran' => (float) $programTahun()->where('status', '!=', 'Ditolak')->sum('anggaran'),
                     ],
                 ],
             ]);

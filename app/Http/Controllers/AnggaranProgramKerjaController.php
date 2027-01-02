@@ -22,7 +22,7 @@ class AnggaranProgramKerjaController extends Controller
 
         return view('keuangan.anggaran.index', [
             'bolehBuat' => $bolehBuat,
-            'adalahPenasihat' => $peran === 'Penasihat',
+            'adalahPenasihat' => \App\Support\PeranPemantau::adalah($peran),
             // Pilihan formulir hanya dikirim kepada yang boleh membuat anggaran.
             'daftarBidang' => $bolehBuat
                 ? DB::table('bidang')->orderBy('nama_bidang')->get(['id_bidang', 'nama_bidang'])
@@ -48,7 +48,7 @@ class AnggaranProgramKerjaController extends Controller
     {
         $user = $request->user();
         $namaPeran = $user?->peran?->nama_peran ?? $user?->role ?? '';
-        $isPengelolaLuas = in_array($namaPeran, ['Bendahara', 'Penasihat'], true);
+        $isPengelolaLuas = $namaPeran === 'Bendahara' || \App\Support\PeranPemantau::adalah($namaPeran);
 
         $query = DB::table('anggaran_program_kerja as apk')
             ->join('bidang as b', 'b.id_bidang', '=', 'apk.id_bidang')

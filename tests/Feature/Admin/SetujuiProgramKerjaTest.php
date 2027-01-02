@@ -50,7 +50,7 @@ class SetujuiProgramKerjaTest extends TestCase
         string $nama,
         string $status = 'Diajukan'
     ): int {
-        return DB::table('program_kerja')->insertGetId([
+        $id = DB::table('program_kerja')->insertGetId([
             'id_bidang' => $idBidang,
             'nama_program' => $nama,
             'tujuan' => 'Tujuan pengujian',
@@ -65,6 +65,20 @@ class SetujuiProgramKerjaTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        // Tiga tahap pertama sudah tercatat, jadi satu persetujuan lagi menyelesaikan.
+        if ($status === 'Diajukan') {
+            foreach ([1, 2, 3] as $tahap) {
+                DB::table('persetujuan_program_kerja')->insert([
+                    'id_program_kerja' => $id,
+                    'tahap' => $tahap,
+                    'dicatat_oleh' => $pembuat,
+                    'disetujui_pada' => now(),
+                ]);
+            }
+        }
+
+        return $id;
     }
 
     // ---------------------------------------------------------------

@@ -28,7 +28,17 @@
         ->value('nama_peran');
 
     // Menu Penasihat dipusatkan di config/menu.php.
-    $menu = config('menu.penasihat');
+    // Ketua DWP dan Wakil Ketua memakai menu yang sama; Persuratan hanya untuk bidang Sekretariat.
+    // Halaman Persuratan sudah memuat SK, jadi menu SK hanya untuk yang tidak punya Persuratan.
+    $bolehSurat = \App\Http\Middleware\AksesPersuratan::boleh(auth()->user());
+    $menu = array_values(array_filter(
+        config('menu.penasihat'),
+        fn ($item) => match ($item['label']) {
+            'Persuratan' => $bolehSurat,
+            'Surat Keputusan' => ! $bolehSurat,
+            default => true,
+        }
+    ));
 @endphp
 
 <body class="tema-penasihat">
@@ -55,7 +65,7 @@
                 </span>
                 <div class="profile-text">
                     <strong>{{ $penasihatNama }}</strong>
-                    <span>{{ $penasihatPeran }}</span>
+                    <span>{{ \App\Support\PeranPemantau::label($penasihatPeran) }}</span>
                 </div>
             </div>
 

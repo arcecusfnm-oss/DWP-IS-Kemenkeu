@@ -34,12 +34,17 @@
     $bolehLihatDhawaFest =
         \App\Support\PeranProgramKerja::bolehLihatDhawaFest($pengguna);
 
+    // Halaman Persuratan sudah memuat SK, jadi menu SK hanya untuk yang tidak punya Persuratan.
+    $bolehSurat = \App\Http\Middleware\AksesPersuratan::boleh($pengguna);
+
     $menu = array_values(array_filter(
         config('menu.bidang'),
         fn ($item) => match ($item['label']) {
             'Dasbor', 'Laporan Realisasi' => $namaPeran === 'Anggota Bidang',
             'Kegiatan' => $bolehKegiatan,
             'Dhawa Fest' => $bolehLihatDhawaFest,
+            'Persuratan' => $bolehSurat,
+            'Surat Keputusan' => ! $bolehSurat,
             default => true,
         }
     ));

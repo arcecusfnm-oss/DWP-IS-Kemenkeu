@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Peran;
 use App\Services\AkunAnggotaService;
+use App\Support\DataAnggotaAkun;
 use App\Support\KetuaBidang;
 use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
@@ -145,7 +146,20 @@ class AnggotaController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->aturan(), $this->pesan());
+        // Data anggota yang dibuat otomatis dari akun (baru nama dan bidang) dilengkapi, bukan ditambah.
+        $idKosong = DataAnggotaAkun::idKosong((int) $request->input('id_pengguna'));
+
+        $aturan = $this->aturan();
+        if ($idKosong) {
+            $aturan['id_pengguna'] = [
+                'nullable',
+                'integer',
+                Rule::exists('pengguna', 'id_pengguna')->whereNull('dihapus_pada'),
+                Rule::unique('anggota', 'id_pengguna')->ignore($idKosong, 'id_anggota'),
+            ];
+        }
+
+        $data = $request->validate($aturan, $this->pesan());
 
         // Anti-tamper: nama dan bidang selalu diambil dari akun di server,
         // bukan dari input form (kolom itu hanya readonly di browser).
@@ -166,7 +180,7 @@ class AnggotaController extends Controller
         }
 
         try {
-            $idAnggota = DB::table('anggota')->insertGetId([
+            $isian = [
                 'id_pengguna'        => $data['id_pengguna'] ?? null,
                 'nama_lengkap'       => $data['nama'],
                 'nama_panggilan'     => $this->rapikanPanggilan($data['nama_panggilan'] ?? null),
@@ -187,10 +201,18 @@ class AnggotaController extends Controller
                 // Boleh kosong: Penasihat, Ketua DWP, dan Wakil DWP tidak terikat bidang.
                 'id_bidang'          => $data['id_bidang'] ?? null,
                 'status'             => 'aktif',
-                'dibuat_oleh'        => Auth::id(),
-                'created_at'         => now(),
                 'updated_at'         => now(),
-            ]);
+            ];
+
+            if ($idKosong) {
+                DB::table('anggota')->where('id_anggota', $idKosong)->update($isian);
+                $idAnggota = $idKosong;
+            } else {
+                $idAnggota = DB::table('anggota')->insertGetId($isian + [
+                    'dibuat_oleh' => Auth::id(),
+                    'created_at'  => now(),
+                ]);
+            }
 
             // Anggota yang dihubungkan ke akun Pimpinan langsung tercatat sebagai ketua.
             if (! empty($data['id_pengguna'])) {
@@ -710,7 +732,9 @@ class AnggotaController extends Controller
             ->join('peran', 'peran.id_peran', '=', 'pengguna.id_peran')
             ->leftJoin('bidang', 'bidang.id_bidang', '=', 'pengguna.id_bidang')
             ->leftJoin('anggota', 'anggota.id_pengguna', '=', 'pengguna.id_pengguna')
-            ->whereNull('anggota.id_anggota')
+            // Belum jadi anggota, atau datanya baru dibuat otomatis dan belum diisi.
+            ->where(fn ($w) => $w->whereNull('anggota.id_anggota')
+                ->orWhere(fn ($k) => DataAnggotaAkun::syaratKosong($k)))
             ->whereNull('pengguna.dihapus_pada')
             ->where('pengguna.status', 'aktif')
             // Penasihat bukan anggota; namanya di struktur diambil langsung dari akun.

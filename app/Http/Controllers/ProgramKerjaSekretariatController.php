@@ -60,8 +60,9 @@ class ProgramKerjaSekretariatController extends Controller
                     'anggaran',
                     'keterangan',
                     'status',
-                    DB::raw("CASE WHEN program_kerja.status = 'Perlu Revisi' THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
+                    DB::raw("CASE WHEN program_kerja.status IN ('Perlu Revisi', 'Ditolak') THEN program_kerja.catatan_revisi ELSE NULL END AS catatan_revisi"),
                 ])
+                ->selectSub(\App\Support\PersetujuanProker::hitung(), 'tahap_disetujui')
                 ->orderByDesc('tanggal_mulai')
                 ->orderByDesc('id_program_kerja')
                 ->paginate(10)
@@ -69,6 +70,7 @@ class ProgramKerjaSekretariatController extends Controller
 
             $totalAnggaran = (float) DB::table('program_kerja')
                 ->where('id_bidang', $idSekretariat)
+                ->where('status', '!=', 'Ditolak')
                 ->whereNull('dihapus_pada')
                 ->whereYear('tanggal_mulai', $tahunAnggaran)
                 ->sum('anggaran');
@@ -152,6 +154,7 @@ class ProgramKerjaSekretariatController extends Controller
             $tahunAnggaran = (int) substr($data['tanggal_mulai'], 0, 4);
             $totalAnggaran = (float) DB::table('program_kerja')
                 ->where('id_bidang', $idSekretariat)
+                ->where('status', '!=', 'Ditolak')
                 ->whereNull('dihapus_pada')
                 ->whereYear('tanggal_mulai', $tahunAnggaran)
                 ->sum('anggaran');
@@ -231,6 +234,10 @@ class ProgramKerjaSekretariatController extends Controller
             abort(403, 'Anda tidak memiliki hak akses.');
         }
 
+        if (($program->status ?? '') === 'Ditolak') {
+            abort(403, 'Program kerja yang ditolak tidak dapat diubah.');
+        }
+
         return view('program-kerja.sekretariat.edit', [
             'program'    => $program,
             'namaBidang' => self::BIDANG_SEKRETARIAT,
@@ -274,6 +281,10 @@ class ProgramKerjaSekretariatController extends Controller
             ]);
 
             abort(403, 'Anda tidak memiliki hak akses.');
+        }
+
+        if (($lama->status ?? '') === 'Ditolak') {
+            return $this->gagal($request, 'Program kerja yang ditolak tidak dapat diubah.', 422);
         }
 
         // AC B-126 #1 & #2: validasi seluruh 8 kolom wajib + keterangan opsional
@@ -342,6 +353,11 @@ class ProgramKerjaSekretariatController extends Controller
                 ->where('id_bidang', $idSekretariat)
                 ->whereNull('dihapus_pada')
                 ->update($payloadUpdate);
+
+            // Isi program berubah sebelum disetujui: persetujuan diulang dari tahap pertama.
+            if (strcasecmp($statusLama, 'Disetujui') !== 0) {
+                \App\Support\PersetujuanProker::ulang($id);
+            }
         } catch (QueryException $e) {
             // AC B-126 #5: jika gagal server, pesan kesalahan tampil dan isian form tetap dipertahankan
             Log::error('Gagal mengubah program kerja Sekretariat', [

@@ -31,7 +31,7 @@ class TautanLaporanRealisasiController extends Controller
         $laporan = DB::table('laporan_kegiatan')
             ->where('id_laporan_kegiatan', $id)
             ->when(
-                in_array($peran, ['Admin', 'Penasihat'], true),
+                \App\Support\PeranPemantau::lihatSemua($peran),
                 fn ($q) => $q->where('status', '!=', 'Draf'),
                 fn ($q) => $q->where('id_bidang', $idBidang ?? 0)
             )

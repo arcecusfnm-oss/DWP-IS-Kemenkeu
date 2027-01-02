@@ -252,6 +252,87 @@ class BidangController extends Controller
             ->with('sukses', PesanHasilSimpan::SUKSES);
     }
 
+    // Hapus bidang. Yang wajib dipakai sistem atau sudah dipakai data lain ditolak.
+    public function destroy($id)
+    {
+        try {
+            $hasil = DB::transaction(function () use ($id) {
+                $bidang = DB::table('bidang')
+                    ->where('id_bidang', $id)
+                    ->lockForUpdate()
+                    ->first(['id_bidang', 'nama_bidang']);
+
+                if (! $bidang) {
+                    abort(404);
+                }
+
+                if ($this->namaDikunci($bidang->nama_bidang)) {
+                    return ['galat' => "Bidang {$bidang->nama_bidang} wajib ada di sistem dan tidak bisa dihapus."];
+                }
+
+                $pemakai = $this->pemakaiBidang((int) $bidang->id_bidang);
+
+                if ($pemakai !== []) {
+                    return ['galat' => "Bidang {$bidang->nama_bidang} tidak bisa dihapus karena masih dipakai oleh: "
+                        . implode(', ', $pemakai) . '.'];
+                }
+
+                DB::table('bidang')->where('id_bidang', $bidang->id_bidang)->delete();
+
+                return ['galat' => null, 'bidang' => $bidang];
+            });
+        } catch (QueryException $e) {
+            // Dipakai tabel yang belum tercantum di pemakaiBidang(): tetap ditahan foreign key
+            if ($e->getCode() !== '23000') {
+                throw $e;
+            }
+
+            $hasil = ['galat' => 'Bidang ini tidak bisa dihapus karena masih dipakai data lain.'];
+        }
+
+        if ($hasil['galat'] !== null) {
+            return redirect()->route('admin.bidang.index')->with('galat', $hasil['galat']);
+        }
+
+        Log::info('Admin menghapus bidang', [
+            'admin_id'       => Auth::id(),
+            'admin_username' => Auth::user()->nama_pengguna,
+            'bidang_id'      => $hasil['bidang']->id_bidang,
+            'nama_bidang'    => $hasil['bidang']->nama_bidang,
+            'dicatat_pada'   => now()->toDateTimeString(),
+        ]);
+
+        return redirect()
+            ->route('admin.bidang.index')
+            ->with('sukses', "Bidang {$hasil['bidang']->nama_bidang} berhasil dihapus.");
+    }
+
+    /** Jenis data yang masih menunjuk ke bidang ini, termasuk data yang sudah dihapus lunak. */
+    private function pemakaiBidang(int $idBidang): array
+    {
+        $sumber = [
+            'akun'                  => [['pengguna', 'id_bidang'], ['pengguna_bidang', 'id_bidang']],
+            'anggota'               => [['anggota', 'id_bidang'], ['riwayat_perpindahan_bidang', 'id_bidang_lama'], ['riwayat_perpindahan_bidang', 'id_bidang_baru']],
+            'program kerja'         => [['program_kerja', 'id_bidang']],
+            'surat keluar'          => [['surat_keluar', 'id_bidang_terkait']],
+            'laporan'               => [['laporan_kegiatan', 'id_bidang'], ['laporan_realisasi', 'id_bidang']],
+            'data keuangan'         => [['transaksi_keuangan', 'id_bidang'], ['permintaan_dana', 'id_bidang'], ['alokasi_dana', 'id_bidang'], ['anggaran_program_kerja', 'id_bidang']],
+        ];
+
+        $pemakai = [];
+
+        foreach ($sumber as $label => $tabel) {
+            foreach ($tabel as [$nama, $kolom]) {
+                if (DB::table($nama)->where($kolom, $idBidang)->exists()) {
+                    $pemakai[] = $label;
+                    break;
+                }
+            }
+        }
+
+        return $pemakai;
+    }
+
     private function namaDikunci(string $nama): bool
     {
         return collect(config('dwp.peran_bidang_tetap', []))

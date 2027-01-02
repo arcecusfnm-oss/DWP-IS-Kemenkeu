@@ -300,7 +300,6 @@ class DaftarPermintaanDanaTest extends TestCase
     {
         return [
             'Admin'            => ['Admin'],
-            'Penanggung Jawab' => ['Penanggung Jawab'],
             'Pimpinan Bidang'  => ['Pimpinan Bidang'],
             'Anggota Bidang'   => ['Anggota Bidang'],
         ];

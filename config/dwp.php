@@ -4,10 +4,10 @@ return [
     'peran' => ['Admin', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Bendahara', 'Penasihat', 'Ketua DWP'],
 
     // Peran yang boleh dipilih di Buat Akun & Ubah Peran
-    'peran_dipilih' => ['Admin', 'Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Penasihat'],
+    'peran_dipilih' => ['Admin', 'Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Bendahara', 'Penasihat'],
 
     // Dropdown Ubah Peran & peran turun saat Alih Admin (tanpa Admin)
-    'peran_ubah' => ['Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Penasihat'],
+    'peran_ubah' => ['Ketua DWP', 'Penanggung Jawab', 'Pimpinan Bidang', 'Anggota Bidang', 'Bendahara', 'Penasihat'],
 
     // Peran yang tidak punya bidang (id_bidang = NULL), jumlah akun bebas
     'peran_tanpa_bidang' => ['Penasihat', 'Ketua DWP'],

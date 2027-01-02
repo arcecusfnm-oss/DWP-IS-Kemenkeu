@@ -7,7 +7,8 @@
 @php
     $periode = 'Semester '.($semester === 1 ? 'I' : 'II')." {$tahun} (".($semester === 1 ? 'Januari–Juni' : 'Juli–Desember').')';
     $baris = $tab === 'belum' ? $belum : $laporan;
-    $dasar = ['tahun' => $tahun, 'semester' => $semester, 'bidang' => $bidang];
+    // 'Semua Bidang' yang sudah dipilih ikut dibawa ke tautan tab.
+    $dasar = ['tahun' => $tahun, 'semester' => $semester, 'bidang' => $bidang ?? (request()->has('bidang') ? '' : null)];
     $no = 1;
 @endphp
 <div class="content rk">

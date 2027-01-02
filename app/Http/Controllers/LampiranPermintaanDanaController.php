@@ -154,7 +154,7 @@ class LampiranPermintaanDanaController extends Controller
 
         $user = $request->user();
         $namaPeran = $user?->peran?->nama_peran ?? $user?->role ?? '';
-        $isPengelolaLuas = in_array($namaPeran, ['Bendahara', 'Penasihat'], true);
+        $isPengelolaLuas = $namaPeran === 'Bendahara' || \App\Support\PeranPemantau::adalah($namaPeran);
 
         if (! $isPengelolaLuas) {
             $idBidangPengguna = $this->resolveIdBidangPengguna($user);

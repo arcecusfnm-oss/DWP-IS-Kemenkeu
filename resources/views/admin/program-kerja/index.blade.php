@@ -1,4 +1,4 @@
-@extends(auth()->user()->peran?->nama_peran === 'Penasihat' ? 'layouts.penasihat' : 'layouts.admin')
+@extends(\App\Support\PeranPemantau::adalah(auth()->user()->peran?->nama_peran) ? 'layouts.penasihat' : 'layouts.admin')
 @section('title', 'Program Kerja Seluruh Bidang')
 
 {{--
@@ -23,7 +23,7 @@
         // Mode antrean persetujuan (T-104): view yang sama, route admin.program-kerja.diajukan
         $antrean = request()->routeIs('admin.program-kerja.diajukan');
 
-        $namaRouteIndex = auth()->user()->peran?->nama_peran === 'Penasihat'
+        $namaRouteIndex = \App\Support\PeranPemantau::adalah(auth()->user()->peran?->nama_peran)
             ? 'penasihat.program-kerja.index'
             : ($antrean ? 'admin.program-kerja.diajukan' : 'admin.program-kerja.index');
 
@@ -207,12 +207,14 @@
                                     <td>{{ $tgl($p->tanggal_mulai) }}</td>
                                     <td>{{ $tgl($p->tanggal_selesai) }}</td>
                                 @endif
-                                <td>{{ $p->status ?: '-' }}</td>
+                                <td>{{ $p->status ?: '-' }}@if ($p->status === 'Diajukan')<small style="display:block;margin-top:4px;font-size:.75rem;color:#6b5b52;">{{ \App\Support\PersetujuanProker::keterangan((int) ($p->tahap_disetujui ?? 0)) }}</small>@endif<a href="{{ route('program-kerja.persetujuan', $p->id_program_kerja) }}" style="display:block;margin-top:4px;font-size:.75rem;color:#8d3812;white-space:nowrap;">Riwayat persetujuan</a></td>
                                 @if ($adalahAdmin)
                                     <td>
                                         @if ($antrean)
                                             <div class="aksi-baris">
                                                 <button type="button" class="sj-buka" data-nama="{{ $p->nama_program }}" data-bidang="{{ $p->nama_bidang }}" data-tanggal="{{ $tgl($p->created_at ?? null) }}"
+                                                    data-tahap="{{ \App\Support\PersetujuanProker::tahapBerikut((int) ($p->tahap_disetujui ?? 0)) }}"
+                                                    data-penyetuju="{{ \App\Support\PersetujuanProker::TAHAP[\App\Support\PersetujuanProker::tahapBerikut((int) ($p->tahap_disetujui ?? 0))] }}"
                                                     data-url="{{ route('admin.program-kerja.setujui', $p->id_program_kerja) }}">
                                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Setujui
                                                 </button>
@@ -220,6 +222,10 @@
                                                     <button type="button" class="rv-buka" data-nama="{{ $p->nama_program }}"
                                                         data-url="{{ route('admin.program-kerja.revisi', $p->id_program_kerja) }}">
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Revisi
+                                                    </button>
+                                                    <button type="button" class="rv-buka rv-tolak" data-aksi="tolak" data-nama="{{ $p->nama_program }}"
+                                                        data-url="{{ route('admin.program-kerja.tolak', $p->id_program_kerja) }}">
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Tolak
                                                     </button>
                                                 @endif
                                             </div>

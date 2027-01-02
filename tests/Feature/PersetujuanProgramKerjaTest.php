@@ -44,7 +44,7 @@ class PersetujuanProgramKerjaTest extends TestCase
             ]);
         }
 
-        return DB::table('program_kerja')->insertGetId([
+        $id = DB::table('program_kerja')->insertGetId([
             'id_bidang' => $idBidang,
             'nama_program' => 'Program Uji Setuju '.uniqid(),
             'tujuan' => 'Tujuan pengujian',
@@ -63,6 +63,20 @@ class PersetujuanProgramKerjaTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ], 'id_program_kerja');
+
+        // Tiga tahap pertama sudah tercatat, jadi satu persetujuan lagi menyelesaikan.
+        if ($status === 'Diajukan') {
+            foreach ([1, 2, 3] as $tahap) {
+                DB::table('persetujuan_program_kerja')->insert([
+                    'id_program_kerja' => $id,
+                    'tahap' => $tahap,
+                    'dicatat_oleh' => $pembuat->id_pengguna,
+                    'disetujui_pada' => now(),
+                ]);
+            }
+        }
+
+        return $id;
     }
 
     public function test_admin_dapat_menyetujui_program_yang_diajukan(): void

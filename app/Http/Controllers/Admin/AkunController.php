@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Peran;
 use App\Support\JabatanDwp;
+use App\Support\DataAnggotaAkun;
 use App\Support\KetuaBidang;
 use App\Support\LogKeamanan;
 use App\Support\PesanHasilSimpan;
@@ -443,6 +444,9 @@ class AkunController extends Controller
             KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $idBaru);
         }
 
+        DataAnggotaAkun::pastikan((int) $idBaru, (int) Auth::id());
+        KetuaBidang::ikutAkun((int) $idBaru);
+
         LogKeamanan::catat('buat_akun', 'berhasil', $request, (int) Auth::id(), [
             'akun' => LogKeamanan::idAnonim((int) $idBaru),
         ]);
@@ -536,6 +540,7 @@ class AkunController extends Controller
             ]);
 
             JabatanDwp::tetapkan((int) $id, $akun->nama_peran, $request->integer('jabatan') ?: null);
+            DataAnggotaAkun::pastikan((int) $id, (int) Auth::id());
             KetuaBidang::ikutAkun((int) $id);
         });
 
@@ -592,6 +597,8 @@ class AkunController extends Controller
                     'jabatan_bidang' => null,
                     'updated_at'     => now(),
                 ]);
+
+            DataAnggotaAkun::pastikan((int) $id, (int) Auth::id());
 
             // B-024 AC 5: PJ sistem melekat ke ANGGOTA. Kalau anggota yang terhubung ke akun ini
             // pindah dari bidang yang dipegangnya, kosongkan PJ di bidang itu.
@@ -695,6 +702,7 @@ class AkunController extends Controller
                 // Akun tujuan yang tadinya Pimpinan melepas jabatan ketuanya.
                 $peranTujuan = DB::table('peran')->where('id_peran', $tujuan->id_peran)->value('nama_peran');
                 KetuaBidang::ikutAkun($idTujuan, $peranTujuan);
+                DataAnggotaAkun::pastikan($idAsal, $idAsal);
                 KetuaBidang::ikutAkun($idAsal);
 
                 JabatanDwp::tetapkan($idTujuan, 'Admin');
@@ -836,6 +844,7 @@ class AkunController extends Controller
             KetuaBidang::lepasManual((int) $ketuaManual->id_bidang, (int) $id);
         }
 
+        DataAnggotaAkun::pastikan((int) $id, (int) Auth::id());
         KetuaBidang::ikutAkun((int) $id, $akun->nama_peran);
 
         LogKeamanan::catat('perubahan_peran', 'berhasil', $request, (int) Auth::id(), [
@@ -994,6 +1003,9 @@ class AkunController extends Controller
         if (!$akun) {
             return back()->with('galat', 'Akun tersebut sudah aktif.');
         }
+
+        DataAnggotaAkun::pastikan((int) $id, (int) Auth::id());
+        KetuaBidang::ikutAkun((int) $id);
 
         LogKeamanan::catat('aktifkan_akun', 'berhasil', null, (int) Auth::id(), [
             'akun' => LogKeamanan::idAnonim((int) $akun->id_pengguna),

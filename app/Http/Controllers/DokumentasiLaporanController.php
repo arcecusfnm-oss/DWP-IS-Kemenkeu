@@ -362,7 +362,7 @@ class DokumentasiLaporanController extends Controller
     {
         $namaPeran = Auth::user()?->peran?->nama_peran;
 
-        if (in_array($namaPeran, ['Admin', 'Penasihat'], true)) {
+        if (\App\Support\PeranPemantau::lihatSemua($namaPeran)) {
             return in_array($laporan->status, self::STATUS_NON_DRAF, true);
         }
 

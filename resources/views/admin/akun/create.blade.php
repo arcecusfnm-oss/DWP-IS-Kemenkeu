@@ -87,7 +87,7 @@
                             <option value="">Pilih Peran</option>
                             @foreach ($daftarPeran as $p)
                                 <option value="{{ $p }}" @selected(old('peran') === $p) @disabled(in_array($p, $peranTerisi, true))>
-                                    {{ $p }}{{ in_array($p, $peranTerisi, true) ? ' (sudah terisi)' : '' }}
+                                    {{ \App\Support\PeranPemantau::label($p) }}{{ in_array($p, $peranTerisi, true) ? ' (sudah terisi)' : '' }}
                                 </option>
                             @endforeach
                         </select>

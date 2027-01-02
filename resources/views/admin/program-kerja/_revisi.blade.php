@@ -4,10 +4,10 @@
 <dialog class="rv-dialog" id="rvDialog" aria-labelledby="rvJudul">
     <h2 id="rvJudul">Kembalikan program untuk revisi?</h2>
     <p class="rv-nama"><strong id="rvNama"></strong></p>
-    <p class="rv-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Status akan berubah menjadi <strong>Perlu Revisi</strong> dan catatan di bawah ini tampil di bidang pemilik program.</span></p>
+    <p class="rv-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span id="rvInfo">Status akan berubah menjadi <strong>Perlu Revisi</strong> dan catatan di bawah ini tampil di bidang pemilik program.</span></p>
     <form method="POST" id="rvForm" novalidate>
         @csrf
-        <label for="rvCatatan" class="rv-label">Catatan revisi <span class="rv-wajib" aria-hidden="true">*</span></label>
+        <label for="rvCatatan" class="rv-label"><span id="rvLabel">Catatan revisi</span> <span class="rv-wajib" aria-hidden="true">*</span></label>
         <textarea id="rvCatatan" name="catatan_revisi" rows="5" class="rv-input"
             aria-describedby="rvError rvHitung" aria-invalid="false"
             placeholder="Jelaskan bagian program yang perlu diperbaiki bidang"></textarea>
@@ -26,7 +26,8 @@
 @push('styles')
     <style>
         .rv-buka { padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #8d3812; background: #fff; border: 1px solid #e6c9ba; border-radius: 8px; cursor: pointer; white-space: nowrap; }
-        .sj-buka + .rv-buka { margin-left: 6px; }
+        .sj-buka + .rv-buka, .rv-buka + .rv-buka { margin-left: 6px; }
+        .rv-buka.rv-tolak { color: #b3261e; border-color: #efc4c0; }
         .rv-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 24px); overflow-y: auto; width: min(520px, calc(100vw - 24px)); box-sizing: border-box; padding: 24px; color: #3a2a22; border: 1px solid #f1d5c7; border-radius: 16px; }
         .rv-dialog::backdrop { background: rgba(40, 20, 10, .45); }
         .rv-dialog h2 { margin: 0 0 14px; font-size: 18px; line-height: 1.3; }
@@ -65,6 +66,21 @@
             const galat = document.getElementById('rvGalat');
             const ya = document.getElementById('rvYa');
             let url = '';
+            let tolak = false;
+            const teks = {
+                revisi: {
+                    judul: 'Kembalikan program untuk revisi?',
+                    info: 'Status akan berubah menjadi Perlu Revisi dan catatan di bawah ini tampil di bidang pemilik program.',
+                    label: 'Catatan revisi', tombol: 'Kembalikan untuk Revisi',
+                    isian: 'Jelaskan bagian program yang perlu diperbaiki bidang',
+                },
+                tolak: {
+                    judul: 'Tolak program kerja?',
+                    info: 'Status akan berubah menjadi Ditolak. Program tidak bisa diubah atau diajukan lagi.',
+                    label: 'Alasan penolakan', tombol: 'Tolak Program',
+                    isian: 'Jelaskan alasan program ditolak',
+                },
+            };
 
             const panjang = () => Array.from(catatan.value).length;
 
@@ -87,6 +103,13 @@
             document.querySelectorAll('.rv-buka').forEach((tombol) => {
                 tombol.addEventListener('click', () => {
                     url = tombol.dataset.url;
+                    tolak = tombol.dataset.aksi === 'tolak';
+                    const isi = teks[tolak ? 'tolak' : 'revisi'];
+                    document.getElementById('rvJudul').textContent = isi.judul;
+                    document.getElementById('rvInfo').textContent = isi.info;
+                    document.getElementById('rvLabel').textContent = isi.label;
+                    ya.textContent = isi.tombol;
+                    catatan.placeholder = isi.isian;
                     nama.textContent = tombol.dataset.nama;
                     catatan.value = '';
                     tampilKolom('');
@@ -110,12 +133,12 @@
                 tampilGalat('');
 
                 if (catatan.value.trim() === '') {
-                    tampilKolom('Catatan revisi wajib diisi.');
+                    tampilKolom(tolak ? 'Alasan penolakan wajib diisi.' : 'Catatan revisi wajib diisi.');
                     catatan.focus();
                     return;
                 }
                 if (panjang() > MAKS) {
-                    tampilKolom('Catatan revisi maksimal 1000 karakter.');
+                    tampilKolom((tolak ? 'Alasan penolakan' : 'Catatan revisi') + ' maksimal 1000 karakter.');
                     catatan.focus();
                     return;
                 }

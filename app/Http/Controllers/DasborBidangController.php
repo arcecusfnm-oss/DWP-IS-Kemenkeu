@@ -60,7 +60,7 @@ class DasborBidangController extends Controller
                 ->where('tanggal_mulai', '<=', $hariIni)
                 ->where('tanggal_selesai', '>=', $hariIni)
                 ->count();
-            $totalAnggaran = (float) $programTahun()->sum('anggaran');
+            $totalAnggaran = (float) $programTahun()->where('status', '!=', 'Ditolak')->sum('anggaran');
 
             $totalKegiatan = DB::table('kegiatan')
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')

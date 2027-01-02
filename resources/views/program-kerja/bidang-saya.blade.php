@@ -125,14 +125,20 @@
                                         $kelasStatus = match ($statusProgram) {
                                             'Disetujui'    => 'status-proker-disetujui',
                                             'Perlu Revisi' => 'status-proker-revisi',
+                                            'Ditolak'      => 'status-proker-ditolak',
                                             default        => 'status-proker-diajukan',
                                         };
                                     @endphp
                                     <span class="status-proker {{ $kelasStatus }}">{{ $statusProgram }}</span>
+                                    @if ($statusProgram === 'Diajukan')
+                                        <small style="display:block;margin-top:4px;font-size:.75rem;color:#6b5b52;">{{ \App\Support\PersetujuanProker::keterangan((int) ($program->tahap_disetujui ?? 0)) }}</small>
+                                    @endif
+
+                                    <a href="{{ route('program-kerja.persetujuan', $program->id_program_kerja) }}" style="display:block;margin-top:4px;font-size:.75rem;color:#8d3812;white-space:nowrap;">Riwayat persetujuan</a>
 
                                     @if (filled($program->catatan_revisi))
                                         <div class="catatan-revisi">
-                                            <strong>Catatan revisi:</strong>
+                                            <strong>{{ $statusProgram === 'Ditolak' ? 'Alasan ditolak:' : 'Catatan revisi:' }}</strong>
                                             <span>{{ $program->catatan_revisi }}</span>
                                         </div>
                                     @endif
@@ -144,14 +150,14 @@
                                 @if ($adaAksi)
                                     <td class="program-col-aksi">
                                         <div class="program-aksi-group">
-                                            @if ($bolehKegiatan)
+                                            @if ($bolehKegiatan && $program->status !== 'Ditolak')
                                                 <a href="{{ route('program-kerja.kegiatan.create', ['id' => $program->id_program_kerja]) }}"
                                                    class="program-btn-edit pk-btn pk-btn-lihat">
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
                                                     Kegiatan
                                                 </a>
                                             @endif
-                                            @if ($bolehKelola)
+                                            @if ($bolehKelola && $program->status !== 'Ditolak')
                                                 <a href="{{ route('program-kerja.edit', ['id' => $program->id_program_kerja]) }}"
                                                    class="program-btn-edit pk-btn pk-btn-edit">
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -394,6 +400,7 @@
         .status-proker-diajukan  { background: #FFF3D6; color: #8A5A00; }
         .status-proker-disetujui { background: #E3F3E6; color: #1F6B3A; }
         .status-proker-revisi    { background: #FBE4E0; color: #9B2C1F; }
+        .status-proker-ditolak { background: #f3d6d2; color: #7a1a12; }
         .catatan-revisi {
             margin-top: 8px;
             max-width: 280px;

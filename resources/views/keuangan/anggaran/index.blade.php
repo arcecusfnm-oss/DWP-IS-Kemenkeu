@@ -192,7 +192,9 @@
                 @if ($bolehBuat || $adalahPenasihat)
                     <div class="ang-kolom">
                         <label for="angSaringBidang">Bidang</label>
-                        <select id="angSaringBidang" data-kolom="id_bidang" data-nama="nama_bidang" data-semua="Semua Bidang"></select>
+                        @php $bidangAwal = \App\Support\PeranPemantau::bidangWakil(auth()->user()); @endphp
+                        <select id="angSaringBidang" data-kolom="id_bidang" data-nama="nama_bidang" data-semua="Semua Bidang"
+                            data-awal="{{ $bidangAwal?->id_bidang }}" data-awal-nama="{{ $bidangAwal?->nama_bidang }}"></select>
                     </div>
                 @endif
                 <div class="ang-kolom">
@@ -327,6 +329,18 @@
                 el('angSaringTahun').value = pilihan.includes(String(tahun)) ? String(tahun) : '';
             };
 
+            // Wakil Ketua: filter awal ke bidangnya, sekali saja; setelah itu bebas diganti.
+            let bidangAwalDipakai = false;
+            const pakaiBidangAwal = () => {
+                const s = el('angSaringBidang');
+                if (bidangAwalDipakai || !s || !s.dataset.awal) return;
+                bidangAwalDipakai = true;
+                if (![...s.options].some((o) => o.value === s.dataset.awal)) {
+                    s.append(new Option(s.dataset.awalNama, s.dataset.awal));
+                }
+                s.value = s.dataset.awal;
+            };
+
             const sel = (label, teks, kelas = '') => {
                 const td = buat('td', kelas, teks);
                 if (label) td.dataset.label = label;
@@ -399,6 +413,7 @@
                         || a.nama_program.localeCompare(b.nama_program, 'id'));
                     isiSaring();
                     pakaiTahun(tahun);
+                    pakaiBidangAwal();
                     gambar();
                 } catch {
                     el('angHasil').hidden = true;
