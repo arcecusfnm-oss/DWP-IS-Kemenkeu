@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\JabatanDwp;
+use App\Support\KetuaBidang;
 use Illuminate\Support\Facades\DB;
 
 class StrukturOrganisasiController extends Controller
@@ -96,6 +97,9 @@ class StrukturOrganisasiController extends Controller
     /** Ketua, wakil, dan anggota aktif suatu bidang (hanya nama dan jabatan). */
     private function isiBidang(int $idBidang): array
     {
+        $pimpinan = KetuaBidang::dari($idBidang);
+        $jabatan = KetuaBidang::kolomJabatan($pimpinan);
+
         $anggota = DB::table('anggota')
             ->leftJoin('pengguna', 'pengguna.id_pengguna', '=', 'anggota.id_pengguna')
             ->where('anggota.id_bidang', $idBidang)
@@ -108,23 +112,19 @@ class StrukturOrganisasiController extends Controller
                             ->whereNull('pengguna.dihapus_pada');
                     });
             })
-            ->orderByRaw("
-                CASE anggota.jabatan_bidang
-                    WHEN 'ketua' THEN 0
-                    WHEN 'wakil_ketua' THEN 1
-                    ELSE 2
-                END
-            ")
+            ->orderByRaw("CASE ({$jabatan}) WHEN 'ketua' THEN 0 WHEN 'wakil_ketua' THEN 1 ELSE 2 END")
             ->orderBy('anggota.nama_lengkap')
             ->get([
                 'anggota.nama_lengkap',
-                'anggota.jabatan_bidang',
+                DB::raw("({$jabatan}) as jabatan_bidang"),
             ]);
 
         $ketua = $anggota->firstWhere('jabatan_bidang', 'ketua');
 
         return [
-            'ketua' => $ketua ? ['nama' => $ketua->nama_lengkap] : null,
+            'ketua' => $pimpinan
+                ? ['nama' => $pimpinan->nama_lengkap]
+                : ($ketua ? ['nama' => $ketua->nama_lengkap] : null),
             'wakil_ketua' => $anggota
                 ->where('jabatan_bidang', 'wakil_ketua')
                 ->map(fn ($a) => ['nama' => $a->nama_lengkap])

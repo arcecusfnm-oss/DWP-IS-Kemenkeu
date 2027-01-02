@@ -74,8 +74,9 @@
                     <select id="peran" name="peran">
                         <option value="">Pilih Peran</option>
                         @foreach ($daftarPeran as $p)
-                            <option value="{{ $p }}" @selected(old('peran', $akun->nama_peran) === $p) @disabled(in_array($p, $peranTerisi, true))>
-                                {{ $p }}{{ in_array($p, $peranTerisi, true) ? ' (sudah terisi)' : '' }}
+                            @php $terisi = in_array($p, $peranTerisi, true) || ($p === 'Pimpinan Bidang' && $infoPimpinan && $akun->nama_peran !== $p); @endphp
+                            <option value="{{ $p }}" @selected(old('peran', $akun->nama_peran) === $p) @disabled($terisi)>
+                                {{ $p }}{{ $terisi ? ' (sudah terisi)' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -83,6 +84,9 @@
                 @isset($err['peran'])
                     <p class="akun-error"><x-icon name="x-circle" :size="14" /> {{ $err['peran'] }}</p>
                 @endisset
+                @if ($infoPimpinan && $akun->nama_peran !== 'Pimpinan Bidang')
+                    <p class="akun-hint">{{ $infoPimpinan }}</p>
+                @endif
             </div>
 
             @include('admin.akun.partials.jabatan-dwp', [
@@ -90,6 +94,8 @@
                 'idAkun' => $akun->id_pengguna,
                 'tampil' => old('peran') === 'Penanggung Jawab',
             ])
+
+            @include('admin.akun.partials.ganti-ketua')
 
             <div class="akun-form-aksi">
                 <a href="{{ route('admin.akun.index') }}" class="akun-btn-batal">← Batal</a>

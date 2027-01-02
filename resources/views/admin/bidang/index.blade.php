@@ -47,6 +47,9 @@
                                 <td>
                                     @if (isset($ketuaBidang[$bidang->id_bidang]))
                                         {{ $ketuaBidang[$bidang->id_bidang] }}
+                                        @if ($akunKetua->has($bidang->id_bidang))
+                                            <small class="ketua-sumber">dari akun Pimpinan Bidang</small>
+                                        @endif
                                     @else
                                         <span class="ketua-belum">Belum ditetapkan</span>
                                     @endif
@@ -80,7 +83,7 @@
                                                 <path d="M3 21v-2a4 4 0 0 1 4-4h4" />
                                                 <path d="m16 19 2 2 4-4" />
                                             </svg>
-                                            Tetapkan Ketua
+                                            {{ isset($ketuaBidang[$bidang->id_bidang]) ? 'Ganti Ketua' : 'Tetapkan Ketua' }}
                                         </button>
                                         {{-- Tombol Tetapkan Wakil Ketua --}}
                                         <button type="button" class="wakil-btn" data-bidang-id="{{ $bidang->id_bidang }}"
@@ -165,6 +168,7 @@
         <div class="ketua-dialog" role="dialog" aria-modal="true" aria-labelledby="ketuaJudul">
             <h3 id="ketuaJudul">Tetapkan Ketua Bidang</h3>
             <p>Bidang <b id="ketuaBidangNama"></b></p>
+            <p class="ketua-sumber">Akun yang dipilih menjadi Pimpinan Bidang. Pimpinan sebelumnya kembali menjadi Anggota Bidang.</p>
 
             @if ($errors->has('id_anggota') && old('bidang_asal'))
                 <div class="pesan pesan-error" role="alert">{{ $errors->first('id_anggota') }}</div>
@@ -263,6 +267,12 @@
 
 @push('styles')
     <style>
+        .ketua-sumber {
+            display: block;
+            font-size: 12px;
+            opacity: .65;
+        }
+
         .ketua-belum {
             color: #927d74;
             font-style: italic;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\KetuaBidang;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +45,8 @@ class AnggotaBidangController extends Controller
         }
 
         try {
+            $jabatan = KetuaBidang::kolomJabatan(KetuaBidang::dari((int) $idBidangSaya));
+
             $anggota = DB::table('anggota')
                 ->leftJoin('unit_kerja', 'unit_kerja.id_unit_kerja', '=', 'anggota.id_unit_kerja')
                 ->where('anggota.id_bidang', $idBidangSaya)
@@ -51,12 +54,12 @@ class AnggotaBidangController extends Controller
                 ->select(
                     'anggota.id_anggota',
                     'anggota.nama_lengkap',
-                    'anggota.jabatan_bidang',
+                    DB::raw("({$jabatan}) as jabatan_bidang"),
                     'unit_kerja.nama_unit_kerja',
                     'anggota.keahlian'
                 )
                 // Ketua, lalu wakil ketua, lalu anggota lain berdasarkan nama.
-                ->orderByRaw("CASE anggota.jabatan_bidang WHEN 'ketua' THEN 0 WHEN 'wakil_ketua' THEN 1 ELSE 2 END")
+                ->orderByRaw("CASE ({$jabatan}) WHEN 'ketua' THEN 0 WHEN 'wakil_ketua' THEN 1 ELSE 2 END")
                 ->orderBy('anggota.nama_lengkap')
                 ->orderBy('anggota.id_anggota')
                 ->paginate(5)

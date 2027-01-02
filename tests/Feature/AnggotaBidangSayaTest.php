@@ -133,7 +133,8 @@ class AnggotaBidangSayaTest extends TestCase
         $this->buatAnggota('Zahra', $ekonomi->id_bidang, $akun->id_pengguna);
         $this->buatAnggota('Wati Wakil', $ekonomi->id_bidang, $akun->id_pengguna, ['jabatan_bidang' => 'wakil_ketua']);
         $this->buatAnggota('Ani', $ekonomi->id_bidang, $akun->id_pengguna);
-        $this->buatAnggota('Kiki Ketua', $ekonomi->id_bidang, $akun->id_pengguna, ['jabatan_bidang' => 'ketua']);
+        // Ketua adalah pemilik akun Pimpinan Bidang.
+        $this->buatAnggota('Kiki Ketua', $ekonomi->id_bidang, $akun->id_pengguna, ['jabatan_bidang' => 'ketua', 'id_pengguna' => $akun->id_pengguna]);
 
         $respons = $this->actingAs($akun)->getJson(route('anggota.bidang-saya'));
 
@@ -167,6 +168,7 @@ class AnggotaBidangSayaTest extends TestCase
 
         $this->buatAnggota('Kiki Ketua', $ekonomi->id_bidang, $akun->id_pengguna, [
             'jabatan_bidang' => 'ketua',
+            'id_pengguna'    => $akun->id_pengguna,
             'id_unit_kerja'  => $idUnit,
             'keahlian'       => 'Desain Grafis',
             'nomor_telepon'  => '08111222333',

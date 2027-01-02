@@ -323,7 +323,8 @@ class ProfilSayaController extends Controller
             return ['Ketua DWP', false];
         }
 
-        $wakilDwp = $jenisDwp === 'wakil_ketua' || $a->jabatan_bidang === 'wakil_ketua';
+        $wakilDwp = $jenisDwp === 'wakil_ketua'
+            || ($a->jabatan_bidang === 'wakil_ketua' && $a->nama_peran !== 'Pimpinan Bidang');
         $pj       = $a->nama_peran === 'Penanggung Jawab';
 
         if ($wakilDwp || $pj) {
@@ -339,7 +340,9 @@ class ProfilSayaController extends Controller
             $a->nama_peran === 'Penasihat' => ['Penasihat', false],
             $a->nama_peran === 'Admin'     => [config('dwp.peran_bidang_tetap.Admin.0', 'Sekretariat'), false],
             $a->nama_peran === 'Bendahara' => [config('dwp.peran_bidang_tetap.Bendahara.0', 'Bendahara'), false],
-            $a->jabatan_bidang === 'ketua' => ['Ketua Bidang', false],
+            // Akun Pimpinan Bidang otomatis ketua; penetapan manual berlaku kalau bidangnya belum punya.
+            $a->nama_peran === 'Pimpinan Bidang' => ['Ketua Bidang', false],
+            $a->jabatan_bidang === 'ketua' && ! \App\Support\KetuaBidang::dari((int) $a->id_bidang) => ['Ketua Bidang', false],
             default                        => ['Anggota Bidang', false],
         };
     }

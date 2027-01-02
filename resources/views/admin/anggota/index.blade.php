@@ -276,6 +276,7 @@
             </div>
         @endif
 
+        @include('admin.anggota.partials.akun-baru')
         @include('admin.anggota.partials.hasil-impor')
 
         <div class="akun-panel">
