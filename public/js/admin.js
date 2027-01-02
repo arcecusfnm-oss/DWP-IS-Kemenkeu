@@ -15,7 +15,7 @@ document.addEventListener('click', (e) => {
 });
 
 // Tahan tombol back di halaman utama tiap peran
-const halamanUtama = ['/admin/dashboard', '/penasihat/program-kerja', '/program-kerja/bidang-saya'];
+const halamanUtama = ['/admin/dashboard', '/dasbor', '/dasbor-bidang', '/penasihat/program-kerja', '/program-kerja/bidang-saya'];
 
 if (halamanUtama.includes(location.pathname)) {
   const pasangPenahan = () => {
