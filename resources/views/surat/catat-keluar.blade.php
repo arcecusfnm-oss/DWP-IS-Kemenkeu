@@ -18,8 +18,8 @@
     );
 
     $medan = [
-        ['nama' => 'nomor_surat', 'label' => 'Nomor Surat', 'wajib' => true, 'ikon' => 'hash', 'maks' => 100,
-         'hint' => 'Masukkan nomor sesuai naskah surat keluar'],
+        ['nama' => 'nomor_surat', 'label' => 'Nomor Surat', 'wajib' => false, 'ikon' => 'hash', 'maks' => 100,
+         'hint' => 'Kosongkan untuk nomor otomatis, ditetapkan saat disimpan'],
         ['nama' => 'tanggal_surat', 'label' => 'Tanggal Surat', 'wajib' => true, 'tipe' => 'date', 'ikon' => 'kalender',
          'hint' => 'Tanggal yang tercantum pada surat'],
         ['nama' => 'tujuan', 'label' => 'Tujuan Surat', 'wajib' => true, 'ikon' => 'gedung', 'penuh' => true, 'maks' => 255,
@@ -70,7 +70,7 @@
     .ubs-input input, .ubs-input select, .ubs-textarea { width:100%; font:inherit; color:var(--ink); background:var(--fill); border:1px solid var(--line); border-radius:10px; }
     .ubs-input input, .ubs-input select { min-height:44px; padding:0 38px 0 12px; }
     .ubs-input input[type="date"] { padding-right:12px; }
-    .ubs-input input[type="date"]::-webkit-calendar-picker-indicator { cursor:pointer; }
+    .ubs-input input[type="date"]::-webkit-calendar-picker-indicator { position:absolute; right:0; top:0; width:40px; height:100%; opacity:0; cursor:pointer; }
     .ubs-input select { appearance:none; }
     .ubs-input > svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--aksen); pointer-events:none; }
     .ubs-textarea { min-height:88px; padding:12px; resize:vertical; }
@@ -122,7 +122,7 @@
 
             <x-pesan-konfirmasi :sukses="false" judul-galat="Surat belum dapat dicatat" />
 
-            <form action="{{ route('surat.keluar.store') }}" method="POST">
+            <form action="{{ route('surat.keluar.store') }}" method="POST" data-urutan="{{ json_encode($urutanBerikutnya) }}">
                 @csrf
 
                 <div class="ubs-sec">
@@ -150,8 +150,8 @@
             <section class="ubs-card">
                 <h3>Informasi Pencatatan</h3>
                 <div class="ubs-info">
-                    <strong>Nomor surat dicatat sesuai naskah</strong>
-                    Nomor surat diisi berdasarkan dokumen resmi. Nomor yang sama tidak dapat didaftarkan dua kali pada surat keluar.
+                    <strong>Nomor surat dibuat otomatis</strong>
+                    Kosongkan Nomor Surat untuk mendapat nomor urut/bulan/tahun, contoh 1/I/2027. Isi sendiri untuk surat lama yang sudah bernomor.
                 </div>
             </section>
 
@@ -160,7 +160,7 @@
                 <div class="ubs-info">
                     <strong>Pastikan data surat benar</strong>
                     <ul>
-                        <li>Nomor surat wajib diisi dan tidak boleh duplikat.</li>
+                        <li>Nomor surat tidak boleh duplikat.</li>
                         <li>Tanggal surat diisi sesuai dokumen.</li>
                         <li>Tujuan surat harus jelas.</li>
                         <li>Perihal merangkum isi surat.</li>
@@ -171,3 +171,31 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const form = document.querySelector('form[data-urutan]');
+    if (!form) return;
+
+    const nomor = form.querySelector('#nomor_surat');
+    const tanggal = form.querySelector('#tanggal_surat');
+    const urutan = JSON.parse(form.dataset.urutan);
+    const romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+    // Matikan saran isian lama dari browser pada kolom nomor.
+    nomor.setAttribute('autocomplete', 'off');
+
+    const perbarui = () => {
+        const [tahun, bulan] = tanggal.value.split('-');
+        nomor.placeholder = Number(tahun) >= 1000
+            ? `Otomatis: ${urutan[Number(tahun)] || 1}/${romawi[Number(bulan) - 1]}/${Number(tahun)}`
+            : 'Otomatis, isi Tanggal Surat dulu';
+    };
+
+    tanggal.addEventListener('input', perbarui);
+    tanggal.addEventListener('change', perbarui);
+    perbarui();
+})();
+</script>
+@endpush
