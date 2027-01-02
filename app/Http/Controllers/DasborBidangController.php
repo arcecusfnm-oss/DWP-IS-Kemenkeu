@@ -99,6 +99,7 @@ class DasborBidangController extends Controller
                 ->join('program_kerja', 'program_kerja.id_program_kerja', '=', 'kegiatan.id_program_kerja')
                 ->where('program_kerja.id_bidang', $idBidang)
                 ->whereNull('program_kerja.dihapus_pada')
+                ->whereNull('program_kerja.diarsipkan_pada')
                 ->whereNull('kegiatan.dihapus_pada')
                 ->where('kegiatan.tanggal_selesai', '>=', $hariIni)
                 ->orderBy('kegiatan.tanggal_mulai')
