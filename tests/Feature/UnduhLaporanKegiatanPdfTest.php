@@ -221,7 +221,7 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
 
         $response = $this->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
 
-        $response->assertUnauthorized();
+        $response->assertRedirect(route('login'));
     }
 
     public function test_bidang_pemilik_dapat_mengunduh_pdf_laporan(): void
@@ -262,9 +262,7 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
             ->get("/api/laporan-kegiatan/{$idLaporan}/pdf");
 
         $response->assertStatus(404);
-        $response->assertJson([
-            'pesan' => 'Laporan tidak ditemukan.',
-        ]);
+        $response->assertSee('Halaman Tidak Ditemukan');
     }
 
     public function test_pimpinan_bidang_pemilik_dapat_mengunduh(): void
@@ -284,7 +282,7 @@ class UnduhLaporanKegiatanPdfTest extends TestCase
             ->get('/api/laporan-kegiatan/999999/pdf');
 
         $response->assertNotFound()
-            ->assertJson(['pesan' => 'Laporan tidak ditemukan.'])
+            ->assertSee('Halaman Tidak Ditemukan')
             ->assertHeaderMissing('content-disposition');
     }
 

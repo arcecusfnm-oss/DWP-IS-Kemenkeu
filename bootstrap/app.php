@@ -24,14 +24,20 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\WajibGantiKataSandi::class,
+            \App\Http\Middleware\HalamanErrorBrowser::class,
         ]);
 
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // JSON untuk permintaan dari kode (fetch, tes JSON). Alamat /api/ yang
+        // dibuka langsung di browser (Accept memuat text/html) mendapat halaman
+        // biasa: 403/404/500 bergaya aplikasi, atau diarahkan ke halaman masuk.
+        $mauJson = fn (Request $request): bool => $request->expectsJson()
+            || ($request->is('api/*') && ! str_contains((string) $request->header('Accept'), 'text/html'));
+
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request, \Throwable $e): bool =>
-                $request->is('api/*') || $request->expectsJson()
+            fn (Request $request, \Throwable $e): bool => $mauJson($request)
         );
 
         // Jangan perlakukan validasi, autentikasi, dan HTTP 4xx
@@ -101,7 +107,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (
             \Throwable $e,
             Request $request
-        ) use ($bukanErrorServer) {
+        ) use ($bukanErrorServer, $mauJson) {
             if ($bukanErrorServer($e)) {
                 return null;
             }
@@ -122,7 +128,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? $e->getStatusCode()
                 : 500;
 
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if ($mauJson($request)) {
                 return response()->json([
                     'message'     => PesanHasilSimpan::KESALAHAN_SISTEM,
                     'pesan'       => PesanHasilSimpan::KESALAHAN_SISTEM,
