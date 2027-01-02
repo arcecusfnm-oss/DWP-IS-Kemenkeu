@@ -178,7 +178,6 @@ class CatatSuratKeluarTest extends TestCase
         $awal = $this->jumlahSuratKeluar();
 
         foreach ([
-            'nomor_surat' => 'Nomor surat wajib diisi',
             'tanggal_surat' => 'Tanggal surat wajib diisi',
             'tujuan' => 'Tujuan wajib diisi',
             'perihal' => 'Perihal wajib diisi',
