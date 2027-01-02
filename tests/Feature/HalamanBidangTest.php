@@ -297,7 +297,7 @@ class HalamanBidangTest extends TestCase
             ->assertUnauthorized();
 
         $this->get(route('api.bidang.show', ['idBidang' => $idBidang]))
-            ->assertUnauthorized();
+            ->assertRedirect(route('login'));
     }
 
     public static function semuaPeran(): array
