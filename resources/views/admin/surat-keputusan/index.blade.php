@@ -2,7 +2,7 @@
      Data dari SuratKeputusanController (T-075):
      GET  api.surat-keputusan.index -> { data: [{ id_surat_keputusan, nomor_sk, tanggal, perihal, status_penetapan }] }
      POST api.surat-keputusan.store -> 201 { pesan } | 422 { errors } --}}
-@extends('layouts.admin')
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Surat Keputusan')
 
@@ -36,6 +36,7 @@
 @endpush
 
 @section('content')
+    @php($bolehCatat = auth()->user()->peran?->nama_peran === 'Admin')
     <div class="content akun-page sk-page">
         <div class="kartu-besar">
             @include('partials.kartu-besar')
@@ -43,14 +44,17 @@
                 <div class="bidang-header">
                     <div>
                         <h1>Surat Keputusan</h1>
-                        <p>Catat surat keputusan (SK) dan lihat daftar pencatatannya.</p>
+                        <p>{{ $bolehCatat ? 'Catat surat keputusan (SK) dan lihat daftar pencatatannya.' : 'Lihat dan cari surat keputusan (SK) organisasi.' }}</p>
                     </div>
-                    <a href="{{ route('surat.index') }}" class="akun-btn-simpan sk-kembali">&larr; Kembali ke Daftar Surat</a>
+                    @if ($bolehCatat)
+                        <a href="{{ route('surat.index') }}" class="akun-btn-simpan sk-kembali">&larr; Kembali ke Daftar Surat</a>
+                    @endif
                 </div>
             </div>
 
             <div class="sk-pesan" id="skPesan" role="status" hidden></div>
 
+            @if ($bolehCatat)
             <form id="skForm" method="POST" action="{{ route('api.surat-keputusan.store') }}" class="akun-form pk-form" novalidate>
                 @csrf
                 <div class="akun-form-judul">
@@ -104,6 +108,7 @@
                     <button type="submit" class="akun-btn-simpan" id="skSimpan">Simpan SK</button>
                 </div>
             </form>
+            @endif
 
             <div class="akun-form pk-form sk-daftar">
                 <div class="akun-form-judul">
@@ -220,7 +225,8 @@
                 }
             }
 
-            form.addEventListener('submit', async (e) => {
+            // Form hanya ada untuk Admin.
+            form?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 bersihkanGalat();
                 tombol.disabled = true;
