@@ -181,6 +181,6 @@ class CatatSuratMasukController extends Controller
 
         return redirect()
             ->route('surat.index', ['jenis' => 'masuk'])
-            ->with('sukses', PesanHasilSimpan::SUKSES);
+            ->with('sukses', PesanHasilSimpan::SUKSES . " Nomor agenda: {$data['nomor_agenda']}.");
     }
 }

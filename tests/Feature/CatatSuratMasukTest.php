@@ -119,7 +119,7 @@ class CatatSuratMasukTest extends TestCase
             ->post(route('surat.simpan-masuk'), $payload);
 
         $res->assertRedirect(route('surat.index', ['jenis' => 'masuk']));
-        $res->assertSessionHas('sukses', 'Data berhasil disimpan.');
+        $res->assertSessionHas('sukses', 'Data berhasil disimpan. Nomor agenda: 1/I/2032.');
         $res->assertSessionHasNoErrors();
 
         $tersimpan = DB::table('surat_masuk')
@@ -144,7 +144,20 @@ class CatatSuratMasukTest extends TestCase
             ->assertOk()
             ->assertSee($nomorSurat)
             ->assertSee('Biro Umum Kemenkeu')
-            ->assertSee('Permohonan Peserta Seminar Nasional');
+            ->assertSee('Permohonan Peserta Seminar Nasional')
+            ->assertSee('Agenda: 1/I/2032');
+
+        // Revisi S1: nomor agenda juga tampil pada daftar semua jenis surat.
+        $this->actingAs($sekretariat)
+            ->get(route('surat.index'))
+            ->assertOk()
+            ->assertSee('Agenda: 1/I/2032');
+
+        // Daftar surat keluar tidak menampilkan nomor agenda.
+        $this->actingAs($sekretariat)
+            ->get(route('surat.index', ['jenis' => 'keluar']))
+            ->assertOk()
+            ->assertDontSee('class="srt-agenda"', false);
     }
 
     public function test_admin_berhasil_mencatat_surat_masuk_tanpa_kolom_opsional(): void
@@ -162,7 +175,7 @@ class CatatSuratMasukTest extends TestCase
                 'perihal'          => 'Pemberitahuan Kegiatan Bakti Sosial',
             ])
             ->assertRedirect(route('surat.index', ['jenis' => 'masuk']))
-            ->assertSessionHas('sukses', 'Data berhasil disimpan.');
+            ->assertSessionHas('sukses', 'Data berhasil disimpan. Nomor agenda: 1/III/2032.');
 
         $this->assertDatabaseHas('surat_masuk', [
             'nomor_surat'       => $nomorSurat,

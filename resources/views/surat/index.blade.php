@@ -97,6 +97,7 @@
     .srt-tabel th, .srt-tabel td { vertical-align: middle; }
     .srt-tabel td.srt-nomor { text-align: center; }
     .srt-tabel td.srt-utama { font-weight: 600; }
+    .srt-agenda { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #877368; white-space: nowrap; }
 
     /* Empty state arsip surat */
     .srt-empty {
@@ -211,7 +212,7 @@
     }
     @media (max-width: 768px) {
         .srt-lampiran { min-width: 0; }
-        .srt-lampiran-aksi { justify-content: flex-end; }
+        .srt-lampiran-aksi { justify-content: flex-start; }
         .srt-input-berkas { max-width: 100%; }
     }
 
@@ -226,6 +227,12 @@
         .srt-tabel td.srt-nomor { display: none; }
         .srt-tabel td[colspan] { display: block; text-align: center; }
         .srt-tabel td[colspan]::before { content: none; }
+        /* Lepas lebar minimum tabel umum (860px) agar label dan isi tetap berdekatan */
+        .akun-tabel.srt-tabel { min-width: 0; }
+        .srt-tabel td > div { min-width: 0; overflow-wrap: anywhere; }
+        .srt-tabel td.srt-lampiran { flex-direction: column; align-items: stretch; gap: 6px; text-align: left; }
+        .srt-tabel td.srt-lampiran::before { flex: none; }
+        .srt-tabel td[data-label="Jenis"], .srt-tabel td[data-label="Aksi"] { align-items: center; }
     }
 </style>
 @endpush
@@ -509,7 +516,14 @@
                             <tr>
                                 <td class="srt-nomor">{{ $adaPaginasi ? $surat->firstItem() + $loop->index : $loop->iteration }}</td>
                                 <td data-label="Jenis"><span class="akun-pill">{{ $labelJenis[$s->jenis] ?? $s->jenis }}</span></td>
-                                <td data-label="Nomor Surat" class="srt-utama">{{ $s->nomor_surat ?? '-' }}</td>
+                                <td data-label="Nomor Surat" class="srt-utama">
+                                    <div>
+                                        {{ $s->nomor_surat ?? '-' }}
+                                        @if (! empty($s->nomor_agenda))
+                                            <span class="srt-agenda">Agenda: {{ $s->nomor_agenda }}</span>
+                                        @endif
+                                    </div>
+                                </td>
                                 <td data-label="Tanggal">{{ $s->tanggal ? \Carbon\Carbon::parse($s->tanggal)->format('d/m/Y') : '-' }}</td>
                                 <td data-label="Asal / Tujuan">{{ $s->pihak ?? '-' }}</td>
                                 <td data-label="Perihal">{{ $s->perihal ?? '-' }}</td>
