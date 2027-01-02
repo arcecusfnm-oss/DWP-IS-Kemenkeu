@@ -328,6 +328,11 @@ Route::get('/keuangan/laporan/pdf', [LaporanKeuanganController::class, 'unduhPdf
     ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
     ->name('keuangan.laporan.pdf');
 
+// Rekap rekonsiliasi pemasukan dengan pengeluaran, baca untuk Bendahara dan Penasihat (US-182, B-093, T-015)
+Route::get('/api/keuangan/rekonsiliasi', [\App\Http\Controllers\RekapRekonsiliasiController::class, 'index'])
+    ->middleware(['auth', 'role:Bendahara,Penasihat', NoCache::class])
+    ->name('api.keuangan.rekonsiliasi.index');
+
 // Form ajukan permintaan dana (hanya Anggota Bidang) - B-061 (T-011)
 Route::get('/permintaan-dana/tambah', [AjukanPermintaanDanaController::class, 'create'])
     ->middleware(['auth', 'role:Anggota Bidang', NoCache::class])
