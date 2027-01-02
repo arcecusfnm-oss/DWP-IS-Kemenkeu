@@ -200,6 +200,8 @@ class DaftarLaporanSeluruhBidangTest extends TestCase
         return [
             'penasihat' => ['Penasihat'],
             'admin'     => ['Admin'],
+            'penanggung jawab' => ['Penanggung Jawab'],
+            'ketua dwp'        => ['Ketua DWP'],
         ];
     }
 
@@ -215,7 +217,6 @@ class DaftarLaporanSeluruhBidangTest extends TestCase
             'pimpinan bidang'  => ['Pimpinan Bidang'],
             'anggota bidang'   => ['Anggota Bidang'],
             'bendahara'        => ['Bendahara'],
-            'penanggung jawab' => ['Penanggung Jawab'],
         ];
     }
 

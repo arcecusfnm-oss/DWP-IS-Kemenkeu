@@ -86,6 +86,7 @@ return [
         ['label' => 'Laporan Realisasi', 'icon' => 'file-check', 'href' => 'laporan-realisasi.index', 'route' => 'laporan-realisasi.index'],
         ['label' => 'Laporan Bidang Lain', 'icon' => 'list', 'href' => 'laporan-kegiatan.bidang-lain', 'route' => 'laporan-kegiatan.bidang-lain'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
         ['label' => 'Permintaan Dana', 'icon' => 'hand-coins', 'href' => 'permintaan-dana.saya', 'route' => 'permintaan-dana.saya'],
         ['label' => 'Dhawa Fest', 'icon' => 'calendar', 'href' => 'dhawa-fest.index', 'route' => 'dhawa-fest.index'],
@@ -103,6 +104,7 @@ return [
         ['label' => 'Laporan Kegiatan', 'icon' => 'file', 'href' => 'laporan-kegiatan.seluruh-bidang', 'route' => ['laporan-kegiatan.seluruh-bidang', 'laporan-kegiatan.riwayat']],
         ['label' => 'Alokasi Dana', 'icon' => 'hand-coins', 'href' => 'keuangan.alokasi-dana.index', 'route' => 'keuangan.alokasi-dana.index'],
         ['label' => 'Dokumen', 'icon' => 'file-check', 'href' => 'dokumen.index', 'route' => 'dokumen.index'],
+        ['label' => 'Persuratan', 'icon' => 'mail', 'href' => 'surat.index', 'route' => ['surat.*', 'admin.surat-keputusan.*']],
         ['label' => 'Surat Keputusan', 'icon' => 'mail', 'href' => 'admin.surat-keputusan.index', 'route' => 'admin.surat-keputusan.index'],
 
     ],

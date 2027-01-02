@@ -18,12 +18,12 @@ class DasborDataController extends Controller
 {
     private const MENU_PERAN = [
         'Admin' => 'admin',
-        'Penanggung Jawab' => 'penanggung_jawab',
+        'Penanggung Jawab' => 'penasihat',
         'Pimpinan Bidang' => 'bidang',
         'Anggota Bidang' => 'bidang',
         'Bendahara' => 'bendahara',
         'Penasihat' => 'penasihat',
-        'Ketua DWP' => 'penanggung_jawab',
+        'Ketua DWP' => 'penasihat',
     ];
 
     private const BATAS = 5;
@@ -98,6 +98,7 @@ class DasborDataController extends Controller
             ->reject(fn ($item) => $item['label'] === 'Dasbor'
                 || empty($item['href'])
                 || ! Route::has($item['href'])
+                || ($item['label'] === 'Persuratan' && ! \App\Http\Middleware\AksesPersuratan::boleh($pengguna))
                 || ($item['label'] === 'Dhawa Fest' && ! PeranProgramKerja::bolehLihatDhawaFest($pengguna))
                 || ($item['label'] === 'Laporan Realisasi' && $peran !== 'Anggota Bidang'))
             ->map(fn ($item) => [

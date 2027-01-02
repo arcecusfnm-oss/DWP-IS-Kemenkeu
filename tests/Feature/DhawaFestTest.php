@@ -138,10 +138,10 @@ class DhawaFestTest extends TestCase
             ->assertSee('Dokumen')
             ->assertDontSee('Kelola Akun')
             ->assertDontSee('Kelola Anggota')
-            ->assertDontSee('Cari Keahlian')
+            ->assertSee('Cari Keahlian')
             ->assertDontSee('Kelola Bidang')
             ->assertDontSee('Kelola Program Kerja')
-            ->assertDontSee('Laporan Kegiatan')
+            ->assertSee('Laporan Kegiatan')
             ->assertDontSee('Persuratan')
             ->assertDontSee('Arsip Data Lama')
             ->assertDontSee('Daftar Arsip Data');

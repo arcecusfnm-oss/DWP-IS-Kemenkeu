@@ -31,6 +31,7 @@
                 <section id="struktur-ketua" class="sp-row-top"></section>
                 <div class="sp-vline" aria-hidden="true"></div>
                 <section id="struktur-wakil" class="sp-wakil-row"></section>
+                <section id="struktur-tanpa-wakil" class="sp-col" style="width:100%;margin-top:28px;" hidden></section>
             </div>
         </div>
         </div>
@@ -314,36 +315,21 @@
                 : [{ jabatan: 'Wakil Ketua', nama: null }];
             const target = wakilList.map(() => []);
 
-            // Bidang yang dipegang akun Wakil Ketua ditaruh di bawahnya (-1: belum ada yang memegang).
+            // Bidang hanya ditaruh di bawah Wakil Ketua yang memang memegangnya.
+            // Yang belum dipegang siapa pun dikumpulkan di kolom tersendiri.
             const pilihanWakil = idWakil => wakilList.findIndex(w => idWakil && Number(w.id) === Number(idWakil));
+            const tanpaWakil = [];
             const tetap = [['Bendahara', data.bendahara], ['Sekretariat', data.sekretariat]];
-            const daftarBidang = data.bidang || [];
-
-            // Bidang tanpa pemegang diutamakan ke Wakil Ketua yang belum memegang bidang apa pun.
-            const sudahPegang = new Set(
-                [...tetap.map(t => t[1]?.id_wakil), ...daftarBidang.map(b => b.id_wakil)].map(pilihanWakil)
-            );
-            const semuaIndeks = wakilList.map((w, i) => i);
-
-            // Bendahara dan Sekretariat bawaannya di wakil pertama; kalau dia pegang bidang lain, geser.
-            const bawaan = sudahPegang.has(0) ? (semuaIndeks.find(i => !sudahPegang.has(i)) ?? 0) : 0;
 
             tetap.forEach(([nama, sumber]) => {
                 const dipilih = pilihanWakil(sumber?.id_wakil);
-                if (dipilih < 0) sudahPegang.add(bawaan);
-                target[dipilih >= 0 ? dipilih : bawaan].push(kelompokTetap(nama, sumber));
+                (dipilih >= 0 ? target[dipilih] : tanpaWakil).push(kelompokTetap(nama, sumber));
             });
 
-            const lanjutan = semuaIndeks.length > 1 ? semuaIndeks.slice(1) : semuaIndeks;
-            const kosong = lanjutan.filter(i => !sudahPegang.has(i));
-            const giliran = kosong.length ? kosong : lanjutan;
-            let urutan = 0;
-
-            daftarBidang.forEach(b => {
+            (data.bidang || []).forEach(b => {
                 const dipilih = pilihanWakil(b.id_wakil);
-                const idx = dipilih >= 0 ? dipilih : giliran[urutan++ % giliran.length];
 
-                target[idx].push({
+                (dipilih >= 0 ? target[dipilih] : tanpaWakil).push({
                     nama: b.nama || 'Bidang',
                     punyaKetua: true,
                     ketua: b.ketua?.nama || null,
@@ -381,10 +367,28 @@
                 wakilEl.append(col);
             });
 
+            if (tanpaWakil.length) {
+                // Baris sendiri di bawah, supaya bagan tidak melebar.
+                const blok = document.getElementById('struktur-tanpa-wakil');
+                const cabang = elemen('div', 'sp-branch');
+                cabang.style.maxWidth = (tanpaWakil.length * 230) + 'px';
+                tanpaWakil.forEach(g => {
+                    const item = elemen('div', 'sp-item');
+                    item.append(buatBidang(g, { jabatan: 'Belum ada' }));
+                    cabang.append(item);
+                });
+                blok.replaceChildren(
+                    pill('Belum ada Wakil Ketua', 'yellow', null),
+                    elemen('div', 'sp-vline sp-vline--sm'),
+                    cabang
+                );
+                blok.hidden = false;
+            }
+
             wakilEl.style.gridTemplateColumns =
                 target.map(t => 'minmax(0, ' + Math.max(1, t.length) + 'fr)').join(' ');
             const totalKolom = target.reduce((n, t) => n + Math.max(1, t.length), 0);
-            baganEl.style.minWidth = Math.max(900, totalKolom * 215) + 'px';
+            baganEl.style.minWidth = Math.max(900, totalKolom * 215, tanpaWakil.length * 215) + 'px';
 
             statusEl.hidden = true;
             baganEl.hidden = false;

@@ -6,7 +6,7 @@
     Variabel: $jenis ('masuk'|'keluar'), $id, $surat (baris tabel), $daftarBidang (surat keluar), $pembuat (nama pencatat)
     Jenis surat hanya ditampilkan, tidak dikirim (AC 4); server menolak request yang membawa 'jenis'.
 --}}
-@extends('layouts.admin')
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Ubah Surat')
 

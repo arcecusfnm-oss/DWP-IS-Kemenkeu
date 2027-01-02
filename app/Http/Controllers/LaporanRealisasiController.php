@@ -35,7 +35,7 @@ class LaporanRealisasiController extends Controller
             return false;
         }
 
-        if (in_array($this->peran($user), ['Admin', 'Penasihat'], true)) {
+        if (\App\Support\PeranPemantau::lihatSemua($this->peran($user))) {
             return true;
         }
 
@@ -74,7 +74,7 @@ class LaporanRealisasiController extends Controller
 
         $query = DB::table('laporan_realisasi');
 
-        if (in_array($this->peran($user), ['Admin', 'Penasihat'], true)) {
+        if (\App\Support\PeranPemantau::lihatSemua($this->peran($user))) {
             // Admin dan Penasihat dapat membaca seluruh laporan, termasuk Draf.
         } elseif ($this->peran($user) === 'Anggota Bidang' && $user->id_bidang) {
             $query->where('id_bidang', $user->id_bidang);

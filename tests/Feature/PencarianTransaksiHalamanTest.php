@@ -162,7 +162,6 @@ class PencarianTransaksiHalamanTest extends TestCase
     public static function peranTanpaHak(): array
     {
         return [
-            'Penanggung Jawab' => ['Penanggung Jawab'],
             'Pimpinan Bidang' => ['Pimpinan Bidang'],
             'Anggota Bidang' => ['Anggota Bidang'],
         ];

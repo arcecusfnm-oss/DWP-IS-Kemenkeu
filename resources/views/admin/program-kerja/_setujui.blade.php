@@ -8,7 +8,7 @@
         </span>
         <div>
             <h2 id="sjJudul">Setujui program kerja?</h2>
-            <p class="sj-sub">Status program akan berubah menjadi Disetujui.</p>
+            <p class="sj-sub" id="sjSub">Status program akan berubah menjadi Disetujui.</p>
         </div>
     </div>
 
@@ -20,11 +20,12 @@
 
     <p class="sj-catatan">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-        <span>Pastikan program sudah disepakati dalam rapat pengurus. Tanggal persetujuan dan nama penyetuju akan dicatat otomatis.</span>
+        <span id="sjCatatan">Catat hanya setelah pejabatnya menyetujui. Tanggal dan akun pencatat disimpan otomatis.</span>
     </p>
 
     <form method="POST" id="sjForm">
         @csrf
+        <input type="hidden" name="tahap" id="sjTahap">
         <div class="sj-aksi">
             <button type="button" class="sj-batal" id="sjBatal">Batal</button>
             <button type="submit" class="sj-ya" id="sjYa">Ya, Setujui</button>
@@ -81,6 +82,18 @@
             document.querySelectorAll('.sj-buka').forEach((tombol) => {
                 tombol.addEventListener('click', () => {
                     form.action = tombol.dataset.url;
+                    const tahap = Number(tombol.dataset.tahap || 1);
+                    const total = {{ count(\App\Support\PersetujuanProker::TAHAP) }};
+                    document.getElementById('sjTahap').value = tahap;
+                    document.getElementById('sjJudul').textContent = tahap === 1
+                        ? 'Verifikasi program kerja ini?'
+                        : 'Catat persetujuan ' + (tombol.dataset.penyetuju || '') + '?';
+                    document.getElementById('sjCatatan').textContent = (tahap === 1
+                        ? 'Periksa isian program sebelum diteruskan ke Ketua Bidang.'
+                        : 'Catat hanya setelah pejabatnya menyetujui.') + ' Tanggal dan akun pencatat disimpan otomatis.';
+                    document.getElementById('sjSub').textContent = tahap >= total
+                        ? 'Tahap terakhir. Status program akan berubah menjadi Disetujui.'
+                        : 'Tahap ' + tahap + ' dari ' + total + '. Status tetap Diajukan sampai semua tahap selesai.';
                     nama.textContent = tombol.dataset.nama || '-';
                     bidang.textContent = tombol.dataset.bidang || '-';
                     tanggal.textContent = tombol.dataset.tanggal || '-';

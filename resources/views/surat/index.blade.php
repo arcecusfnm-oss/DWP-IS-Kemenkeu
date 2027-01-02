@@ -6,7 +6,7 @@
     Variabel: $surat (paginator; item: jenis, id, nomor_surat, tanggal, pihak, perihal),
               $pesan ('Data tidak ditemukan' bila kosong, selain itu null)
 --}}
-@extends('layouts.admin')
+@extends(\App\Support\PeranProgramKerja::layoutHalaman(auth()->user()))
 
 @section('title', 'Daftar Surat')
 
@@ -32,6 +32,7 @@
     $total       = $adaPaginasi ? $surat->total() : $surat->count();
     $awal        = $adaPaginasi ? ($surat->firstItem() ?? 0) : ($total ? 1 : 0);
     $akhir       = $adaPaginasi ? ($surat->lastItem() ?? 0) : $total;
+    $bolehCatat  = \App\Http\Middleware\AksesPersuratan::bolehCatat(auth()->user());
 @endphp
 
 @push('styles')
@@ -390,6 +391,7 @@
     </a>
 
     <div class="srt-aksi">
+        @if ($bolehCatat)
         <a href="{{ route('surat.catat-masuk') }}" class="srt-btn-catat">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Catat Surat Masuk
@@ -398,12 +400,11 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Catat Surat Keluar
         </a>
-        @if (auth()->user()->peran?->nama_peran === 'Admin')
-            <a href="{{ route('admin.surat-keputusan.index') }}" class="srt-btn-catat">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                Surat Keputusan
-            </a>
         @endif
+        <a href="{{ route('admin.surat-keputusan.index') }}" class="srt-btn-catat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+            Surat Keputusan
+        </a>
     </div>
 </form>
 
@@ -455,25 +456,30 @@
                     </div>
                 @elseif ($jenisKosong === 'masuk')
                     <h3>Belum ada surat masuk tercatat</h3>
-                    <p>Belum ada surat masuk dalam arsip. Klik tombol di bawah untuk mencatat surat masuk baru ke dalam sistem persuratan.</p>
+                    <p>Belum ada surat masuk dalam arsip.{{ $bolehCatat ? ' Klik tombol di bawah untuk mencatat surat masuk baru ke dalam sistem persuratan.' : '' }}</p>
+                    @if ($bolehCatat)
                     <div class="srt-empty-aksi">
                         <a href="{{ route('surat.catat-masuk') }}" class="srt-empty-btn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                             Catat Surat Masuk
                         </a>
                     </div>
+                    @endif
                 @elseif ($jenisKosong === 'keluar')
                     <h3>Belum ada surat keluar tercatat</h3>
-                    <p>Belum ada surat keluar dalam arsip. Klik tombol di bawah untuk mencatat surat keluar baru ke dalam sistem persuratan.</p>
+                    <p>Belum ada surat keluar dalam arsip.{{ $bolehCatat ? ' Klik tombol di bawah untuk mencatat surat keluar baru ke dalam sistem persuratan.' : '' }}</p>
+                    @if ($bolehCatat)
                     <div class="srt-empty-aksi">
                         <a href="{{ route('surat.keluar.create') }}" class="srt-empty-btn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                             Catat Surat Keluar
                         </a>
                     </div>
+                    @endif
                 @else
                     <h3>Belum ada arsip surat</h3>
-                    <p>Arsip surat masuk dan surat keluar masih kosong. Mulai pencatatan surat agar administrasi persuratan terdokumentasi dengan baik.</p>
+                    <p>Arsip surat masuk dan surat keluar masih kosong.{{ $bolehCatat ? ' Mulai pencatatan surat agar administrasi persuratan terdokumentasi dengan baik.' : '' }}</p>
+                    @if ($bolehCatat)
                     <div class="srt-empty-aksi">
                         <a href="{{ route('surat.catat-masuk') }}" class="srt-empty-btn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -483,6 +489,7 @@
                             Catat Surat Keluar
                         </a>
                     </div>
+                    @endif
                 @endif
 
                 <div class="srt-empty-catatan">
@@ -567,7 +574,7 @@
                                     @endif
                                 </td>
                                 <td data-label="Aksi">
-                                    @if (in_array($s->jenis, ['masuk', 'keluar'], true))
+                                    @if ($bolehCatat && in_array($s->jenis, ['masuk', 'keluar'], true))
                                         <a href="{{ route('surat.edit', [$s->jenis, $s->id]) }}" class="srt-btn-ubah"
                                             aria-label="Ubah surat {{ $s->nomor_surat }}" title="Ubah">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>

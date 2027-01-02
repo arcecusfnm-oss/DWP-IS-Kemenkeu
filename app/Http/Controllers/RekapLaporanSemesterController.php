@@ -138,6 +138,8 @@ class RekapLaporanSemesterController extends Controller
     {
         $request->mergeIfMissing(['tahun' => now('Asia/Jakarta')->year, 'semester' => now('Asia/Jakarta')->month <= 6 ? 1 : 2]);
 
+        \App\Support\PeranPemantau::isiFilterAwal($request, 'bidang');
+
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
             'semester' => ['required', 'integer', 'in:1,2'],

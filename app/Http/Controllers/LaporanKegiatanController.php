@@ -892,7 +892,7 @@ class LaporanKegiatanController extends Controller
 
         $idBidang = $this->idBidangAkun();
         $namaPeran = Auth::user()?->peran?->nama_peran;
-        $lihatSemuaNonDraf = in_array($namaPeran, ['Admin', 'Penasihat'], true);
+        $lihatSemuaNonDraf = \App\Support\PeranPemantau::lihatSemua($namaPeran);
 
         $batasiHakLihat = function ($query) use ($idBidang, $lihatSemuaNonDraf) {
             if ($lihatSemuaNonDraf) {
@@ -975,6 +975,8 @@ class LaporanKegiatanController extends Controller
      */
     public function halamanRiwayat(Request $request)
     {
+        \App\Support\PeranPemantau::isiFilterAwal($request, 'id_bidang');
+
         $hasil = $this->riwayat($request);
 
         return view('laporan-kegiatan.riwayat', [

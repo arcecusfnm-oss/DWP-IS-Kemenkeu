@@ -334,7 +334,7 @@ class AnggaranProgramKerjaTest extends TestCase
         }
     }
 
-    public function test_penanggung_jawab_tidak_dapat_melihat_daftar_anggaran(): void
+    public function test_penanggung_jawab_dapat_melihat_daftar_anggaran(): void
     {
         $pengguna = $this->buatPengguna(
             'Penanggung Jawab',
@@ -344,7 +344,7 @@ class AnggaranProgramKerjaTest extends TestCase
 
         $this->actingAs($pengguna)
             ->getJson(route('keuangan.anggaran-program-kerja.index'))
-            ->assertForbidden();
+            ->assertOk();
     }
 
     public function test_tamu_tidak_dapat_melihat_daftar_anggaran(): void

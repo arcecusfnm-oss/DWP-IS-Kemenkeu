@@ -46,7 +46,7 @@
                         <h1>Surat Keputusan</h1>
                         <p>{{ $bolehCatat ? 'Catat surat keputusan (SK) dan lihat daftar pencatatannya.' : 'Lihat dan cari surat keputusan (SK) organisasi.' }}</p>
                     </div>
-                    @if ($bolehCatat)
+                    @if (\App\Http\Middleware\AksesPersuratan::boleh(auth()->user()))
                         <a href="{{ route('surat.index') }}" class="akun-btn-simpan sk-kembali">&larr; Kembali ke Daftar Surat</a>
                     @endif
                 </div>

@@ -79,7 +79,7 @@ class TautanTransaksiProgramKerjaController extends Controller
         // Bendahara, Penasihat, dan Admin melihat semua; peran lain hanya program bidangnya.
         $pengguna = $request->user();
 
-        if (!in_array($pengguna->peran?->nama_peran, ['Bendahara', 'Penasihat', 'Admin'], true)
+        if (!($pengguna->peran?->nama_peran === 'Bendahara' || \App\Support\PeranPemantau::lihatSemua($pengguna->peran?->nama_peran))
             && (int) $pengguna->id_bidang !== (int) $program->id_bidang) {
             LogKeamanan::catat('akses_ditolak', 'ditolak', $request, $pengguna->id_pengguna, [
                 'rute' => $request->path(),

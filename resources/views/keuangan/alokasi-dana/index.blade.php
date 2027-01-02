@@ -1,5 +1,5 @@
 {{-- T-121 (B-103, US-184): rekap alokasi dana per bidang. Data dari route keuangan.alokasi-dana.rekap. --}}
-@extends(auth()->user()->peran?->nama_peran === 'Penasihat' ? 'layouts.penasihat' : 'layouts.bendahara')
+@extends(\App\Support\PeranPemantau::adalah(auth()->user()->peran?->nama_peran) ? 'layouts.penasihat' : 'layouts.bendahara')
 
 @section('title', 'Alokasi Dana')
 

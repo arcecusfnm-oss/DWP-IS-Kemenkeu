@@ -178,7 +178,6 @@ class LaporanRealisasiAksesTest extends TestCase
         return [
             'Pimpinan Bidang' => ['Pimpinan Bidang'],
             'Bendahara' => ['Bendahara'],
-            'Penanggung Jawab' => ['Penanggung Jawab'],
         ];
     }
 

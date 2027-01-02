@@ -29,7 +29,7 @@
 
                 <label class="ar-filter">
                     <span>Filter Bidang</span>
-                    <select id="ar-filter-bidang" disabled>
+                    <select id="ar-filter-bidang" data-awal="{{ \App\Support\PeranPemantau::bidangWakil(auth()->user())?->nama_bidang }}" disabled>
                         <option value="">Semua Bidang</option>
                     </select>
                 </label>
@@ -278,6 +278,7 @@
         });
 
         filter.disabled = false;
+        if (filter.dataset.awal && nama.has(filter.dataset.awal)) filter.value = filter.dataset.awal;
         gambar();
     }).catch(() => {
         status.hidden = false;

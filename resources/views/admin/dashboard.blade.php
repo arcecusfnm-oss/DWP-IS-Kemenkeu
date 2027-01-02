@@ -11,8 +11,8 @@
         [
             'label' => 'Total Anggota',
             'angka' => number_format($totalAnggota ?? 0, 0, ',', '.'),
-            'href' => route('admin.akun.index'),
-            'satuan' => '',
+            'href' => route('admin.anggota.index'),
+            'satuan' => 'Orang',
             'icon' => 'users',
             'badge' => 'Aktif Terverifikasi',
             'badgeIcon' => 'check',
@@ -40,12 +40,13 @@
         ],
         [
             'label' => 'Laporan Kegiatan',
-            'angka' => '8',
+            'angka' => number_format($totalLaporanMenunggu ?? 0, 0, ',', '.'),
             'satuan' => 'Berkas',
             'icon' => 'checklist',
             'badge' => 'Perlu Verifikasi',
             'badgeIcon' => 'checklist',
-            'badgeClass' => 'badge-red'
+            'badgeClass' => 'badge-red',
+            'href' => route('admin.pemeriksaan-laporan.index'),
         ],
     ];
 

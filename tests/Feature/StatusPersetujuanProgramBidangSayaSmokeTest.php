@@ -100,7 +100,7 @@ class StatusPersetujuanProgramBidangSayaSmokeTest extends TestCase
 
     private function buatProgram(Bidang $bidang, Pengguna $pembuat, string $nama, string $status, ?string $catatan = null): int
     {
-        return DB::table('program_kerja')->insertGetId([
+        $id = DB::table('program_kerja')->insertGetId([
             'id_bidang' => $bidang->id_bidang,
             'nama_program' => $nama,
             'tujuan' => 'Tujuan uji',
@@ -116,6 +116,20 @@ class StatusPersetujuanProgramBidangSayaSmokeTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ], 'id_program_kerja');
+
+        // Tiga tahap pertama sudah tercatat, jadi satu persetujuan lagi menyelesaikan.
+        if ($status === 'Diajukan') {
+            foreach ([1, 2, 3] as $tahap) {
+                DB::table('persetujuan_program_kerja')->insert([
+                    'id_program_kerja' => $id,
+                    'tahap' => $tahap,
+                    'dicatat_oleh' => $pembuat->id_pengguna,
+                    'disetujui_pada' => now(),
+                ]);
+            }
+        }
+
+        return $id;
     }
 
     private function cari(array $json, string $nama): ?array
